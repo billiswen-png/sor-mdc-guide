@@ -6,7 +6,7 @@
 
 ## 1. 確認 Python 和 SDK
 
-完成 [01A 安裝](install.md)，啟用同一個虛擬環境。Windows x64 讀取 PySor 內的 DLL。Mac 的 Python 在本機執行，正式連線仍由本機 Docker 中的 Linux amd64 SDK 處理，請先啟動本機引擎。
+完成 [01A 安裝](install.md)，啟用同一個虛擬環境。Windows x64 讀取 PySor 內的 DLL。Mac 使用官方 Linux amd64 SDK。M 系列可用 [Rosetta 版](rosetta.md)。安裝通用版的 Mac 請先[啟動本機 Docker](mac.md)。
 
 先在教材資料夾外執行下列指令，確認安裝的套件版本。每一行都是離線檢查。
 
@@ -16,7 +16,7 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.3.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.4.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 下載並解壓教材 ZIP，在有 `examples` 資料夾的根目錄開啟終端機。以下指令在 Windows PowerShell 和 Mac 終端機相同。`-I` 讓 Python 使用已安裝的套件，避免同名檔案遮住安裝版本。若只使用完整原始碼，可在該目錄將 `python -I examples/market.py` 改為 `python -m examples.market`，帳務範例同理。
 
@@ -142,7 +142,7 @@ with sormdc.Client() as api:
 | 接收推播、解除訂閱、釋放連線 | 0 |
 | 完整行情範例／只下載歷史／單項帳務範例 | 5／3／2 |
 
-程式在每次請求前預留額度。單一 SOR 工作階段最多 62 筆查詢。Mac 容器有 30 分鐘期限，範例適合短時間練習。離開 `with` 會登出，也可先執行 `api.logout("mdc")` 或 `api.logout("sor")`。若收到 `sormdc.Error`，先看簡短錯誤提示和 `sormdc usage`，核對原因後再重新登入。
+程式在每次請求前預留額度。單一 SOR 工作階段最多 62 筆查詢。Mac 容器版有 30 分鐘期限，範例適合短時間練習。離開 `with` 會登出，也可先執行 `api.logout("mdc")` 或 `api.logout("sor")`。若收到 `sormdc.Error`，先看簡短錯誤提示和 `sormdc usage`，核對原因後再重新登入。
 
 [每日 1,000 次](usage.md)依台北日期、同一台電腦的同一位使用者合計。其他程式和其他裝置的用量須另行登記。券商端用量及更嚴格的限制以券商紀錄為準。
 

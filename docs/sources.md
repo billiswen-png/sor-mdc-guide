@@ -44,7 +44,11 @@
 - **SOR**　官網 `SorAPI-20231208` 僅核對原始 ZIP 目錄與檔案指紋。部分內容加密，請向供應商取得授權。介面另以既有 C# V1R6 參考文件、`SorApi.h`、PySor 範例及既有應用程式交叉核對。取得授權的讀者可查閱連線事件、作業查詢、回補、國內外期權回報各節。不同環境的動態表格可能不同。
 - **版本比對**　[比對工具](../lab/sdk.py) 保存三份原始 ZIP 的取樣指紋。這些值方便辨認教材版本，不是官方安全認證。套件換版時應重新審查，不能只更新指紋。
 
-## Mac 版如何核對
+## Apple Silicon 與 Rosetta
+
+[安裝指南](rosetta.md)說明如何讓兩個服務分別執行官方 Linux x86-64 SDK。[Apple 技術說明](https://developer.apple.com/documentation/virtualization/running-intel-binaries-in-linux-vms)列出 Linux 程式的轉譯條件。[elfuse](https://github.com/sysprog21/elfuse/tree/c57282f786f3310226c6d462be54d2b6b62a205a)提供每個程序使用的執行環境。[啟動程式](../maclab/rosetta.py)核對工具簽章、版本摘要及 [Python 官方映像](https://hub.docker.com/_/python)的檔案層，逐次建立工作目錄。離線驗證涵蓋兩個 SDK 的建立、釋放及歷史介面載入。實際登入、行情與帳務仍須在授權環境另行驗證。
+
+## Mac 容器版如何核對
 
 1. [Mac Python 安裝說明](https://docs.python.org/3/using/mac.html)、[Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 與 [Colima](https://colima.run/docs/configuration/) 分別用於主機工具、虛擬化和 amd64 設定。請按自己的晶片、系統版本與軟體授權選用。
 2. [套件檢查](../maclab/sdk.py) 以 [Python zipfile](https://docs.python.org/3.13/library/zipfile.html) 讀取指定檔案。MDC 來自 `MDC報價1151109` 中的 Linux 0.9.14.10，SOR 以 `SorAPI-20231208` 加密目錄中的檔名、大小與校驗值對照本機已解壓的授權檔。四個檔案另有 SHA-256 核對。沒有使用客戶的解壓密碼或交易密碼。

@@ -12,12 +12,14 @@ import uuid
 
 from live.common import Problem
 from live.sdk import FILES, require_windows, verified_files
-from maclab import sdk
+from maclab import sdk, rosetta
 
 BOTH = ("mdc", "sor")
 
 
 def backend():
+    if rosetta.HELPER_HASH:
+        return rosetta.SYSTEM
     if sys.platform == "win32":
         require_windows()
         return "windows"
@@ -54,6 +56,9 @@ class Profile:
         if self.system == "windows":
             if self.context or self.services != BOTH:
                 raise Problem("Windows 設定異常，請重新執行 sormdc setup。")
+        elif self.system == rosetta.SYSTEM:
+            if self.context:
+                raise Problem("Apple Silicon 環境不接受容器設定。")
         elif not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", self.context):
             raise Problem("本機容器設定錯誤，請重新執行 sormdc setup。")
         if not re.fullmatch("sdk-[a-f0-9]{32}", self.name):
@@ -78,14 +83,22 @@ class Profile:
             raise Problem("尚未設定所需服務。請以 sormdc setup 配置兩套元件。")
         if self.system == "windows":
             return ["--sdk", str(self.path)]
-        out = ["--context", self.context]
+        out = ["--context", self.context] if self.context else []
         for key in services:
             out += ["--" + key + "-sdk", str(self.path)]
         return out
 
 
+def _index():
+    return "rosetta.json" if backend() == rosetta.SYSTEM else "active.json"
+
+
 def current():
-    index = folder() / "active.json"
+    index = folder() / _index()
+    # A pre-existing verified Linux SDK can be reused without switching the Docker profile.
+    legacy = backend() == rosetta.SYSTEM and not index.exists() and not linked(index)
+    if legacy:
+        index = folder() / "active.json"
     if not index.exists():
         raise Problem("尚未設定元件，請先執行 sormdc setup。")
     if linked(index) or not index.is_file() or index.stat().st_size > 2048:
@@ -97,6 +110,10 @@ def current():
                 or not all(isinstance(info[k], str) for k in ("system", "context", "name"))):
             raise ValueError
         profile = Profile(info["system"], tuple(info["services"]), info["context"], info["name"])
+        if legacy:
+            if profile.system != "linux-amd64" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", profile.context):
+                raise ValueError
+            profile = Profile(rosetta.SYSTEM, profile.services, "", profile.name)
         profile.validate()
         return profile
     except (ValueError, TypeError, RecursionError):
@@ -114,7 +131,7 @@ def install(system, services, context, files, probe):
         same = (system, services, context) == (old.system, old.services, old.context) and old.read() == files
     except (Problem, OSError):
         same = False
-    if same:
+    if same and (root / _index()).is_file():
         probe(old)
         return old, False
 
@@ -137,7 +154,7 @@ def install(system, services, context, files, probe):
             json.dump({"schema": 1, **vars(profile)}, out)
             out.flush()
             os.fsync(out.fileno())
-        os.replace(pending, root / "active.json")
+        os.replace(pending, root / _index())
         keep = True
         return profile, True
     finally:

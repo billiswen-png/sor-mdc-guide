@@ -28,6 +28,12 @@ def launch(args):
     else:
         from maclab import container, sdk
         libs = sdk.load_mdc(args.mdc_sdk)
+        from maclab import rosetta
+        if rosetta.HELPER_HASH:
+            rosetta.prepare(offline=True)
+            with rosetta.launch(libs, "bars", args.mode, reserve(args.mode)) as command_opts:
+                yield command_opts
+            return
         base = container.engine(args.context)
         ticket = reserve(args.mode)
         with container.session(base, args.mode != "probe") as cid:

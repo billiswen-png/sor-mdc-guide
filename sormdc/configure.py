@@ -10,7 +10,7 @@ import sys
 from lab.sdk import PACKAGES
 from live.common import Problem
 from live.sdk import verified_files
-from maclab import container, sdk
+from maclab import container, sdk, rosetta
 from .profile import BOTH, backend, current, install, linked
 
 ARCHIVES = {
@@ -108,6 +108,8 @@ def setup(args, probe):
             raise Problem("Windows x64 只需 PySor。請用 sormdc setup 或指定 --sdk。")
     elif args.sdk or args.sor_only and args.mdc_sdk or args.mdc_only and args.sor_sdk:
         raise Problem("請依服務指定 --mdc-sdk 及 --sor-sdk。Mac 不使用 Windows 的 --sdk。")
+    if system == rosetta.SYSTEM and args.context is not None:
+        raise Problem("Apple Silicon wheel 使用 Rosetta。請移除 --context 或在另一環境安裝通用版。")
     if args.downloads and (args.sdk or args.mdc_sdk or args.sor_sdk):
         raise Problem("請選擇 --downloads 自動尋找，或逐項指定元件路徑。")
     directory = (args.downloads or Path.home() / "Downloads").expanduser()
@@ -136,8 +138,11 @@ def setup(args, probe):
     else:
         locations = [source(k, getattr(args, k + "_sdk")) if k in services else None for k in BOTH]
         files = sdk.libraries(*locations)
-        context, base = choose_context(args.context or (old.context if old else None))
-        image(base, args.offline)
+        if system == rosetta.SYSTEM:
+            rosetta.prepare(args.offline)
+        else:
+            context, base = choose_context(args.context or (old.context if old else None))
+            image(base, args.offline)
     print(f"MATCH | 已核對 {len(files)} 個必要檔案。", flush=True)
     _, changed = install(system, services, context, files, probe)
     print("SETUP OK |", "已儲存設定。" if changed else "沿用已驗證的設定。", "可執行 sormdc doctor。")

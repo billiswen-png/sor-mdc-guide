@@ -26,7 +26,7 @@ CHAPTERS = {
     "application": "Shioaji 申請與測試",
     "usage": "每日用量試算",
     "setup": "01　Python 與工作目錄",
-    "install": "01A　pip 安裝與環境檢查",
+    "install": "01A　pip 安裝與試載",
     "terminal": "01B　使用 sormdc 指令",
     "pythonapi": "01C　Python 唯讀 API",
     "mdc": "02　MDC 行情",
@@ -36,7 +36,8 @@ CHAPTERS = {
     "connect": "06　環境與登入",
     "quotes": "07　訂閱即時行情",
     "ledger": "08　查詢帳務",
-    "mac": "09　Mac 環境建置",
+    "rosetta": "09R　Rosetta 安裝",
+    "mac": "09　Mac 容器環境",
     "macquotes": "10　Mac 即時行情",
     "macledger": "11　Mac 帳務查詢",
     "foreign": "11A　國外帳務七項查詢",
@@ -81,7 +82,7 @@ def navigation(current):
             links.append("<hr><h2>入門實作</h2>")
         if slug == "connect":
             links.append("<hr><h2>Windows 串接</h2>")
-        if slug == "mac":
+        if slug == "rosetta":
             links.append("<hr><h2>Mac 串接</h2>")
         if slug == "foreign":
             links.append("<hr><h2>Windows 與 Mac 共用</h2>")
@@ -150,6 +151,7 @@ def classroom_zip():
         "live/foreign.py",
         "live/diagnose.py",
         "maclab/__init__.py", "maclab/__main__.py", "maclab/container.py",
+        "maclab/rosetta.py", "maclab/guest.py",
         "maclab/sdk.py", "maclab/worker.py", "maclab/abi.py",
         "bars/__init__.py", "bars/__main__.py", "bars/link.py", "bars/model.py",
         "bars/native.py", "bars/output.py", "bars/store.py", "bars/viewer.html", "bars/worker.py",
@@ -192,8 +194,11 @@ def build():
     (OUT / PREVIEW).parent.mkdir(exist_ok=True)
     for asset in (PREVIEW, CHECK):
         (OUT / asset).write_bytes((ROOT / asset).read_bytes())
-    for old in ("chart.html", "example.html", "risk-example.html", "study-example.html"):
-        (OUT / old).unlink(missing_ok=True)
+    # Remove obsolete generated chapters when rebuilding an existing handbook.
+    for old in OUT.glob("*.html"):
+        if old.stem not in CHAPTERS and old.is_file() and not old.is_symlink():
+            if "SOR / MDC" in old.read_text(encoding="utf-8", errors="replace"):
+                old.unlink()
     template = Template((WEB / "page.html").read_text(encoding="utf-8"))
     home = (WEB / "index.html").read_text(encoding="utf-8")
     for slug, label in CHAPTERS.items():

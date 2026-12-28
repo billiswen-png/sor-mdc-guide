@@ -13,16 +13,15 @@
 | 電腦 | 需要下載的項目 | 安裝前先確認 |
 | --- | --- | --- |
 | Windows x64 | **PySor** 一份就包含 SOR 和 MDC | 使用 64 位元 x64 Python。保留整份 ZIP，無須執行包內範例 |
-| Mac，Intel 或 Apple Silicon | **MDC報價1151109** 與 **SorAPI-20231208** | 依[第 9 課第 2 節](mac.md)安裝並啟動 Docker Desktop 或 Colima，本機須能執行 `linux/amd64` |
+| M 系列 Mac，macOS 15 以上 | **MDC報價1151109** 與 **SorAPI-20231208** | [Rosetta 版](rosetta.md)需 arm64 Python 及系統 Rosetta，不必啟動 Docker |
+| Mac 容器版，Intel 或 Apple Silicon | **MDC報價1151109** 與 **SorAPI-20231208** | 依[第 9 課第 2 節](mac.md)安裝並啟動 Docker Desktop 或 Colima，本機須能執行 `linux/amd64` |
 | Mac 只需行情或帳務 | 行情只取 MDC，帳務只取 SorAPI | 第 3 步分別選 `--mdc-only` 或 `--sor-only` |
 
 Mac 使用 Linux 元件。Safari 若自動展開 ZIP，請保留下載的原始檔或依第 4 步選取已解壓的 Linux 目錄。SorAPI ZIP 需要永豐提供的**解壓密碼**，請在私人終端機的提示中輸入。切勿輸入交易密碼。程式不保存解壓密碼。
 
 ## 2. 安裝 Python 工具
 
-在已解壓的原始碼根目錄執行下列指令。安裝檔請參閱[新版安裝指南](https://billiswen-png.github.io/sor-mdc-guide/install.html)。
-
-原始碼根目錄包含 `pyproject.toml`。套件名稱為 `sor-mdc-guide`，指令為 `sormdc`。
+本工具由教學專案透過 [GitHub 發行頁](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.0)提供，套件名稱是 `sor-mdc-guide`，安裝後的指令叫 `sormdc`。請使用下方完整網址，避免誤裝其他同名套件。需要 Python 3.11 以上，建議 3.13。
 
 **已在虛擬環境中的讀者**，只需執行自己平台的 `python -m pip install` 那一行。第一次使用 Python 的讀者依序執行以下各行，擇一平台即可。網址尾端的 SHA-256 讓 pip 核對下載內容。
 
@@ -33,22 +32,43 @@ Mac 使用 Linux 元件。Safari 若自動展開 ZIP，請保留下載的原始�
 ```powershell
 py -3.13 -m venv "$HOME\.venvs\sormdc"
 $env:Path = "$HOME\.venvs\sormdc\Scripts;$env:Path"
-python -m pip install .
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a"
 sormdc --version
 ```
 
-### Mac 終端機
+### Apple Silicon 終端機
+
+確認 `python3 -c "import platform; print(platform.machine())"` 顯示 `arm64`。本版使用系統 Rosetta 和官方 Linux SDK。[完整教學與疑難排解](rosetta.md)說明系統需求和分 K 試載方式。
+
+```bash
+python3 -m venv "$HOME/.venvs/sormdc-rosetta"
+source "$HOME/.venvs/sormdc-rosetta/bin/activate"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100"
+sormdc --version
+```
+
+### Mac 終端機，使用 Docker 的通用版
 
 安裝 [Python 3.11 以上版本](https://www.python.org/downloads/macos/)。開啟「終端機」後執行。
 
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc"
 source "$HOME/.venvs/sormdc/bin/activate"
-python -m pip install .
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a"
 sormdc --version
 ```
 
-應顯示 `sormdc 2.3.0`。以後開新終端機，只要重做自己平台的**第二行**即可。無須每次安裝、切到教材目錄或重新下載 SDK。
+應顯示 `sormdc 2.4.0`。以後開新終端機，只要重做自己平台的**第二行**即可。無須每次安裝、切到教材目錄或重新下載 SDK。
+
+### 離線電腦
+
+先下載[Apple Silicon 版](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100) 或[通用版](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a)，核對發行頁摘要後，將檔案帶到目標電腦。在已啟用的虛擬環境內，切換到含有檔案的資料夾。下方以通用版為例，Rosetta 版請換成已下載的檔名。首次設定需先連網準備 Linux 執行檔案。安裝檔 不含券商程式庫，也不需另抓其他 Python 套件。
+
+```bash
+python -m pip install --no-index ./sor_mdc_guide-2.4.0-py3-none-any.whl
+```
+
+若是下載整份[教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)，亦可在解壓後的根目錄把各行的 `sormdc` 換成 `python -m sormdc`。兩種方式共用本機設定。
 
 ## 3. 自動配置並試載
 
@@ -63,7 +83,9 @@ sormdc setup
 sormdc doctor
 ```
 
-Mac 第一次使用若缺少指定版本的 Python 映像，會透過本機 Docker 下載。要完全離線時，請先依[第 9 課](mac.md)備妥固定映像，再執行 `sormdc setup --offline`。試載使用停用網路的暫存容器，不掛載家目錄。
+**Rosetta 版**首次設定會下載約 44 MB 的執行檔案並核對摘要。已有快取可用 `sormdc setup --offline`。請勿加上 `--context`。
+
+**Mac 容器版**第一次使用若缺少指定版本的 Python 映像，會透過本機 Docker 下載。要完全離線時，請先依[第 9 課](mac.md)備妥固定映像，再執行 `sormdc setup --offline`。試載使用停用網路的暫存容器，不掛載家目錄。
 
 | 看到的結果 | 可以確認什麼 |
 | --- | --- |
@@ -92,7 +114,9 @@ $DIR = Read-Host "存放官方 ZIP 的資料夾"
 sormdc setup --downloads "$DIR"
 ```
 
-### Mac 指定兩個套件與本機引擎
+### Mac 容器版指定兩個套件與本機引擎
+
+[Rosetta 版的自訂路徑](rosetta.md)只需提供官方元件位置。
 
 若已有授權解壓目錄，MDC 填含 `libMDCApi.so` 的 `lib64`，SOR 填含 `libSorApi.so.0` 及相依檔案的 `C++-64`。兩者也都可選原始 ZIP。`docker context ls` 只需確認一次，請選擇本機引擎。
 
@@ -121,7 +145,8 @@ sormdc setup --downloads "$DIR"
 | `REVIEW` 或版本不符 | 檢查是否重新壓縮、平台混用或官網換版。先核對[套件版本](sdk.md)，不要用改檔名的方式跳過檢查 |
 | 缺少檔案或讀取失敗 | 關閉正在解壓或占用檔案的應用程式。確認本機私人目錄的讀寫權限，以第 4 步明確指定原件重建 |
 | Windows 架構不合或 DLL 無法載入 | 確認 Python 是 x64，保留完整 PySor ZIP。若安全軟體攔截，向資訊人員確認檔案來源和允許方式 |
-| Mac 的 Docker 未就緒 | 先啟動引擎，用 `docker context ls` 和 `docker version` 確認本機 Server 正常。多個引擎時以 `--context` 指定，不能使用遠端引擎 |
+| Apple Silicon 版試載失敗 | 核對 [Python 架構、系統 Rosetta 和檔案快取](rosetta.md) |
+| Mac 容器版 Docker 未就緒 | 先啟動引擎，用 `docker context ls` 和 `docker version` 確認本機 Server 正常。多個引擎時以 `--context` 指定，不能使用遠端引擎 |
 | Mac 顯示 `exec format error` 或映像錯誤 | 依[容器建置](mac.md)確認支援 Linux amd64，必要時重新準備指定映像。檢查網路後再執行 setup |
 | 查帳時提示服務未設定 | 確認是否只裝 MDC。改用第 4 步同時指定兩套元件，通過 doctor 後再查詢 |
 | `DOCTOR OK` 但無法登入 | 試載沒有驗證帳密、服務端點和帳戶權限。請查[登入與授權排查](troubleshooting.md)，避免反覆登入 |

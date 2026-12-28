@@ -112,13 +112,14 @@ if (foreign) {
       return;
     }
     const windows = platform.value === "win";
-    const prefix = windows ? '& $py -m live sor --sdk $sdk' :
+    const installed = platform.value === "pip";
+    const prefix = installed ? "sormdc sor" : windows ? '& $py -m live sor --sdk $sdk' :
       'python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR"';
     const extra = balance ? " --currency " + currency.value :
       history ? " --start-date " + start.value + " --end-date " + end.value : "";
     preview.textContent = prefix + " --task " + task.value + extra + (diagnose.checked ? " --diagnose" : "");
     const vars = windows ? "$py、$sdk" : "CTX、SOR";
-    status.textContent = "先依下方教學設定 " + vars + "。在終端機執行預留 2 次，預設遮蔽數值。";
+    status.textContent = (installed ? "先執行 sormdc doctor。" : "先依下方教學設定 " + vars + "。") + "在終端機執行預留 2 次，預設遮蔽數值。";
   }
   copy.addEventListener("click", async () => {
     updateForeign();
@@ -349,9 +350,10 @@ if (planner) {
     status.textContent = n + " 段 ＋ 登入 1 次，預留 " + (n + 1) + " 次。" +
       (left >= 0 ? "完成後預計剩 " + left + " 次。" : "超出 " + (-left) + " 次，停止下載。");
     const win = platform.value === "win";
-    const base = (win ? "& $py" : "python3") + " -m reconcile ";
+    const installed = platform.value === "pip";
+    const base = installed ? "sormdc reconcile " : (win ? "& $py" : "python3") + " -m reconcile ";
     const range = " --start-date " + first.value + " --end-date " + last.value + " --days " + days.valueAsNumber;
-    const sdk = win ? ' --sdk "$sdk"' : ' --sor-sdk "$SOR" --context "$CTX"';
+    const sdk = installed ? "" : win ? ' --sdk "$sdk"' : ' --sor-sdk "$SOR" --context "$CTX"';
     actions[0].hidden = false;
     actions[0].firstElementChild.textContent = base + "plan" + range;
     if (left >= 0) {
@@ -448,12 +450,13 @@ if (installer) {
   const code = installer.querySelector("code");
   const button = installer.querySelector("button");
   const refresh = () => {
-    const mac = os.value === "mac";
+    const mac = os.value !== "windows";
     service.disabled = !mac;
     if (!mac) service.value = "both";
     local.parentElement.hidden = !mac;
     const files = {both: "MDC報價1151109 與 SorAPI-20231208", mdc: "MDC報價1151109", sor: "SorAPI-20231208"};
-    installer.querySelector("output").textContent = mac ?
+    installer.querySelector("output").textContent = os.value === "rosetta" ?
+      "準備 " + files[service.value] + "，使用 Apple Silicon wheel 和系統 Rosetta。" : mac ?
       "準備 " + files[service.value] + "，先啟動本機 Docker。" : "準備 PySor 原始 ZIP，內含行情和帳務元件。";
     code.textContent = "sormdc setup" + (service.value === "both" ? "" : " --" + service.value + "-only") +
       (mac && local.checked ? " --offline" : "");
@@ -466,7 +469,7 @@ if (installer) {
       button.textContent = "已複製";
     } catch {
       window.getSelection()?.selectAllChildren(code);
-      button.textContent = os.value === "mac" ? "按 ⌘C" : "按 Ctrl+C";
+      button.textContent = os.value !== "windows" ? "按 ⌘C" : "按 Ctrl+C";
     }
     window.setTimeout(() => { button.textContent = "複製設定指令"; }, 1800);
   });

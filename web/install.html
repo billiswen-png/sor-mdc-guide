@@ -1,10 +1,10 @@
 <section class="api-filter" id="setup-picker" aria-label="組合設定指令" hidden>
   <div class="api-search"><strong>選擇你的環境</strong><span>電文 0 次</span></div>
   <div class="foreign-grid">
-    <label>電腦<select id="setup-platform"><option value="windows">Windows x64</option><option value="mac">Mac（Intel 或 Apple Silicon）</option></select></label>
+    <label>電腦<select id="setup-platform"><option value="windows">Windows x64</option><option value="rosetta">Apple Silicon · Rosetta</option><option value="mac">Mac · Docker（Intel 或 Apple Silicon）</option></select></label>
     <label>服務<select id="setup-service"><option value="both">行情與帳務</option><option value="mdc">只裝 MDC 行情</option><option value="sor">只裝 SOR 帳務</option></select></label>
   </div>
-  <label class="foreign-option" hidden><input type="checkbox" id="setup-local">只用本機已下載的 Docker 映像</label>
+  <label class="foreign-option" hidden><input type="checkbox" id="setup-local">使用本機快取，略過下載</label>
   <output aria-live="polite"></output>
   <div class="foreign-action"><code dir="ltr"></code><button type="button">複製設定指令</button></div>
 </section>

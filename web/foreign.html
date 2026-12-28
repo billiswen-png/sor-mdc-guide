@@ -1,7 +1,7 @@
 <section class="api-filter" id="foreign-picker" aria-label="國外帳務指令產生器" hidden>
   <div class="api-search"><strong>選擇一項查詢</strong><span>離線產生 · 0 次</span></div>
   <div class="foreign-grid">
-    <label>使用平台<select id="foreign-os"><option value="win">Windows PowerShell</option><option value="mac">Mac 終端機</option></select></label>
+    <label>使用平台<select id="foreign-os"><option value="win">Windows PowerShell</option><option value="pip">sormdc 安裝版（含 Rosetta）</option><option value="mac">Mac 容器版</option></select></label>
     <label>帳務作業<select id="foreign-task">{{tasks}}</select></label>
     <label>查詢幣別<select id="foreign-currency">{{currencies}}</select></label>
     <label hidden>起日<input type="date" id="foreign-from" min="0001-01-01" max="9999-12-31"></label>

@@ -86,6 +86,7 @@ class Ledger(Events):
     def __init__(self, module, foreign=False, diagnose=False):
         super().__init__()
         self.api = module["sor_api"]
+        self.prompt = module.get("prompt")
         self.allowance = module.get("allowance") or Allowance()
         self.application = module.get("application")
         self.handler = module["CSorClientHandler"]()
@@ -171,7 +172,7 @@ class Ledger(Events):
 
     def login(self, *, provide=None):
         app = self.application() if self.application else (b"PySorTester", b"0.0.1.0", b"SINOPAC")
-        host, user, password = (provide or credentials)("SOR")
+        host, user, password = (provide or self.prompt or credentials)("SOR")
         # Windows 使用官網 PySor 應用識別，Linux 依券商核發的設定互動輸入。
         self.allowance.take()
         accepted = self.api.CSorClient_Connect(
@@ -234,7 +235,9 @@ class Ledger(Events):
             raise Problem(f"沒有可選{self.market}期權帳戶。請核對市場與 API 資格。")
         for index, item in enumerate(items, 1):
             print(f"{index}. {item.masked()}")
-        account = items[choose(len(items), "請確認帳戶並輸入編號，無法分辨時按 Ctrl+C ")]
+        index = (self.prompt("pick", len(items)) if self.prompt else
+                 choose(len(items), "請確認帳戶並輸入編號，無法分辨時按 Ctrl+C "))
+        account = items[index]
         tasks = ["QBal", "QINV"] if task == "both" else [task]
         for seq, name in enumerate(tasks, 1):
             if seq > 1:

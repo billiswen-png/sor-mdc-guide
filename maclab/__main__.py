@@ -13,7 +13,7 @@ from .sdk import libraries
 
 
 def options(argv=None):
-    p = argparse.ArgumentParser(description="Mac 版 SOR 與 MDC 唯讀課程，本機 Linux amd64 容器。")
+    p = argparse.ArgumentParser(description="Mac 版 SOR 與 MDC 唯讀課程，使用官方 Linux amd64 SDK。")
     p.add_argument("mode", choices=("prepare", "doctor", "check", "probe", "mdc", "sor", "both"))
     p.add_argument("--context", help="本機 Docker context，省略時使用目前選取的環境")
     p.add_argument("--mdc-sdk", type=Path, help="MDC報價1151109 原始 ZIP 或 Linux lib64 資料夾")
@@ -50,6 +50,9 @@ def main():
         if args.mode == "check":
             print("只完成檔案核對，未啟動容器或登入。")
             return 0
+        from . import rosetta
+        if rosetta.HELPER_HASH:
+            return rosetta.run(args, files)
         return run(args, files)
     except Problem as error:
         print(error)

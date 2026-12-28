@@ -1,5 +1,7 @@
 # 11B　SOR 國外帳務空表排查
 
+> **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc sor --task QINVF --diagnose`。此指令會登入並送出請求。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
+
 **收到零列，能確認的只有這次查詢回了幾列。** 別把空表寫成零部位或零損益。從這裡學會看回覆、辨別日期、核對帳戶，最後決定該查程式、查私人報表，還是請券商協助。
 
 [完整教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[七項指令產生器](foreign.md)　·　[診斷程式](../live/diagnose.py)　·　[每日用量](usage.md)

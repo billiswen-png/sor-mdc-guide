@@ -26,6 +26,12 @@ def launch(args):
     else:
         from maclab import container, sdk
         libs = sdk.load_sor(args.sor_sdk)
+        from maclab import rosetta
+        if rosetta.HELPER_HASH:
+            rosetta.prepare(offline=True)
+            with rosetta.launch(libs, "reconcile", reserve_count(args.count)) as command_opts:
+                yield command_opts
+            return
         base = container.engine(args.context)
         ticket = reserve_count(args.count)
         with container.session(base, True) as cid:

@@ -1,6 +1,6 @@
 # 01B　使用 sormdc 查行情與帳務
 
-先完成[安裝](install.md)。Windows 和 Mac 使用同一組指令。只讀既有資料時不需要載入券商元件。要取得新資料，先確認 `sormdc doctor` 顯示 `DOCTOR OK`。
+先完成[安裝](install.md)。Windows、[Apple Silicon Rosetta 版](rosetta.md)和 Mac 容器版使用同一組指令。只讀既有資料時不需要載入券商元件。要取得新資料，先確認 `sormdc doctor` 顯示 `DOCTOR OK`。
 
 想在自己的程式內重用同一次登入，請接續 [01C　Python 唯讀 API](pythonapi.md)。
 

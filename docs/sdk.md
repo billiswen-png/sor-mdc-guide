@@ -4,7 +4,7 @@
 
 找一個名稱或代碼請用[指令速查](reference.md)。需要終端機指令請看[兩平台執行選單](commands.md)。從[覆蓋稽核](coverage.md)核對本版的宣告與限制，再按服務深入閱讀 [MDC](mdcapi.md) 和 [SOR](sorapi.md)。
 
-Windows x64 請依序閱讀 [官方套件與登入](connect.md)、[訂閱即時行情](quotes.md)、[查詢帳務](ledger.md)。Mac 請依序閱讀 [本機容器與元件](mac.md)、[MDC 行情](macquotes.md)、[SOR 帳務](macledger.md)。本頁補充版本與介面的對照。
+Windows x64 請依序閱讀 [官方套件與登入](connect.md)、[訂閱即時行情](quotes.md)、[查詢帳務](ledger.md)。Mac 請從 [Rosetta 安裝](rosetta.md)或[容器建置](mac.md)開始，再依序閱讀[MDC 行情](macquotes.md)、[SOR 帳務](macledger.md)。本頁補充版本與介面的對照。
 
 這一頁供有授權的開發者規劃自己的連線程式。前五課的 `lab` 是離線模型。以下操作分成可以在本機重現的檔案檢查，以及需要券商帳戶和相符元件的驗收步驟。
 
@@ -50,7 +50,7 @@ python -c "import platform,struct,sys; print(sys.version.split()[0],platform.sys
 
 - **Windows**　這份 PySor 的 DLL 檔頭為 AMD64。以符合供應商要求的 x64 Python 對應 x64 DLL，並核對相依元件。此版 `PyMdcApiC.py` 在匯入時會依相對路徑載入 DLL。工作目錄要可控，只使用來源可信且相容的檔案。
 - **Linux**　選用 Linux 發行包，核對處理器架構、標頭檔與共享函式庫及其相依版本。檢查 `file 路徑/libMDCApi.so` 與 `file 路徑/libSorApi.so`。Windows 的 PySor 範例不會自動改用 Linux 函式庫。
-- **macOS**　[MDC 官方平台說明](https://www.x-uc.com/mdc/) 列出 Linux 與 Windows。第 9 至 11 課在 Mac 端使用 Python 啟動本機 Linux x86-64 容器，由容器中的 Python 載入 Linux 程式庫。請先確認個人授權允許這個執行環境。
+- **macOS**　[MDC 官方平台說明](https://www.x-uc.com/mdc/) 列出 Linux 與 Windows。M 系列可依[第 9R 課](rosetta.md)使用 Rosetta。第 9 至 11 課的容器版在 Mac 端使用 Python 啟動本機 Linux x86-64 容器，由容器中的 Python 載入 Linux 程式庫。請先確認個人授權允許這個執行環境。
 
 分別記錄套件標籤、手冊版本、載入的程式庫版本。MDC 原生 `mdca_version` 和 `mdca_file_version` 用途不同。請以實際載入結果填寫，不要直接填壓縮檔名稱。
 

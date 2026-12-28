@@ -71,6 +71,7 @@ class Market(Events):
     def __init__(self, module, root):
         super().__init__()
         self.api = module["mdc_api"]
+        self.prompt = module.get("prompt")
         self.allowance = module.get("allowance") or Allowance()
         self.linux_version = module.get("linux_version")
         self.platform_name = module.get("platform_name", "MDC Linux" if self.linux_version else "MDC DLL")
@@ -189,7 +190,7 @@ class Market(Events):
                 print(f"MDC state={event[1]}")
 
     def login(self):
-        login = credentials("MDC")
+        login = (self.prompt or credentials)("MDC")
         self.allowance.take()
         self.result(self.api.mdca_connection_start(self.handle, *login), "登入")
         del login
@@ -204,7 +205,7 @@ class Market(Events):
         contracts = self.receive("catalog")[1]
         for i, (end, code) in enumerate(contracts, 1):
             print(f"{i}. TAIFEX / {code.decode('ascii')}  最後交易日 {end}")
-        selection = choose(len(contracts), "請輸入一個合約編號，勿選已收盤的到期契約 ")
+        selection = self.prompt("pick", len(contracts)) if self.prompt else choose(len(contracts), "請輸入一個合約編號，勿選已收盤的到期契約 ")
         self.check()
         self.symbol = contracts[selection][1]
         self.expected = ("snapshot", 2)

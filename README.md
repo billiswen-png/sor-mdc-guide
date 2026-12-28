@@ -4,16 +4,32 @@
 
 [閱讀教學網站](https://billiswen-png.github.io/sor-mdc-guide/)　·　[下載學員版 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[匯入 CSV 與 Excel](docs/statement.md)　·　[搜尋 API](docs/reference.md)
 
-![SOR 與 MDC 技術手冊封面設計](assets/sor-mdc-guide.png)
+![SOR 與 MDC 技術手冊首頁](assets/sor-mdc-guide.png)
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載新版套件](https://github.com/billiswen-png/sor-mdc-guide/releases/latest)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.0)
 
-先在 Python 3.11 以上的虛擬環境中安裝。Windows x64 請另備 PySor ZIP。Mac 請啟動本機 Docker，並從[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得 MDC 與 SorAPI 原始 ZIP。把下載檔留在 Downloads，並在專案根目錄依序執行。
+先向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)下載獲授權的 SDK，將 ZIP 原檔留在「下載項目」。兩種安裝方式都使用 Python 3.11 以上。請依電腦選擇其中一種。
+
+### Apple Silicon｜Rosetta 版
+
+M 系列 Mac、macOS 15 以上、arm64 Python 和系統 Rosetta。另備 MDC、SorAPI 的 Linux x86-64 套件。第一次設定需要連網下載執行檔案，無須安裝 Docker。詳見 [Apple Silicon 完整教學](docs/rosetta.md)。
 
 ```bash
-python -m pip install .
+python3 -m venv "$HOME/.venvs/sormdc-rosetta"
+source "$HOME/.venvs/sormdc-rosetta/bin/activate"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100"
+sormdc setup
+sormdc doctor
+```
+
+### Windows 或 Mac 容器環境｜通用版
+
+Windows x64 請準備 PySor。Intel Mac 或已使用容器的 Mac 請準備 MDC 與 SorAPI，並先啟動本機 Docker。在[已啟用的虛擬環境](docs/install.md)中執行。
+
+```bash
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a"
 sormdc setup
 sormdc doctor
 ```
@@ -50,7 +66,8 @@ python -I examples/accounts.py QBalF --currency USD
 | --- | --- | --- |
 | 第一次使用 | [認清介面](docs/start.md) → [pip 安裝](docs/install.md) → [核對版本](docs/sdk.md) | 確認主機、權限與套件版本 |
 | Windows | [安裝與登入](docs/connect.md) → [即時行情](docs/quotes.md) → [國內帳務](docs/ledger.md) | Python x64 與原生套件 |
-| Mac | [本機容器](docs/mac.md) → [即時行情](docs/macquotes.md) → [國內帳務](docs/macledger.md) | Intel 或 Apple Silicon 運行 Linux amd64 元件 |
+| Apple Silicon | [Rosetta 安裝](docs/rosetta.md) → [Python API](docs/pythonapi.md) | 在終端機用 `sormdc` 連接官方 Linux SDK |
+| Mac 容器版 | [本機容器](docs/mac.md) → [即時行情](docs/macquotes.md) → [國內帳務](docs/macledger.md) | Intel 或 Apple Silicon 運行 Linux amd64 元件 |
 | 國外帳務 | [七項唯讀查詢](docs/foreign.md) → [排查空表](docs/diagnose.md) → [QHOIF 分段下載](docs/reconcile.md) | 逐段保存、比對成交與平倉日，分商品與幣別核對費稅及淨損益 |
 | 逐筆對帳 | [匯入永豐期貨對帳單](docs/statement.md) → [追查差異](docs/exceptions.md) | 核對跨月成交與平倉，定位費稅、已實現損益及疑似漏列、重複紀錄 |
 | 建立行情庫 | [歷史](docs/history.md) → [K 線](docs/candles.md) → [即時更新](docs/follow.md) → [品質報告](docs/review.md) | 使用 MDC 下載的行情，先檢查缺漏 |

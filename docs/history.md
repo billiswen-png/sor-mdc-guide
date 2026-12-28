@@ -1,5 +1,7 @@
 # 12　下載 MDC 歷史行情
 
+> **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc bars probe`。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
+
 查原生參數、回傳碼和事件順序，可對照 [MDC 函式與回呼](mdcapi.md)及[指令速查](reference.md)。
 
 > **[每日用量](usage.md)**　課程暫定每天合計最多 1,000 次。離線練習與試載不計次。每次 history 含登入、主檔、歷史請求，預留 3 次。

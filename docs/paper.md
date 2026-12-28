@@ -1,5 +1,7 @@
 # 18　接正式 MDC 行情，在本機模擬成交
 
+> **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc paper live --help`。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
+
 先完成[第 12 課](history.md)與[第 14 課](follow.md)。請使用含有 MDC 收盤紀錄的 **資料夾**，單一 CSV 不適用即時串接。建議另留一份不再寫入的完整歷史檔給後續樣本外研究。關閉先前的訂閱及其他寫入程序。
 
 ## 1. 確認能訂閱

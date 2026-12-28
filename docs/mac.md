@@ -1,6 +1,8 @@
-# 09　Mac 環境與元件驗證
+# 09　Mac 容器環境與元件驗證
 
-使用 [pip 安裝](install.md)的讀者，先依下方第 2 節備妥本機 Docker。`sormdc setup` 會準備映像並試載元件，完成後看[共用指令](terminal.md)。
+**M 系列 Mac 可直接選用 [Rosetta 安裝指南](rosetta.md)**，透過 `sormdc setup` 完成配置。以下步驟供 Intel Mac 或選用 Docker 的讀者使用。
+
+使用 [通用 wheel](install.md)的讀者，先依下方第 2 節備妥本機 Docker。`sormdc setup` 會準備映像並試載元件，完成後看[共用指令](terminal.md)。
 
 在 [Windows 與 Mac 指令選單](commands.md)找出所需動作、先決條件與預留次數。[版本稽核](coverage.md)可用來比對手上的官方檔案。
 

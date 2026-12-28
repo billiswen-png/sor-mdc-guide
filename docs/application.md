@@ -19,7 +19,7 @@ Shioaji 使用者在[理財網 API 管理頁](https://www.sinotrade.com.tw/newwe
 | 平台 | 若在學習 Shioaji | 若要做本手冊的 SOR／MDC 實作 |
 | --- | --- | --- |
 | Windows | [官方環境設定](https://sinotrade.github.io/zh/env_setup/)的 Windows 分頁，另建獨立 Python 專案 | [第 6 課](connect.md)使用 PySor 與 Windows x64 Python |
-| Mac | [官方環境設定](https://sinotrade.github.io/zh/env_setup/)的 Linux 與 macOS 分頁，另建獨立 Python 專案 | [第 9 課](mac.md)以本機 Linux amd64 容器試載 |
+| Mac | [官方環境設定](https://sinotrade.github.io/zh/env_setup/)的 Linux 與 macOS 分頁，另建獨立 Python 專案 | 用 [Rosetta](rosetta.md) 或[容器](mac.md)試載 Linux x86-64 SDK |
 
 兩套環境可以分開保留。裝好 Shioaji、取得金鑰，或看見 Python 的 `>>>`，都還無法證明 PySor／Linux 元件可用。
 
@@ -30,7 +30,7 @@ Shioaji 使用者在[理財網 API 管理頁](https://www.sinotrade.com.tw/newwe
 | 模擬登入後，`api.futopt_account is not None` 顯示 `True` | 程式取得預設期貨帳戶物件 | 確認帳戶選擇正確，另查測試紀錄 |
 | `PendingSubmit`、`Submitted`、`Failed` | 分別表示傳送中、已送出、失敗 | 這是委託流程訊息，無法單憑它判定審核通過或成交 |
 | 簽署中心同一帳戶列顯示「已測試」 | 該列記錄了測試狀態 | 另核對「簽署與否」及「聲明書」是否符合該帳戶要求 |
-| 本教材 `PROBE OK` | 本機原生元件可試載和釋放 | 連線授權、服務登入及訂閱結果分開核對 |
+| 本教材 `PROBE OK` | 本機 SDK可試載和釋放 | 連線授權、服務登入及訂閱結果分開核對 |
 
 **這裡停在狀態判讀。** 官方 Shioaji 的完整測試報告涵蓋模擬登入與模擬委託測試。僅登入還沒完成整份測試。本教材沒有委託步驟或可執行的送單程式。申請確實需要該環節時，請由帳戶持有人依[官方最新程序](https://sinotrade.github.io/zh/tutor/prepare/terms/)及券商指示另行處理。
 

@@ -59,7 +59,7 @@ def load(folder, mode):
     return mdc, sor
 
 
-def main():
+def main(*, prompt=None):
     if (not sys.flags.isolated or len(sys.argv) != 12 or platform.system() != "Linux"
             or platform.machine() != "x86_64" or sys.version_info[:2] != (3, 13)):
         print("請用 python3 -m maclab prepare 確認 Linux amd64 和 Python 3.13。")
@@ -72,6 +72,11 @@ def main():
             return 0
         private_console()
         mdc, sor = load(Path("/lesson/sdk"), mode)
+        if prompt is not None and mode in ("mdc", "sor"):
+            module = sor if mode == "sor" else mdc
+            module["prompt"] = prompt
+            if sor is not None:
+                sor["application"] = lambda: prompt("app")
         assign(ticket, mdc, sor)
         return operate(mdc, sor, mode, int(seconds), task, login_only == "1",
                        show == "1", root.encode("ascii"), int(gap), Filters(*fields),

@@ -1,5 +1,7 @@
 # 10　Mac 登入 MDC 與訂閱即時行情
 
+> **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc mdc --root TXF --seconds 30`。此指令會登入並送出請求。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
+
 查原生參數、回傳碼和事件順序，可對照 [MDC 函式與回呼](mdcapi.md)及[指令速查](reference.md)。
 
 > **[每日用量](usage.md)**　課程暫定每天合計最多 1,000 次。完整行情示範會預留 4 次。持續接收行情更新不另計。

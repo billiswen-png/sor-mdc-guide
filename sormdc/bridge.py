@@ -11,7 +11,7 @@ import time
 from bars.model import decode
 from live.common import Problem
 from live.usage import MAX_SEGMENTS, record
-from maclab import container
+from maclab import container, rosetta
 from .channel import Channel, Error
 from .profile import current
 
@@ -37,6 +37,10 @@ def launch(service, probe):
     else:
         from maclab.sdk import MDC
         files = {k: v for k, v in files.items() if (k == MDC) == (service == "mdc")}
+        if profile.system == rosetta.SYSTEM:
+            with rosetta.launch(files, "api", service) as command_opts:
+                yield command_opts
+            return
         base = container.engine(profile.context)
         with container.session(base, not probe) as cid:
             if container.call([*base, "exec", "-i", cid, "tar", "-xf", "-", "-C", "/lesson"],
@@ -80,7 +84,7 @@ def serve(service):
         with launch(service, probe) as (command, opts):
             worker = Channel(command, **opts)
             try:
-                worker.ask(None, 30)
+                worker.ask(None, 60 if rosetta.HELPER_HASH else 30)
                 emit()
                 logged = False
                 last_query = 0

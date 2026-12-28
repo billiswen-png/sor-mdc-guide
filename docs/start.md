@@ -8,7 +8,8 @@
 | --- | --- | --- |
 | 在 Python 使用 SOR 與 MDC | [安裝](install.md) → [Python API](pythonapi.md) | 同一次登入內取回行情或查詢選定帳戶 |
 | Windows x64 首次串接 | [準備 Python](setup.md) → [第 6 課](connect.md) | 正式套件與原生試載通過 |
-| Mac 首次串接 | [準備 Python](setup.md) → [第 9 課](mac.md) | 本機 Linux amd64 容器通過試載 |
+| M 系列 Mac | [Apple Silicon 安裝](rosetta.md) → [唯讀操作](terminal.md) | Rosetta 試載通過 |
+| Mac 容器環境 | [準備 Python](setup.md) → [第 9 課](mac.md) | 本機 Linux amd64 容器通過試載 |
 | 看國外權益和部位 | [七項查詢](foreign.md) → [空表排查](diagnose.md) | 確認同一帳戶、幣別及報表日期 |
 | 下載沖銷、對帳 | [第 11C 課](reconcile.md) | 零列、重複與跨段有標記，按原幣核對 |
 | 用 CSV 或 Excel 逐筆對帳 | [匯入與配對](statement.md) → [報告與差異排查](exceptions.md) | 從差異欄回查雙方列號及跨月日期 |

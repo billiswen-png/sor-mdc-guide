@@ -1,5 +1,7 @@
 # 11　Mac 登入 SOR 與查詢帳務
 
+> **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc sor --task QBal`。此指令會登入並送出請求。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
+
 查詢前先看 [SOR 欄位與回覆判讀](sorapi.md)。`QINV` 的 `MSG` 若非空，可能代表筆數受限。即使收到部分部位列，整批也會標為 `UNKNOWN`，不可據以推算部位。
 
 > **[每日用量](usage.md)**　課程暫定每天合計最多 1,000 次。單一查詢含登入預留 2 次，兩項都查預留 3 次。預設雙服務完整流程預留 7 次。

@@ -1,5 +1,7 @@
 # 11A　SOR 國外帳務七項查詢
 
+> **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc sor --task QBalF --currency USD`。此指令會登入並送出請求。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
+
 **先確認你要的是留倉、成交明細、沖銷，或某一幣別的權益。** Windows 和 Mac 都能用本章的 Python 程式查詢。每次只選一項。只使用 SOR 的 `0x80` 指定作業，不連 MDC，不下單。
 
 [下載教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[Windows 環境](connect.md)　·　[Mac 環境](mac.md)　·　[用量試算](usage.md)　·　[API 速查](reference.md)　·　[第 11B 課　空表排查](diagnose.md)

@@ -24,7 +24,8 @@
 | 狀況 | 檢查方式 |
 | --- | --- |
 | `No module named maclab` | 輸入 `pwd` 與 `ls -d maclab live lab`，確認已解壓教材並位於根目錄 |
-| 找不到 docker 或無法連線 | 啟動 Docker Desktop 或自己的 Colima，查 `docker context ls` 和 `docker --context "$CTX" version`，應有 Server 區塊 |
+| Apple Silicon 版無法啟動 | 查[系統 Rosetta、Python 架構及版本](rosetta.md)。若提示 Docker，請先確認安裝檔名及啟用的虛擬環境 |
+| 容器版找不到 docker 或無法連線 | 啟動 Docker Desktop 或自己的 Colima，查 `docker context ls` 和 `docker --context "$CTX" version`，應有 Server 區塊 |
 | context 空白、指向遠端或不受支援 | 重新設定 `CTX=desktop-linux` 或自己的本機 Colima 名稱。只使用本機 Unix socket，請勿將 SDK 或帳密送到遠端引擎 |
 | `exec format error`、無法啟動 amd64 | 確認引擎能執行 `linux/amd64`。Apple Silicon 檢查虛擬化後端與轉譯設定。切換引擎後重新執行 `prepare` |
 | `REVIEW` 或缺少 `.so` | 核對兩個官方 ZIP，勿使用 PySor。若用解壓目錄，MDC 指到 `lib64`，SOR 指到 `C++-64`。短檔名可能是連結，請保留完整的版本檔 |

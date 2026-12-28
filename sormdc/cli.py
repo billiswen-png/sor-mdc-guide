@@ -22,7 +22,7 @@ SERVICE = {("bars", "probe"): "mdc", ("bars", "history"): "mdc", ("bars", "follo
 
 INTRO = """安裝與檢查（電文 0 次）
   setup           設定官方 SDK，試載成功才啟用
-  doctor          驗證已安裝的元件、執行環境與原生物件
+  doctor          驗證 SDK、執行環境與連線物件
   usage           台北日期與本機用量
 
 Python 程式可使用 import sormdc 和 sormdc.Client()
@@ -56,7 +56,7 @@ def parser():
     install.add_argument("--mdc-sdk", type=path_arg, help="Mac MDC ZIP 或 lib64 目錄")
     install.add_argument("--sor-sdk", type=path_arg, help="Mac SorAPI ZIP 或 C++-64 目錄")
     install.add_argument("--context", help="本機 Docker context，預設沿用已驗證的設定或目前 context")
-    install.add_argument("--offline", action="store_true", help="Mac 只使用已備妥的固定映像，不下載")
+    install.add_argument("--offline", action="store_true", help="Mac 只使用已核對的快取或本機映像，不下載")
     services = install.add_mutually_exclusive_group()
     services.add_argument("--mdc-only", action="store_true", help="Mac 只配置 MDC")
     services.add_argument("--sor-only", action="store_true", help="Mac 只配置 SOR")
@@ -98,6 +98,10 @@ def doctor(files_only):
     if files_only:
         print("FILES OK | 僅核對檔案，尚未試載。")
         return 0
+    if profile.system == "macos-rosetta":
+        from maclab import rosetta
+        rosetta.prepare(offline=True)
+        print("Apple Silicon | Rosetta + elfuse | Linux x86_64", flush=True)
     if profile.context:
         name, base = choose_context(profile.context)
         image(base, offline=True)
