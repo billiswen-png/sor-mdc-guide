@@ -23,7 +23,7 @@ from paper import __main__ as cli
 from paper import strategy
 from paper.data import example, select, dataset, check_product
 from paper.engine import Model, Portfolio
-from paper.report import sample
+from paper.report import render, sample
 from paper.stream import Forward, simulate
 
 T = demo.BEGIN
@@ -86,6 +86,9 @@ class Simulation(unittest.TestCase):
             self.assertEqual(s["equity"], s["capital"] + s["gross"] + s["floating"] - s["fees"] - s["taxes"])
             self.assertEqual(s["net"], s["realized_net"] + s["floating"] - 20)
         self.assertIn("998,120", sample())
+        self.assertIn('href="mark.svg"', sample())
+        self.assertNotIn('href=', render(p))
+        self.assertIn("人工安排更新", render(p))
 
     def test_input_quality_and_range(self):
         a, b, c = [bar(i, 100) for i in range(3)]

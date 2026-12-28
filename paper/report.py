@@ -20,6 +20,11 @@ TABLES = {
     "equity": "minute event mark position floating equity drawdown drawdown_pct",
 }
 MODES = {"backtest": "歷史回測", "replay": "離線事件重播", "live": "即時行情模擬"}
+METHODS = {
+    "backtest": "收盤後判斷，以下一分鐘的開盤價加計不利滑價。",
+    "replay": "從歷史棒人工安排更新，使用下一分鐘的模擬末價加計滑價，無法還原逐筆成交。",
+    "live": "只採次分後續批次中累計量增加的即時更新，模擬成交價另計不利滑價。",
+}
 STATUS = {"COMPLETE": "已跑完所選區間", "OBSERVED": "已結束觀察，僅涵蓋收到的事件",
           "WARMUP": "收盤樣本不足，無法判讀績效", "PARTIAL": "資料不完整，僅供查錯"}
 
@@ -87,6 +92,8 @@ def render(p, partial=False, public=False):
 
     template = Template(Path(__file__).with_name("template.html").read_text(encoding="utf-8"))
     return template.substitute(
+        icon='<link rel="icon" href="mark.svg" type="image/svg+xml">' if public else "",
+        method=METHODS[p.mode],
         mode=MODES[p.mode], product=config.product, symbol=escape(p.symbol), state=s["status"],
         note=STATUS[s["status"]], fees=listing(info), stats=listing(stats), plot=chart(p),
         start=local(s["start"]), end=local(s["end"]), net=fmt(s["net"]), rate=fmt(s["return_pct"], "%"),
