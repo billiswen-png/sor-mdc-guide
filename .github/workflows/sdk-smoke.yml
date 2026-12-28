@@ -1,0 +1,41 @@
+name: Windows SDK probe without sign-in
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Download official PySor and check pinned package
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
+          Invoke-WebRequest -Uri 'https://www.spf.com.tw/upload/sinopac/spfDownloadContent/19b2124528a0000057f1.zip' -OutFile $file -TimeoutSec 60
+          python -m live check --sdk $file
+      - name: Replay synthetic events with official declarations
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
+          python -I tests/binding_replay.py $file
+      - name: Create and release unconnected handles
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
+          python -m live probe --sdk $file
+      - name: Remove downloaded archive
+        if: always()
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
+          if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }

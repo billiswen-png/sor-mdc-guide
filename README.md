@@ -1,16 +1,40 @@
 # SOR 與 MDC 串接實作
 
-**[開啟互動手冊](https://billiswen-png.github.io/sor-mdc-guide/)**　·　[下載離線手冊與練習 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[教師備課](docs/teaching.md)　·　[核對版本與來源](docs/sources.md)
+**[開啟互動手冊](https://billiswen-png.github.io/sor-mdc-guide/)**　·　[下載完整教材與 Python 範例 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[教師備課](docs/teaching.md)　·　[版本與來源](docs/sources.md)
 
-從一個問題開始。畫面上有報價，送出的請求也收到確認，現在到底成交了幾口？用 18 個模擬事件，分開追蹤 MDC 行情、SOR 帳務和委託回報。最後親手做一個斷線後會標示資料失效的監看程式。
+這是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。初學者可以先重播 18 個合成事件。已有 API 權限的學員可以在 Windows x64 執行完整 Python 範例，登入、訂閱一個合約的即時行情，再查國內權益和未平倉。教材沒有送單功能。
 
-本專案是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。Python 練習使用合成資料，不讀取帳密、不載入券商元件、不連線、不送單。網頁和終端機共用同一組案例。
+**實際串接**　[06　官方套件、環境和登入](docs/connect.md) → [07　MDC 即時行情](docs/quotes.md) → [08　SOR 帳務查詢](docs/ledger.md)
 
-> **請先看這裡**　官網 [PySor 下載包](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 的 `PySorConsole.py` 含有委託呼叫。請勿用它測試登入。第一次練習只需下載本頁的練習 ZIP。
+> **請勿用 `PySorConsole.py` 測試登入。** [永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 的 PySor 套件內含這支有委託呼叫的官方示範。請改用本教材的 `python -m live`。離線練習只要教材 ZIP 即可。
+
+[![SOR 與 MDC 互動手冊初版設計圖，點圖前往線上手冊](assets/sor-mdc-guide.png)](https://billiswen-png.github.io/sor-mdc-guide/)
+
+[查看初版設計原圖](assets/sor-mdc-guide.png)　·　[從第一課開始](docs/setup.md)
 
 下載後請先完整解壓，雙擊 `handbook/index.html` 即可離線閱讀和重播。用 Git clone 或 GitHub 的 Code → Download ZIP 取得的是[原始碼](https://github.com/billiswen-png/sor-mdc-guide/archive/refs/heads/main.zip)，可直接跑 Python 並閱讀 Markdown。
 
-## 五分鐘跑完第一輪
+## 已取得權限，開始實際串接
+
+先看 [第 6 課](docs/connect.md)。從官網下載 **PySor**，其中已有配套的 SOR 與 MDC 元件。保留原始 ZIP，以下假設已改名為 `PySor.zip`。在教材根目錄開啟 PowerShell，用 Python 3.13 x64 逐行執行。
+
+```powershell
+py -3.13 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+$sdk = "$HOME\Downloads\PySor.zip"
+& $py -m live check --sdk $sdk
+& $py -m live probe --sdk $sdk
+```
+
+看見 `MATCH PySor` 與 `PROBE OK` 後，才在自己的終端機執行下一行。依提示先輸入 MDC 連線資料、選合約，觀察 30 秒後再輸入 SOR 連線資料、選帳戶。兩個服務各自登入，預設遮蔽行情和帳務數值。
+
+```powershell
+& $py -m live both --sdk $sdk --root TXF --seconds 30
+```
+
+可改用 `live mdc` 或 `live sor` 分開練習。[行情程式](live/mdc.py) 會區分快照與即時更新。[帳務程式](live/sor.py) 只發出 [兩種固定查詢](live/records.py)。只收到快照或無法辨認回覆時會標為 `INCOMPLETE`。請在私人環境核對結果，勿在 GitHub 留下任何連線及帳務資訊。
+
+## 無需帳戶，五分鐘跑完離線練習
 
 解壓縮，進到看得到 `monitor.py` 的資料夾。需要 Python 3.11 以上版本，練習不需要 pip 安裝任何套件。Windows 可將下列 `python3` 改為 `py -3`。
 
@@ -22,7 +46,7 @@ python3 -m unittest discover -s tests
 
 第一行指令會列出三段示範。第二行的最後一列應為 `STALE | UNKNOWN | RECONCILE | 1`。斷線前已確認 1 口成交，斷線後尚無法判定委託現況。第三行最後應顯示 `OK`。
 
-## 選擇起點
+## 離線課程地圖
 
 | 章節 | 你會親手完成 | 通過條件 |
 | --- | --- | --- |
@@ -32,9 +56,9 @@ python3 -m unittest discover -s tests
 | [04　委託與回報](docs/reports.md) | 追蹤請求、成交和斷線回補 | 同一筆成交重播兩次只計一次 |
 | [05　整合驗收](docs/integration.md) | 組合三條資料流，模擬連線中斷 | 三欄各自更新，保留最後確認的成交數 |
 
-已經有券商套件的讀者，可從 [SDK 介面對照與唯讀建置](docs/sdk.md) 開始，再查 [錯誤排除表](docs/troubleshooting.md)。每一章都有可重跑的操作、預期結果和失敗案例。
+前五課的 `python -m lab` 與 `monitor.py` 不載入 DLL、不連線、不要求帳密。需要進一步核對技術細節，可查 [SDK 介面對照](docs/sdk.md) 和 [錯誤排除表](docs/troubleshooting.md)。
 
-## 資料流與程式位置
+## 離線資料流與程式位置
 
 ```text
 行情主檔 → 單次快照 → 訂閱回呼 → Feed          ┐

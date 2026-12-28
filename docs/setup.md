@@ -47,7 +47,7 @@ python3 -m venv .venv
 | --- | --- |
 | `No module named lab` | 回到能看見 `monitor.py` 的那一層，再執行 `-m lab` |
 | `Ran 0 tests` | 確認 `tests/test_lab.py` 已解壓，並保留 `-s tests` |
-| 要求輸入券商密碼 | 立即停止並檢查檔案來源。本教材不會向你要密碼 |
+| 離線課要求輸入券商密碼 | 立即停止並檢查檔案來源。前五課不需要帳密，只有[實際連線](connect.md)的私人終端機流程會提示輸入 |
 | 中文亂碼 | 在 Python 指令名稱後加入 `-X utf8`，例如 `py -3 -X utf8 -m lab mdc` |
 
 ## 4. 用同一個環境完成後續課程

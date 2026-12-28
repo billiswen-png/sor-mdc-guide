@@ -11,6 +11,19 @@
 | `check-sdk` 顯示 `REVIEW` | 下載包是否有更新、曾被重新壓縮 | 比對官網項目與 [取樣說明](sources.md)，不要自行放寬版本檢查 |
 | 出現 DLL 錯誤 | 離線課程本身完全不載入 DLL | 確認執行的指令。若在私人 SDK 專案，核對作業系統、位元數、相依檔和載入路徑 |
 
+## Windows 實際串接
+
+在 [第 6 課](connect.md) 依序定位。先核對上一步成功的訊息，避免為了排查安裝問題一直嘗試登入。
+
+| 訊息或狀況 | 先做什麼 |
+| --- | --- |
+| `No module named live` | 在教材根目錄執行 `Get-ChildItem`，確定同一層有 `lab`、`live` 和 `monitor.py`。舊版請重新下載 |
+| 找不到 PySor，或 `REVIEW` | 用 `Test-Path -LiteralPath $sdk` 查路徑。確認下載的是完整 PySor，沒有混用獨立 MDC 或 SorAPI，也未重新壓縮 |
+| `MATCH` 後沒有 `PROBE OK` | 確認是 Windows x64 Python。代碼 126 查相依元件及系統封鎖通知，193 查處理器架構。請勿從第三方下載單顆 DLL |
+| 終端機輸入時看不到字 | 主機、代號與密碼預設都不回顯。使用本機 PowerShell，請勿用管線、聊天視窗或共用筆記本 |
+| `Complete` 後找不到契約 | 核對主檔權限、`--root`、系統日期及有效合約。不要輸入猜測的月份 |
+| `INCOMPLETE` 或 `UNKNOWN` | 回看最後成功的項目。分開核對[行情條件](quotes.md)和[帳務欄位](ledger.md)。空回覆不當作零 |
+
 ## MDC
 
 以下負值是 `Mdca_Result` 的同步回傳值。連線狀態碼、回呼錯誤碼和作業系統錯誤是不同來源，請記錄函式名稱與碼別。參考 [MDC 手冊第 7.2–7.4 節](sources.md)。

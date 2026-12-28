@@ -1,0 +1,171 @@
+"""從 PySor 原生宣告建立 SOR 接收器。唯一的發送入口固定使用 0x80。"""
+
+from contextlib import contextmanager
+from ctypes import byref, create_string_buffer
+import time
+
+from .common import Events, Problem, choose, credentials
+from .records import project, raw_table, read_account, request
+
+
+def read_table(api, table, wanted=None):
+    if not table.Impl_:
+        return []
+    fields = api.CSorTable_Fields(byref(table))
+    if not fields.Impl_:
+        raise Problem("無法讀取 SOR 欄位。")
+    size = api.CSorFields_Count(byref(fields))
+    count = api.CSorTable_RecordsCount(byref(table))
+    if not 0 < size <= 256 or not 0 <= count <= 10000:
+        raise Problem("SOR 表格大小異常。")
+    indexes = {}
+    for col in range(size):
+        field = api.CSorFields_IndexField(byref(fields), col)
+        if not field.Impl_:
+            raise Problem("SOR 欄位無效。")
+        props = api.CSorField_Properties(byref(field))
+        if not props.Impl_:
+            raise Problem("SOR 缺少欄位屬性。")
+        key = (api.CSorProperties_Name(byref(props)) or b"").decode("ascii").upper()
+        if wanted and key not in wanted:
+            continue
+        if not key or key in indexes:
+            raise Problem("SOR 欄位缺少名稱或重複。")
+        indexes[key] = col
+    if not count and {"ERRMSG", "ERRCODE", "ERRORCODE"}.intersection(indexes):
+        raise Problem("SOR 錯誤表缺少可核對的回覆。")
+    return [{key: api.CSorTable_RecordIndexField(byref(table), i, col) or b""
+             for key, col in indexes.items()} for i in range(count)]
+
+
+def accounts(rows):
+    choices = []
+    for row in rows:
+        market = row.get("MKT", b"").strip()
+        if not market.isdigit() or not (int(market) & 0x02):
+            continue
+        if row.get("APIOK", b"").strip().upper() in (b"0", b"N", b"NO", b"FALSE"):
+            continue
+        item = read_account(row.get("ACNO", b"").decode("ascii").strip())
+        if item not in choices:
+            choices.append(item)
+    return choices
+
+
+class Ledger(Events):
+    def __init__(self, module):
+        super().__init__()
+        self.api = module["sor_api"]
+        self.handler = module["CSorClientHandler"]()
+        self.pending = None
+        self.ready = False
+        self.client = None
+        hooks = {"OnSorConnectEvent": self.connection, "OnSorApReadyEvent": self.ap_ready,
+                 "OnSorTaskResultEvent": self.result}
+        for name, kind in self.handler._fields_:
+            setattr(self.handler, name, kind(self.guarded(hooks.get(name, lambda *args: None))))
+
+    def own(self, sender):
+        return (self.client and sender and self.client.Impl_
+                and sender[0].Impl_ == self.client.Impl_)
+
+    def connection(self, sender, userdata, message):
+        if not self.own(sender):
+            return
+        state = self.api.CSorClient_State(sender)
+        if message or state < 0 or (self.ready and state != 3):
+            self.failure = f"SOR 連線異常，state={state}，請核對環境與登入資格。"
+
+    def ap_ready(self, sender, userdata):
+        if not self.own(sender) or self.ready:
+            return
+        login = self.api.CSorClient_SgnResult(sender)
+        if not login.Impl_:
+            raise Problem("沒有有效 SOR 登入結果。")
+        table = self.api.CSorTaskResult_NameTable(byref(login), b"Accs")
+        rows = read_table(self.api, table, {"MKT", "ACNO", "APIOK"})
+        self.ready = True
+        self.events.put_nowait(("ready", accounts(rows)))
+
+    def result(self, sender, userdata, reply):
+        # 同一工作階段只有一筆未完成查詢，過期回覆不可覆蓋下一筆。
+        if not self.own(sender) or not self.pending or not reply or not reply[0].Impl_:
+            return
+        work_id, task, account = self.pending
+        if self.api.CSorTaskResult_WorkID(reply) != work_id:
+            return
+        self.pending = None
+        try:
+            table = self.api.CSorTaskResult_NameTable(reply, b"records")
+            rows = read_table(self.api, table)
+            if not rows:
+                rows = raw_table(self.api.CSorTaskResult_OrigResult(reply))
+            values = project(rows, task, account)
+        except (Problem, UnicodeError):
+            values = None
+        self.events.put_nowait((work_id, values))
+
+    @contextmanager
+    def session(self):
+        self.client = self.api.CSorClient_Create(byref(self.handler), None)
+        if not self.client.Impl_:
+            raise Problem("CSorClient_Create 失敗。")
+        try:
+            yield self
+        finally:
+            self.closing = True
+            self.pending = None
+            try:
+                if self.api.CSorClient_State(byref(self.client)) > 0:
+                    self.api.CSorClient_Disconnect(byref(self.client))
+            finally:
+                self.api.CSorClient_Delete(byref(self.client))
+
+    def login(self):
+        host, user, password = credentials("SOR")
+        # 官網 PySor 樣本所使用的應用識別設定。端點與帳密均由使用者輸入。
+        accepted = self.api.CSorClient_Connect(
+            byref(self.client), host, b"PySorTester", b"0.0.1.0", b"SINOPAC", user, password)
+        del host, user, password
+        if not accepted:
+            raise Problem("SOR 未受理連線。")
+        _, items = self.wait(time.monotonic() + 25, "SOR ApReady")
+        print(f"SOR ApReady | 可選國內期權帳戶 {len(items)} 個")
+        return items
+
+    def query(self, account, task, seq, show):
+        self.check()
+        if not self.ready or self.pending or self.api.CSorClient_State(byref(self.client)) != 3:
+            raise Problem("SOR 尚未就緒或仍有未完成的查詢。")
+        raw = request(account, task, seq)
+        # SDK 會回寫保留的前五位元組，使用可寫緩衝區，長度排除結尾 NUL。
+        buf = create_string_buffer(raw)
+        key = str(seq).encode("ascii")
+        self.pending = (key, task, account)
+        if not self.api.CSorClient_SendSorRequest(byref(self.client), 0x80, buf, len(raw)):
+            self.pending = None
+            raise Problem("SOR 查詢未受理，請檢查權限與流量限制。")
+        work_id, rows = self.wait(time.monotonic() + 20, task)
+        if work_id != key or not rows:
+            print(f"{task} UNKNOWN | 無法確認資料，請核對權限、回覆與欄位。")
+            return False
+        print(f"{task} PARSED | {len(rows)} 筆" + ("" if show else "，數值已遮蔽"))
+        if show:
+            for row in rows:
+                print("  " + " ".join(f"{key}={value}" for key, value in row.items()))
+        return True
+
+    def query_selected(self, items, task, gap, show):
+        if not items:
+            raise Problem("沒有可選國內期權帳戶。")
+        for index, item in enumerate(items, 1):
+            print(f"{index}. {item.masked()}")
+        account = items[choose(len(items), "請確認帳戶並輸入編號，無法分辨時按 Ctrl+C ")]
+        tasks = ["QBal", "QINV"] if task == "both" else [task]
+        complete = True
+        for seq, name in enumerate(tasks, 1):
+            if seq > 1:
+                time.sleep(gap)
+            if not self.query(account, name, seq, show):
+                complete = False
+        return complete

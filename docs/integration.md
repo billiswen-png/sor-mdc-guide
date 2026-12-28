@@ -72,4 +72,4 @@ python -m unittest discover -s tests -v
 
 **結業標準**　能指出四欄各自的證據，解釋錯誤情境，並讓自動測試通過。離線測試能證明範例邏輯可重現，真實環境仍需依授權分別驗收登入、商品、行情和查詢。
 
-[上一課　委託與回報](reports.md)　·　[接著核對官方 SDK](sdk.md)　·　[課堂驗收表](teaching.md)
+[上一課　委託與回報](reports.md)　·　[下一課　準備官方 PySor 與登入](connect.md)　·　[課堂驗收表](teaching.md)
