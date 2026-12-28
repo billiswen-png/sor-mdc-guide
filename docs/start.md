@@ -11,6 +11,7 @@
 | 已經完成第 14 課 | [第 15 課研究報告實作](review.md) | 用合成資料核對收盤數，能說明報告的限制與成本 |
 | 想學回測、模擬成交 | [第 16 課寫策略](strategy.md)，先看[合成報告](https://billiswen-png.github.io/sor-mdc-guide/example.html) | 不需要帳戶即可比較兩種成交價格。已有 MDC 授權再接即時更新 |
 | 想加入風控 | [第 20 課](stops.md)、[試算口數](sizing.md) | 先看[風控前後比較](https://billiswen-png.github.io/sor-mdc-guide/risk-example.html)，再做單日虧損練習 |
+| 想看參數換到下個時段是否有效 | [第 24 課](optimize.md)、[切窗練習](walk.md) | 比較[原策略、固定參數和重選](https://billiswen-png.github.io/sor-mdc-guide/study-example.html)的樣本外成績 |
 
 ## 登入前先分清三件事
 
@@ -40,6 +41,7 @@
 | 解讀報告 | [15 專題](review.md) | [15 專題](review.md) | 分清資料品質、模擬結果與真實成交 |
 | 策略實驗 | [16 寫策略](strategy.md) | [16 寫策略](strategy.md) | 從[回測](backtest.md)到[即時模擬](paper.md)，用[績效報告](performance.md)核對成交和費用 |
 | 風控與資金 | [20 保護線](stops.md) | [20 保護線](stops.md) | 依[單口風險](sizing.md)算口數，核對[日損限制](daily.md)和[前後差額](compare.md) |
+| 最佳化與驗證 | [24 參數搜尋](optimize.md) | [24 參數搜尋](optimize.md) | 用 [MDC 檔案切樣本](split.md)，跑[滾動驗證](walk.md)，再查[過度擬合](audit.md) |
 
 **課堂界線**　不用提供登入資料、授權畫面或帳務截圖，只交合成案例和判讀。範例沒有送單功能。
 

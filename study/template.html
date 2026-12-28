@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+$icon
+<title>Walk Forward　樣本外驗證 · $symbol</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff3f6;color:#122e47;font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:32px 24px}
+header,.scale{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px}
+header,a{font-size:.95rem;font-weight:700;color:#006458}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.35;margin:16px 0 10px}
+h2{font-size:1.24rem;margin:0 0 10px}p{color:#435d72;margin:8px 0;font-size:.95rem}
+figure,section,.cards>div{padding:clamp(15px,2.7vw,24px);background:white;border:1px solid #d9e1e8;border-radius:16px;min-width:0;margin:16px 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cards strong{display:block;font-size:clamp(1.35rem,3vw,2rem);line-height:1.5;overflow-wrap:anywhere}
+.cards>div{margin:15px 0 0;padding:16px 20px}.cards>div:last-child{background:#d9f4ec;border-color:#9cddc9}
+figure{background:#112c45;color:white;border:none}.scale{font-size:.85rem;color:#c1d6e6}
+figcaption{font-size:.92rem;margin-bottom:8px}figcaption span{color:#bed0ff}figcaption b{color:#60e0c2}figcaption em{font-style:normal;color:#ffc281}
+svg{width:100%;height:clamp(150px,22vw,248px);overflow:visible;display:block}
+polyline{fill:none;stroke-width:2.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+table{width:100%;border-collapse:collapse;font-size:.915rem;margin:15px 0}
+th,td{text-align:right;border-bottom:1px solid #e3eaf0;padding:9px 8px}
+thead{background:#edf4f7}td:last-child{color:#006558;font-weight:650}
+th:first-child,td:first-child{text-align:left;font-weight:700}
+summary{cursor:pointer;font-weight:600}details{padding:10px 0;border-top:1px solid #dde5eb}
+.note{background:#fff6e2;border-left:4px solid #dfa452;padding:12px 16px;color:#594215}
+.final{border-top:4px solid #188675}footer{margin:20px 0}header span{overflow-wrap:anywhere}
+@media(max-width:880px){main{padding:18px 12px}table,tbody{display:block}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:12px 0;border-top:1px solid #d9e3ec}
+td{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;border:none;padding:0;overflow-wrap:anywhere}
+td:before{content:attr(data-label);font-weight:400;color:#526c7f;font-size:.83rem}
+td:first-child{grid-column:1/-1;background:#eff5f7;padding:6px}
+.cards{gap:6px}.cards>div{font-size:.83rem;padding:12px 8px}.cards strong{font-size:1.16rem}
+}
+@media(max-width:420px){tr{grid-template-columns:100%;gap:4px}.cards>div{font-size:.79rem}.cards strong{font-size:1.03rem}}
+@media print{figure{print-color-adjust:exact}figure,tr,details{break-inside:avoid}}
+</style>
+<main>
+<header><span>MDC　/　WALK FORWARD　·　$source</span><span>離線研究　·　$state</span></header>
+<h1>樣本外驗證　$symbol</h1>
+<p>每輪從 $candidates 組參數挑選。共 $count 輪測試，含最終預選共 $trials 次訓練。金額均為新臺幣。</p>
+<div class="cards"><div>原策略<strong>$base</strong></div><div>固定首輪<strong>$fixed</strong></div><div>逐輪重選<strong>$rolling</strong></div></div>
+<figure><figcaption><span>┈ 原策略</span>　<em>┄ 固定首輪</em>　<b>━ 逐輪重選</b>　·　每輪測試結束時累計淨損益</figcaption>$chart</figure>
+<section><h2>01　只累加樣本外結果</h2>
+<p>原策略為 2／5 均線、固定一口，沒有另加保護線。固定組全程沿用 $initial。逐輪組每次只看當時的訓練窗。</p>
+$totals
+<p>每段自同一本金與空手開始，最後一分開盤按設定成本結束持倉。上圖只連接每輪終點，最大回撤從段內完整估值序列重算。滑價已在成交價中。此處不含訓練和最終段。</p>
+</section>
+<section><h2>02　每輪選了什麼</h2>
+<p>訓練採「$objective」評分，至少 $minimum 筆自然平倉。最高分、第二名與中位數只看合格組。最後三欄為同一測試區間的淨損益。</p>
+$rows
+<p class="note">相鄰 $nchanges 次換窗中有 $changes 次更換選擇。$losing 輪第一名仍是負分，$cash 輪無合格組合而空手。試得愈多，愈要留意偶然勝出。不同長度的訓練和測試金額不能直接相減。</p>
+<p>展開每一輪查看完整參數與台北時間。時段單位以實際納入的日期為準。</p>
+$notes
+</section>
+<section class="final"><h2>03　獨立最終樣本　·　$state</h2>
+<p>$final_span　·　最後一次訓練選擇 $selection。</p>
+$final
+<p>只依預先固定的三條路徑解讀。若看過最終成績後重新選參，這段資料就已參與開發。</p>
+</section>
+<section><h2>04　實驗條件</h2>
+<p>共 $n 個單位，以${units}計。訓練 $train、隔離 $gap、測試與步長 $test、最終段 $holdout。開頭未使用 $skip 個單位，另排除 $excluded 根尾棒或時段外資料。每個獨立區間先用 $warm 根暖機。</p>
+<p>模擬本金 $cap 元，$mode，每口每邊手續費 $fee 元、滑價 $slip 跳、估稅率 $tax。候選 $risk 最多 $limit 口，每口保證金假設 $margin 元。</p>
+<p>無真實委託。歷史結果無法保證未來表現。小樣本和頻繁改參都可能使估計失真。</p></section>
+<footer>$guide</footer></main></html>

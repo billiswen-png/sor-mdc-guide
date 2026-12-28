@@ -33,6 +33,7 @@ python3 -m live.usage
 | `--login-only` | 每一個選取的服務各一次 | 1 或 2 |
 | `bars history` 或 `bars follow` | 登入、商品主檔、一次歷史請求或即時歷史訂閱 | 3 |
 | `paper live`，含 `--compare` | 共用一次 `follow`，兩份帳本使用同一條訂閱，不另開輪詢 | 3 |
+| [`study` 的 demo、plan、fit、verify](optimize.md) | 只用合成棒或已保存的本機資料。160 次訓練也不重查歷史 | 0 |
 | `paper demo`、`paper backtest`、`paper replay` | 在本機產生報告，重跑不請求行情 | 0 |
 | 離線模擬、`check`、`probe`、`bars inspect`、匯出、研究報告 | 不提出券商查詢 | 0 |
 

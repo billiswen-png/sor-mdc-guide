@@ -32,6 +32,8 @@ python -m http.server 8000 --bind 127.0.0.1 --directory site
 
 ## 發行與更新
 
+修改 [study](study/research.py) 時，先跑 `python -m unittest discover -s tests -p test_study.py`，再做完整測試。保留隔離和最終段變價測試、手續費與結束平倉對帳、跨平台 SQLite / CSV 指令測試。網站的 [樣本外報告](https://billiswen-png.github.io/sor-mdc-guide/study-example.html) 只能從內建合成棒產生。修改切窗請同步 [互動練習](web/guide.js)，勿提交任何實驗輸出。
+
 Mac 版以 [第 9 課](docs/mac.md) 核對。`python3 -m unittest discover -s tests -p 'test_mac.py'` 不需要真實套件。[Linux MDC 測試](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/linux-smoke.yml) 可手動在 GitHub 執行，會下載公開 MDC ZIP 並禁網試載。已解壓的 SOR 元件只在自己的授權環境測試。
 
 維護者可依[第 6 課](docs/connect.md)執行 `check` 與合成回呼測試，再在 Windows x64 執行 `probe`。手動工作流程 [Windows SDK probe](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/sdk-smoke.yml) 會從官網取回指定版本，不保存套件、不提供登入資料。請勿在 CI 執行登入、行情訂閱或查詢真實帳務。

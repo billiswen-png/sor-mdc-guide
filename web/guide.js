@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -167,4 +167,48 @@ if (sizing) {
     calculateSize();
   });
   calculateSize();
+}
+
+const walk = document.getElementById("walk-practice");
+if (walk) {
+  const fields = [...walk.querySelectorAll('input[type="number"]')];
+  const wheel = walk.querySelector('input[type="range"]');
+  const output = walk.querySelector("output");
+  const segments = [...walk.querySelectorAll(".windows span")];
+  function showWindow() {
+    const [n,t,g,v,h] = fields.map(f => f.valueAsNumber);
+    const need = t + 2*v + 2*g + h;
+    const invalid = fields.some(f => !f.validity.valid || !Number.isInteger(f.valueAsNumber));
+    wheel.disabled = invalid || n < need;
+    if (wheel.disabled) {
+      output.dataset.state = "over";
+      output.textContent = invalid ? "請輸入範圍內的整數。僅隔離可填 0。" :
+        "至少需要 " + need + " 個單位才夠兩輪。還差 " + (need - n) + " 個。";
+      for (const segment of segments) segment.style.width = "0";
+      return;
+    }
+    const boundary = n - h - g;
+    const offset = (boundary - g - t) % v;
+    const rounds = Math.floor((boundary - g - t) / v);
+    wheel.max = rounds + 1;
+    const i = wheel.valueAsNumber;
+    const last = i > rounds;
+    const a = last ? boundary - t : offset + (i-1)*v;
+    const b = a+t, c = b+g, d = last ? n : c+v;
+    const pct = x => (100*x/n) + "%";
+    segments[0].style.marginLeft = pct(a);
+    [t,g,last ? 0 : v,h].forEach((x,j) => { segments[j].style.width = pct(x); });
+    const title = last ? "最終預選" : "W" + String(i).padStart(2,"0") + " / " + rounds;
+    wheel.setAttribute("aria-valuetext", title);
+    output.dataset.state = "ok";
+    output.textContent = title + "　訓練 [" + a + ", " + b + ")，隔離 [" + b + ", " + c +
+      ")，" + (last ? "最終保留" : "測試") + " [" + c + ", " + d + ")。" +
+      "開頭略過 " + offset + " 個單位。";
+  }
+  walk.addEventListener("input", showWindow);
+  walk.querySelector("button").addEventListener("click", () => {
+    for (const f of [...fields, wheel]) f.value = f.defaultValue;
+    showWindow();
+  });
+  showWindow();
 }

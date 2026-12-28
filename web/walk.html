@@ -1,0 +1,16 @@
+<section class="usage" id="walk-practice" aria-label="切窗與隔離練習">
+  <div class="usage-title"><strong>Walk Forward　切窗練習</strong><button type="button">還原範例</button></div>
+  <div class="usage-fields">
+    <label>可用單位<input type="number" min="1" max="10000000" required value="300"></label>
+    <label>訓練<input type="number" min="1" max="10000000" required value="120"></label>
+    <label>隔離<input type="number" min="0" max="10000000" required value="5"></label>
+    <label>測試與步長<input type="number" min="1" max="10000000" required value="30"></label>
+    <label>最終保留<input type="number" min="1" max="10000000" required value="50"></label>
+  </div>
+  <label class="scrub">移動輪次，最右端是最終預選
+    <input type="range" min="1" max="5" value="1">
+  </label>
+  <div class="windows" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <div class="key"><span>訓練</span><span>隔離</span><span>測試</span><span>最終保留</span></div>
+  <output aria-live="polite">啟用 JavaScript 可在本機預覽切窗。索引從 0 開始，右端不含。</output>
+</section>

@@ -55,6 +55,16 @@
 3. [Investor.gov 觸發價與執行價說明](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15)屬美股投資人教育，只用來說明兩種價格可能不同。另參照 [Backtrader 的移動停損說明](https://www.backtrader.com/docu/order-creation-execution/trail/stoptrail/)理解只朝有利方向調整的原則。這些資料不代表 MDC、SOR 或臺灣市場的委託規格。
 4. 同棒雙觸採防守線、次棒生效的移動線、風控出場當根不安排再進場、即時以新增量的觀察價出場，都是[本課模擬模型](../paper/risk.py)的選擇。[單元測試](../tests/test_risk.py)用合成回呼驗證多空、跳空、手續費、跨午夜、同一條訂閱與日損鎖定。沒有真實撮合。
 
+## 參數搜尋、Walk Forward 與過度擬合
+
+1. [CFA Institute，Backtesting and Simulation](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/backtesting-and-simulation) 說明依時間向前推進的回測，以及前視與存活偏誤。[第 25 課](split.md)將當輪訓練、隔離與評估分開。若只挑今天仍能取得資料的合約，回測母體也可能有選擇偏誤。
+2. [Forecasting: Principles and Practice，時間序列交叉驗證](https://otexts.com/fpp3/tscv.html) 用逐步移動的預測起點評估未來資料。[scikit-learn 的 TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html) 列出測試長度、訓練上限和 gap 的意義。本課自行用標準函式庫實作[定長切窗](../study/design.py)，額外保留最後一段。不需安裝 scikit-learn。
+3. [QuantConnect 的 Walk Forward Optimization](https://www.quantconnect.com/docs/v2/writing-algorithms/optimization/walk-forward-optimization) 討論最近資料、重選頻率與過度擬合間的取捨。[第 26 課](walk.md)讓重選步長等於測試長度，方便逐輪對帳。真實研究需要另行處理成交、滾倉與流動性。
+4. [scikit-learn 的資料洩漏說明](https://scikit-learn.org/stable/common_pitfalls) 提醒前處理與模型選擇應限於訓練集。[分開選參和評估的交叉驗證案例](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html) 說明用同一份結果選模型兼報成績的風險。金融序列採時間順序，未套用此分類案例的切分器。
+5. Bailey、Borwein、López de Prado 與 Zhu 的 [The Probability of Backtest Overfitting（PDF）](https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf) 討論大量歷史試驗與樣本外表現下滑的風險。[第 27 課](audit.md)保留全部嘗試、相鄰參數分數和獨立最終驗證，沒有實作論文中的過度擬合機率估計。
+
+共同暖機、每段重新起算、最後一根開盤結束、以淨額減回撤選參和 512 組上限，都是本課為便於手算而作的設計選擇。教學程式以[合成變價測試](../tests/test_study.py)檢查當輪排名與未來資料的隔離。自訂策略仍須自行查核其資料依賴。
+
 ## 如何判斷驗證到哪一層
 
 | 層次 | 本專案提供的證據 | 仍需另行驗證 |

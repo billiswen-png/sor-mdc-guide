@@ -42,6 +42,10 @@ comparison.html
 comparison.json
 summary.json
 paper-reports/
+studies/
+study.json
+study.sha256
+final.json
 *.sqlite3-*
 *.sqlite*
 *.db

@@ -15,6 +15,11 @@
 | Windows 與 Mac 共用的 MDC 分 K 實作 | [12　下載歷史行情](docs/history.md) | [13　儲存與建置 K 線](docs/candles.md) | [14　接上即時更新](docs/follow.md) |
 | 策略回測與模擬交易 | [16　寫策略](docs/strategy.md) | [17　計入成本回測](docs/backtest.md) | [18　即時模擬](docs/paper.md)、[19　績效報告](docs/performance.md) |
 | 風控與資金管理 | [20　停損、停利與移動停損](docs/stops.md) | [21　口數試算](docs/sizing.md) | [22　單日虧損限制](docs/daily.md)、[23　前後比較](docs/compare.md) |
+| 參數最佳化與驗證 | [24　策略與風控搜尋](docs/optimize.md) | [25　樣本內與樣本外](docs/split.md) | [26　Walk Forward](docs/walk.md)、[27　檢查過度擬合](docs/audit.md) |
+
+**[試切滾動視窗](https://billiswen-png.github.io/sor-mdc-guide/walk.html)**　·　[開啟樣本外績效報告](https://billiswen-png.github.io/sor-mdc-guide/study-example.html)
+
+在教材根目錄執行 `py -3.13 -m study demo`（Windows）或 `python3 -m study demo`（Mac）。打開終端機印出的 `final/report.html`。合成練習會展示為何訓練時排名第一，換到下一段卻可能虧損。改用 [MDC 一分 K](docs/split.md) 時，先 `plan` 檢查切窗，再 `fit` 比較原策略、固定首輪與逐輪重選，最後才 `verify`。全程離線，查詢 0 次。可直接查看[實驗設計](study/design.py)、[搜尋和評估](study/research.py)與[防止偷看未來的測試](tests/test_study.py)。
 
 **[風控前後比較報告](https://billiswen-png.github.io/sor-mdc-guide/risk-example.html)**　·　[線上口數試算](https://billiswen-png.github.io/sor-mdc-guide/sizing.html)
 

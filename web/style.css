@@ -149,6 +149,17 @@ blockquote { background: #edf5ff; margin: 1.1em 0; padding: .1em 1em; border-lef
 .usage-fields input { width: 100%; display: block; margin-top: .2em; border-radius: .35em; padding: .6em; font: 600 18px var(--mono); color: var(--ink); border: 0; }
 .usage output { display: block; border-top: 1px solid #394355; padding-top: .8em; color: #a3e5d1; font-weight: 600; }
 .usage output[data-state="over"] { color: #ffbc9e; }
+#walk-practice { --train: #7dbdff; --gap: #ffc281; --test: #60e0c2; --last: #d6b1ff; }
+.scrub { display: flex; flex-wrap: wrap; gap: .6em; font-size: .9em; }
+.scrub input { flex: 1; min-width: 8em; accent-color: var(--test); }
+.windows { display: flex; background: #35425e; height: 1.25em; margin-top: 1em; border-radius: .3em; overflow: hidden; }
+.key { display: flex; flex-wrap: wrap; gap: .4em 1em; font-size: .88em; padding: .7em 0; }
+.key span::before { content: ""; display: inline-block; width: .65em; height: .65em; background: currentColor; margin-right: .35em; }
+.windows span { background: currentColor; }
+.windows span:first-child,.key span:first-child { color: var(--train); }
+.windows span:nth-child(2),.key span:nth-child(2) { color: var(--gap); }
+.windows span:nth-child(3),.key span:nth-child(3) { color: var(--test); }
+.windows span:last-child,.key span:last-child { color: var(--last); margin-left: auto; }
 table { text-align: left; width: 100%; min-width: 510px; font-size: .94em; line-height: 1.65; border-collapse: collapse; }
 th, td { vertical-align: top; border-bottom: 1px solid #d8ddea; padding: .7em .9em; }
 th { background: #f0f5fa; }
