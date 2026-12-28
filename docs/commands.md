@@ -115,6 +115,7 @@ python3 -m bars follow --mdc-sdk "$MDC" --context "$CTX" --root TXF --seconds 12
 | `--seconds` | `live / maclab` 報價 5–300 秒，預設 30。`bars follow` 5–900 秒，預設 120 |
 | `--task` | `QBal`、`QINV`、`both` 和[國外七項](foreign.md)。大小寫要相符。預設只查國內兩項，國外限 `sor` 模式 |
 | `--currency` | `QBalF` 明選 USD、NTD、JPY、HKD 或 ALL |
+| `--diagnose` | [國外單項查詢的空表與日期診斷](diagnose.md)，同一次回覆，不能同時使用 `--login-only` 或 `--show-values`。離線重播用 `python -m live.diagnose` |
 | `--start-date`、`--end-date` | `QHOIF` 成對指定 YYYY-MM-DD |
 | `--gap` | SOR 雙查詢的等待秒數，3–300，預設 3。`study` 的同名參數代表隔離區間長度 |
 | `--show-values` | 只在私人終端機解除部分金額與價格遮罩。請勿投影。`bars` 的正式歷史檔本身就含行情 |

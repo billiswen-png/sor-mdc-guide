@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|foreign\.|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.|commands\.|reference\.|sorapi\.|mdcapi\.|coverage\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|foreign\.|diagnose\.|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.|commands\.|reference\.|sorapi\.|mdcapi\.|coverage\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -115,7 +115,8 @@ for (const table of document.querySelectorAll("article table")) {
 const foreign = document.getElementById("foreign-picker");
 if (foreign) {
   const [platform, task, currency] = foreign.querySelectorAll("select");
-  const [start, end] = foreign.querySelectorAll("input");
+  const [start, end] = foreign.querySelectorAll("input[type=date]");
+  const diagnose = document.getElementById("foreign-diagnose");
   const preview = foreign.querySelector("code");
   const status = foreign.querySelector("output");
   const copy = foreign.querySelector("button");
@@ -139,7 +140,7 @@ if (foreign) {
       'python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR"';
     const extra = balance ? " --currency " + currency.value :
       history ? " --start-date " + start.value + " --end-date " + end.value : "";
-    preview.textContent = prefix + " --task " + task.value + extra;
+    preview.textContent = prefix + " --task " + task.value + extra + (diagnose.checked ? " --diagnose" : "");
     const vars = windows ? "$py、$sdk" : "CTX、SOR";
     status.textContent = "先依下方教學設定 " + vars + "。在終端機執行預留 2 次，預設遮蔽數值。";
   }
@@ -158,6 +159,21 @@ if (foreign) {
   foreign.addEventListener("change", updateForeign);
   foreign.hidden = false;
   updateForeign();
+}
+
+const diagnostic = document.getElementById("diagnostic");
+if (diagnostic) {
+  const select = diagnostic.querySelector("select");
+  function updateReply() {
+    const choice = select.selectedOptions[0];
+    const status = choice.value === "PARSED" ? "" : "UNKNOWN | ";
+    diagnostic.querySelector("strong").textContent = status + choice.value;
+    diagnostic.querySelector("code").textContent = choice.dataset.fields;
+    diagnostic.querySelector("span").textContent = choice.dataset.guide;
+  }
+  select.addEventListener("change", updateReply);
+  diagnostic.hidden = false;
+  updateReply();
 }
 
 const practice = document.getElementById("usage-practice");

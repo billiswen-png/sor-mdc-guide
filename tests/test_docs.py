@@ -28,6 +28,7 @@ EXAMPLES = {
     "mdcapi": ["BASELINE\nTRADE_UPDATE\nDUPLICATE"],
     "sorapi": ["3\nUNKNOWN"],
     "foreign": ["3 2 12.50"],
+    "diagnose": ["ZERO_ROWS UNKNOWN\nCOUNT_MISMATCH UNKNOWN\nPARSED CHECK"],
 }
 
 

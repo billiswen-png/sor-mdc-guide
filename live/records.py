@@ -49,7 +49,7 @@ def request(account, task, seq, filters=Filters()):
     return "\x01".join(parts).encode("ascii")
 
 
-def raw_table(raw):
+def raw_table(raw, *, field_properties=False):
     """部分封裝只提供 OrigResult。只辨認單一 ETX 表頭及等寬 SOH 欄位。"""
     if not raw or len(raw) > 2_000_000:
         raise Problem(_UNKNOWN)
@@ -63,6 +63,8 @@ def raw_table(raw):
         if headers is None:
             if b"\x03" not in line or len(chunks) < 2:
                 continue
+            if field_properties:
+                chunks = [name.partition(b"\x04")[0] for name in chunks]
             if not all(re.fullmatch(rb"[A-Za-z_][A-Za-z0-9_]{0,63}", s) for s in chunks):
                 raise Problem(_UNKNOWN)
             headers = [s.decode("ascii").upper() for s in chunks]

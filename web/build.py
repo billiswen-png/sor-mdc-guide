@@ -43,6 +43,7 @@ CHAPTERS = {
     "macquotes": "10　Mac 即時行情",
     "macledger": "11　Mac 帳務查詢",
     "foreign": "11A　國外帳務七項查詢",
+    "diagnose": "11B　國外帳務空表排查",
     "history": "12　下載歷史行情",
     "candles": "13　儲存與建置 K 線",
     "follow": "14　即時更新 K 線",
@@ -127,6 +128,30 @@ def article(slug):
         form = form.replace("{{tasks}}", "".join(f'<option value="{k}">{k}　{v}</option>' for k, v in FOREIGN.items()))
         form = form.replace("{{currencies}}", "".join(f"<option>{k}</option>" for k in CURRENCIES))
         body = body.replace("<!-- foreign-picker -->", form)
+    if slug == "diagnose":
+        from live.diagnose import examples, GUIDE
+        prompts = {
+            "ZERO_ROWS": "明列零筆，沒有欄名列",
+            "EMPTY_TABLE": "空表，未宣告筆數",
+            "ACCESS_HINT": "零筆，另有未授權文字",
+            "INPUT_HINT": "零筆，另有日期錯誤文字",
+            "SERVICE_MESSAGE": "零筆，另有不明錯誤碼",
+            "COUNT_MISMATCH": "SDK 零筆，原文一筆",
+            "SCHEMA_MISMATCH": "表格筆數屬性重複",
+            "ROW_REJECTED": "無法核對帳號",
+            "DATE_MISMATCH": "兩種日期都在區間外",
+            "PARSED": "可解析，平倉日跨期",
+        }
+        choices = "".join(
+            f'<option value="{case.code}" data-fields="{escape(case.summary().split(" | ")[1])}" '
+            f'data-guide="{escape(GUIDE[case.code])}{" DATE_REVIEW，請核對跨期紀錄。" if case.review_dates else ""}">'
+            f'{n}　{escape(prompts[case.code])}</option>'
+            for n, case in enumerate(examples(), 1))
+        widget = ('<section id="diagnostic" class="api-filter" hidden>'
+                  '<label for="reply-case">合成回覆練習　·　離線 0 次</label>'
+                  f'<select id="reply-case">{choices}</select>'
+                  '<output aria-live="polite"><strong></strong><code></code><span></span></output></section>')
+        body = body.replace("<!-- reply-example -->", widget)
     return '<article>' + body + '</article>'
 
 
@@ -139,6 +164,7 @@ def classroom_zip():
         "live/__init__.py", "live/__main__.py", "live/common.py", "live/sdk.py",
         "live/worker.py", "live/mdc.py", "live/sor.py", "live/records.py",
         "live/foreign.py", "live/foreign_demo.py", "tests/test_foreign.py", "web/foreign.html",
+        "live/diagnose.py", "tests/test_diagnose.py",
         "maclab/__init__.py", "maclab/__main__.py", "maclab/container.py",
         "maclab/sdk.py", "maclab/worker.py", "maclab/abi.py", "tests/test_mac.py",
         "bars/__init__.py", "bars/__main__.py", "bars/demo.py", "bars/link.py", "bars/model.py",

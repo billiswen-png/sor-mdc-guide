@@ -74,7 +74,8 @@ def main():
         mdc, sor = load(Path("/lesson/sdk"), mode)
         assign(ticket, mdc, sor)
         return operate(mdc, sor, mode, int(seconds), task, login_only == "1",
-                       show == "1", root.encode("ascii"), int(gap), Filters(*fields))
+                       show == "1", root.encode("ascii"), int(gap), Filters(*fields),
+                       diagnose=show == "diagnose")
     except Problem as error:
         print(error)
         return 1

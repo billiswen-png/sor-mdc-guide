@@ -2,7 +2,7 @@
 
 **先確認你要的是留倉、成交明細、沖銷，或某一幣別的權益。** Windows 和 Mac 都能用本章的 Python 程式查詢。每次只選一項。只使用 SOR 的 `0x80` 指定作業，不連 MDC，不下單。
 
-[下載教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[Windows 環境](connect.md)　·　[Mac 環境](mac.md)　·　[用量試算](usage.md)　·　[API 速查](reference.md)
+[下載教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[Windows 環境](connect.md)　·　[Mac 環境](mac.md)　·　[用量試算](usage.md)　·　[API 速查](reference.md)　·　[第 11B 課　空表排查](diagnose.md)
 
 <!-- foreign-picker -->
 
@@ -15,7 +15,7 @@
 | 這些留倉是哪些交易日留下來的 | `QOpnPosF` | `TRDDT` 成交日、`BS` 買賣別、`OTQTY` 留倉量 |
 | 昨日買留、賣留各多少 | `QYINVF` | `BSOPTQTY/SSOPTQTY` 為昨日留倉，和同列可能出現的今日欄分開 |
 | 昨日報表中的原始成交明細 | `QYOpnPosF` | `TDATE/TTIME` 成交日期時間、`BS` 方向、`TRDQTY` 成交口數 |
-| 當日沖銷的口數與淨損益 | `QOIF` | `TRDDT` 原成交日、`OSTRDDT` 平倉日、`OSQTY` 平倉量、`NETRTLOS` 淨損益 |
+| 當日沖銷的口數與淨損益 | `QOIF` | `TRDDT` 成交日期、`OSTRDDT` 平倉成交日、`OSQTY` 平倉量、`NETRTLOS` 淨損益 |
 | 一段日期內的歷史沖銷 | `QHOIF` | 除沖銷欄位外，核對 `ORDDT` 資料日期、`FEE` 手續費及 `TAX` 稅額（如有） |
 
 「昨日」和「當日」以券商報表的交易日為準。海外市場有時差、假日與跨夜時段。`TDATE` 和 `TRDDT` 是成交日期，可能早於報表基準日。不要把台北日曆的昨天直接當成昨日部位日。
@@ -149,6 +149,8 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QOIF
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-date 2026-12-21 --end-date 2026-12-24
 ```
 
+若要先查空表原因，可在同一行加 ` --diagnose`，不額外發送請求。見[第 11B 課](diagnose.md)。此模式不能與 `--show-values`、`--login-only` 同用。
+
 若要在私人環境對照實際數值，在所選行尾加上 ` --show-values`，可在第一次查詢就加入。每多執行一次就另計 2 次。若想只看權益，請明寫 `--task QBalF --currency USD`。省略 `--task` 或使用 `--task both` 仍是國內兩項。
 
 ## 6. 看懂程式回覆
@@ -157,7 +159,9 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-dat
 | --- | --- |
 | `SOR ApReady` | 登入已就緒。檢查帳戶和作業權限後才送單項查詢 |
 | `QBalF PARSED` 等 | 有可解析的資料列。依本人報表核對日期、幣別和數值。交易所、商品、月份、買賣權和履約價要一起看 |
-| `UNKNOWN` 且有 `EMPTY_TABLE` | `records` 存在但欄數與資料列數都為 0。先核對授權與報表期間。空表不能證明沒有持倉、成交或損益 |
+| `UNKNOWN` 且有 `ZERO_ROWS` | SDK 與原文均明示零列。不能證明沒有持倉、成交或損益 |
+| `UNKNOWN` 且有 `EMPTY_TABLE` | 這次無資料列，缺少能交叉核對的筆數證據。看[空表排查](diagnose.md) |
+| `DATE_REVIEW` 或 `DATE_MISMATCH` | 核對成交日期、平倉成交日及資料日期。不要直接加總跨期資料 |
 | `UNKNOWN` 或 `INCOMPLETE` | 可能零筆、無權限、截斷、欄位或身分不符。整批不使用，不能推定金額或口數為 0 |
 | 20 秒未收到相符回覆、連線異常 | 自動停止，不重送。保留作業名稱與階段，勿把帳戶資料、原始電文或截圖貼上 GitHub |
 | 每日餘額不足 | 登入前中止。請依[主機計數](usage.md)合併其他裝置和程式的用量，上限暫定每日 1,000 次 |
@@ -177,4 +181,4 @@ Windows 查 `$LASTEXITCODE`，Mac 查 `echo $?`。退出碼 0 代表所選步驟
 4. 權益限明選幣別。`ALL` 可含約當台幣，不可把約當列和原幣列重複相加。留倉報表使用 `EXG`，V1R6 沖銷表為 `EXH`。對帳時以實際欄位和合約定義為準。原始委託序號、營業員與操盤員等欄位不列印。
 5. 可讀[合成測試](../tests/test_foreign.py)與[原生回呼重播](../tests/binding_replay.py)。兩平台用相同的解析條件。合成測試通過仍需在自己的授權環境核對實際回覆，尤其零筆、選擇權、子帳、多幣別及歷史區間。
 
-[核對 SOR 作業與動態表格](sorapi.md)　·　[核對版本與限制](coverage.md)　·　[下一步學習歷史行情](history.md)
+[核對 SOR 作業與動態表格](sorapi.md)　·　[核對版本與限制](coverage.md)　·　[下一步練習空表排查](diagnose.md)

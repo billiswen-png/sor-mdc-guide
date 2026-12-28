@@ -14,7 +14,9 @@ from live.sor import Ledger
 from live.usage import assign
 
 
-def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap, filters=Filters()):
+def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap, filters=Filters(), *, diagnose=False):
+    if diagnose and (show or login_only or task not in FOREIGN):
+        raise Problem("診斷模式只能執行遮蔽數值的國外單項查詢。")
     if task in FOREIGN and mode != "sor":
         raise Problem("國外帳務只能由 sor 模式執行。")
     filters.validate(task, login_only)
@@ -42,7 +44,7 @@ def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap, filters=
                 complete = market.watch(seconds, show)
         print("MDC 已結束。")
     if mode in ("sor", "both"):
-        with Ledger(sor, foreign=task in FOREIGN).session() as ledger:
+        with Ledger(sor, foreign=task in FOREIGN, diagnose=diagnose).session() as ledger:
             accounts = ledger.login()
             if not login_only:
                 if not ledger.query_selected(accounts, task, gap, show, filters):
@@ -61,7 +63,8 @@ def main():
         with bindings() as (mdc, sor):
             assign(ticket, mdc, sor)
             return operate(mdc, sor, mode, int(seconds), task, login_only == "1",
-                           show == "1", root.encode("ascii"), int(gap), Filters(*fields))
+                           show == "1", root.encode("ascii"), int(gap), Filters(*fields),
+                           diagnose=show == "diagnose")
     except Problem as error:
         print(error)
         return 1

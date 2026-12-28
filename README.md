@@ -14,6 +14,10 @@
 
 先用 `py -3.13 -m live.foreign_demo`（Windows）或 `python3 -m live.foreign_demo`（Mac）離線核對七組回覆。連線時另用 `sor --task` 明選國外作業，例如 `QBalF --currency USD`。每次登入加一次查詢預留 2 次。`both` 仍只查國內兩項帳務。
 
+**[第 11B 課　國外帳務空表排查](https://billiswen-png.github.io/sor-mdc-guide/diagnose.html)**　·　[雙平台指令與排查表](docs/diagnose.md)　·　[Python 診斷程式](live/diagnose.py)
+
+先用 `py -3.13 -m live.diagnose`（Windows）或 `python3 -m live.diagnose`（Mac）離線重播十組回覆。`QINVF`、`QOpnPosF`、`QOIF`、`QHOIF` 查詢可加 `--diagnose` 比對同一次回覆的筆數及表頭。歷史沖銷另核對 `TRDDT`、`OSTRDDT`、`ORDDT`。空表不換算成零部位或零損益。
+
 **課程暫定每天合計最多 1,000 次。** [離線用量試算](https://billiswen-png.github.io/sor-mdc-guide/usage.html)　·　[查看本機計數規則](docs/usage.md)。新版範例在主機先預留，額度不足不連線。此為教材的保守計數，其他裝置、舊版程式、獨立 Shioaji 程式不會自動同步，實際上限和計數以券商規定為準。
 
 | 平台 | 第一步 | 第二步 | 第三步 |

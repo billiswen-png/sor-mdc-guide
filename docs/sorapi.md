@@ -12,7 +12,7 @@
 | 登入 | `CSorClient_Connect` 帶端點、應用程式名稱與版本、系統識別和互動輸入的憑證資料 | 檢查 `OnSorConnectEvent` 與 `CSorClient_State`，2 只到 Connected。須等 `OnSorApReadyEvent` 和 3 |
 | 選帳戶 | `CSorClient_SgnResult` 取得當次結果，`CSorTaskResult_NameTable` 找 `Accs` | 以 `Mkt`、`AcNo` 及適用的 API 資格欄檢查，保留前導零，由本人選擇 |
 | 查詢 | `CSorClient_SendSorRequest` 在教材內只用 `0x80`，一次一筆，先記待回覆的 client 與序號 | 送出回傳 true 後還要等 `OnSorTaskResultEvent`。20 秒逾時就保留未知，不重送 |
-| 解析 | `CSorTaskResult_WorkID` 配對。優先查 `records`，必要時由 `OrigResult` 嚴格辨識單一表格 | 拒絕不符的身分、重複欄、非空錯誤或不完整資料。不可把空回覆當作 0 |
+| 解析 | `CSorTaskResult_WorkID` 配對。國外 `records` 與 `OrigResult` [交叉比對](diagnose.md)表頭、筆數與歷史沖銷日期，僅在 SDK 缺表時由受支援的單張原文表取值 | 拒絕不符的身分、重複欄、非空錯誤或不完整資料。不可把空回覆當作 0 |
 | 清理 | `CSorClient_Disconnect`、`CSorClient_Delete` | 結束舊的請求和物件。下次登入重建欄位與帳戶對照 |
 
 [實際接收器](../live/sor.py)只處理連線、就緒、作業結果三個事件。其他事件在此接收器沒有交易處理邏輯。`SorClient.connect` 是 PySor 高階範例，可能另外啟動回補。教材直接使用原生唯讀流程，`--login-only` 到登入及帳戶辨識就結束。
@@ -43,7 +43,7 @@
 | `QYINVF` | 昨日國外部位狀況。帳戶 | `BSOPTQTY / SSOPTQTY` 為昨日買留與賣留 | [國外查詢](foreign.md) |
 | `QYOpnPosF` | 昨日國外部位明細。帳戶 | `TDATE`、`TTIME`、`TRDQTY` | [國外查詢](foreign.md) |
 | `QOIF` | 國外當日沖銷。帳戶 | `TRDDT`、`OSTRDDT`、`OSQTY`、`NETRTLOS` | [國外查詢](foreign.md) |
-| `QHOIF` | 國外歷史沖銷。帳戶、`SDATE`、`EDATE`，日期 yyyy/mm/dd | 平倉日期、口數、費稅、淨損益，另核對範圍 | [國外查詢](foreign.md) |
+| `QHOIF` | 國外歷史沖銷。帳戶、`SDATE`、`EDATE`，日期 yyyy/mm/dd | 同看 `TRDDT`、`OSTRDDT`、`ORDDT` 及口數、費稅、淨損益，另核對[篩選日](diagnose.md) | [國外查詢](foreign.md) |
 
 `QmgCommInfo` 在此版查到商品資訊**結果欄**，如 `EXG`、`COMNO` 與 `COMMNAME`，沒有足夠的請求定義。單列為結果格式，不能由此推定第十個可執行作業。若要使用未實作的作業，請先取得當期核准規格與帳戶資格。公開程式的 `--task` 接受表列九項。`both` 僅查國內兩項。請到[第 11A 課](foreign.md)選一項國外作業，確認帳戶市場位元、幣別及歷史日期。
 

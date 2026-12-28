@@ -151,6 +151,8 @@ def ledger_api(api):
         ("CSorClient_Disconnect", None, R),
         ("CSorClient_SendSorRequest", c.c_bool, R, I, P(c.c_char), U),
         ("CSorTaskResult_WorkID", S, R), ("CSorTaskResult_NameTable", Ref, R, S),
+        ("CSorTaskResult_TableCount", U, R), ("CSorTable_Properties", Ref, R),
+        ("CSorProperties_ToString", S, R),
         ("CSorTaskResult_OrigResult", S, R), ("CSorTable_Fields", Ref, R),
         ("CSorTable_RecordsCount", I, R), ("CSorFields_Count", I, R),
         ("CSorFields_IndexField", Ref, R, I), ("CSorField_Properties", Ref, R),

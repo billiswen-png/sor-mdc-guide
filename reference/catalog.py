@@ -28,6 +28,7 @@ CSorClient_Create CSorClient_Delete CSorClient_Connect CSorClient_Disconnect CSo
 CSorClient_SgnResult CSorClient_SendSorRequest CSorField_Properties CSorFields_Count
 CSorFields_IndexField CSorProperties_Name CSorTable_Fields CSorTable_RecordIndexField CSorTable_RecordsCount
 CSorTaskResult_NameTable CSorTaskResult_OrigResult CSorTaskResult_WorkID
+CSorTaskResult_TableCount CSorTable_Properties CSorProperties_ToString
 OnSorConnectEvent OnSorApReadyEvent OnSorTaskResultEvent QBal QINV 0x80
 QBalF QINVF QOpnPosF QYINVF QYOpnPosF QOIF QHOIF
 """.split())

@@ -31,6 +31,7 @@ python3 -m live.usage
 | `live mdc` 或 `maclab mdc` | 登入、商品主檔、快照、訂閱 | 4 |
 | `live sor` 或 `maclab sor` | 登入、權益、未平倉 | 3 |
 | `sor --task QBal` 或 `sor --task QINV` | 登入、單一帳務查詢 | 2 |
+| [國外空表排查](diagnose.md) | `live.diagnose` 離線重播。實際查詢的 `--diagnose` 僅分析同一回覆，不主動查另一期間 | 離線 0，連線每行含登入 2 |
 | [國外帳務七項](foreign.md) | 單選一項含 SOR 登入。七行各執行一次合計 14 次。`live.foreign_demo` 只用合成回覆 | 每行 2，合成 0 |
 | `both` | 上述兩個服務完整執行，若只選一種帳務則減一次 | 7 或 6 |
 | `--login-only` | 每一個選取的服務各一次 | 1 或 2 |

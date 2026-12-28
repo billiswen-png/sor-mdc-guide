@@ -91,7 +91,11 @@ def fake_sor(s):
     api.CSorTable_RecordsCount.side_effect = lambda ref: 1 if ref._obj.Impl_ == 1 else 0
     api.CSorFields_IndexField.side_effect = lambda ref, index: s["CSorField"](index + 1)
     api.CSorField_Properties.side_effect = lambda ref: s["CSorProperties"](ref._obj.Impl_)
-    api.CSorProperties_Name.side_effect = lambda ref: (b"mkt", b"acno")[ref._obj.Impl_ - 1]
+    api.CSorTaskResult_TableCount.return_value = 1
+    api.CSorTable_Properties.return_value = s["CSorProperties"](90)
+    api.CSorProperties_ToString.return_value = b""
+    api.CSorProperties_Name.side_effect = lambda ref: (
+        b"records" if ref._obj.Impl_ == 90 else (b"mkt", b"acno")[ref._obj.Impl_ - 1])
     api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"2", b"DEMO-00001")[j]
 
     def handler():
@@ -117,7 +121,7 @@ def fake_sor(s):
                 b"QBal": b"\x03ACNO\x01MCODE\x01BALN\n00001\x01NTX\x011234.56\n",
                 b"QINV": b"\x03SYMB\x01SIDE\x01OQTY\nTEST\x01B\x013\n",
             }[task]
-        api.CSorTaskResult_OrigResult.return_value = raw
+        api.CSorTaskResult_OrigResult.return_value = s.get("raw_override", raw)
         handler().OnSorTaskResultEvent(client, None, ct.byref(reply))
         return True
 
@@ -223,6 +227,8 @@ class BindingReplay(unittest.TestCase):
 
     def test_foreign_task_replay(self):
         api = self.sor
+        api.CSorTaskResult_TableCount.return_value = 0
+        api.CSorTaskResult_NameTable.side_effect = lambda ref, name: self.s["CSorTable"](1 if name == b"Accs" else 0)
         api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"8", b"DEMO-00001")[j]
         for task in FOREIGN:
             assign(today() + "/2", self.s)
@@ -249,6 +255,8 @@ class BindingReplay(unittest.TestCase):
         api.CSorFields_Count.side_effect = lambda ref: len(columns[ref._obj.Impl_])
 
         def name(ref):
+            if ref._obj.Impl_ == 90:
+                return b"records"
             t, i = divmod(ref._obj.Impl_, 100)
             return columns[t][i].lower().encode()
 
@@ -265,6 +273,10 @@ class BindingReplay(unittest.TestCase):
         ]
         for task in FOREIGN:
             row = dict(sample(task), ORDNO=b"private", OPERATOR=b"private")
+            self.s["raw_override"] = (b"big5\n\x02records\x04RowCount=1\n\x03"
+                                      + b"\x01".join(k.encode() for k in row) + b"\n"
+                                      + b"\x01".join(row.values()) + b"\n")
+            api.CSorProperties_ToString.return_value = b"\x01RowCount=1"
             records = {1: approved, 2: [row]}
             columns = {1: ["ACNO", "MKT"], 2: list(reversed(row))}
             for chosen, expected in [("1", 3), ("2", 0)]:
@@ -283,10 +295,11 @@ class BindingReplay(unittest.TestCase):
                     self.assertEqual("CURRENCY=USD" in output.getvalue(), expected == 0)
                     self.assertEqual("UNKNOWN" in output.getvalue(), expected != 0)
                     self.assertNotRegex(output.getvalue(), "private|DEMO|00001|00002")
-        api.CSorTaskResult_OrigResult.assert_not_called()
+        self.assertEqual(api.CSorTaskResult_OrigResult.call_count, 2 * len(FOREIGN))
 
     def test_foreign_empty_untyped_table_is_unknown(self):
         api = self.sor
+        self.s["raw_override"] = b"big5\n\x02records\n"
         api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"8", b"DEMO-00001")[j]
         api.CSorTable_Fields.side_effect = lambda tab: self.s["CSorFields"](tab._obj.Impl_)
         api.CSorFields_Count.side_effect = lambda ref: 2 if ref._obj.Impl_ == 1 else 0
@@ -298,7 +311,53 @@ class BindingReplay(unittest.TestCase):
         self.assertIn("UNKNOWN | EMPTY_TABLE", output.getvalue())
         self.assertNotIn("PARSED", output.getvalue())
         api.CSorClient_SendSorRequest.assert_called_once()
-        api.CSorTaskResult_OrigResult.assert_not_called()
+        api.CSorTaskResult_OrigResult.assert_called_once()
+
+    def test_diagnose_same_reply_no_retry(self):
+        api = self.sor
+        api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"10", b"DEMO-00001")[j]
+        api.CSorTable_Fields.side_effect = lambda tab: self.s["CSorFields"](tab._obj.Impl_)
+        api.CSorFields_Count.side_effect = lambda ref: 2 if ref._obj.Impl_ == 1 else 0
+        api.CSorProperties_ToString.return_value = b"\x01RowCount=0"
+        for task in ("QINVF", "QOpnPosF", "QOIF", "QHOIF"):
+            for tag, props in (("ZERO_ROWS", b"RowCount=0"), ("COUNT_MISMATCH", b"RowCount=1"),
+                               ("ACCESS_HINT", b"RowCount=0\x01Msg=Permission denied PRIVATE")):
+                api.reset_mock()
+                assign(today() + "/2", self.s)
+                self.s["raw_override"] = b"big5\n\x02records\x04" + props.replace(b"\x01", b"\x04") + b"\n"
+                with (self.subTest(task=task, tag=tag), redirect_stdout(StringIO()) as output,
+                      patch("live.sor.credentials", return_value=(b"", b"", b"")),
+                      patch("builtins.input", return_value="1")):
+                    status = operate(None, self.s, "sor", 1, task, False, False, b"TXF", 3,
+                                     OPTIONS.get(task, Filters()), diagnose=True)
+                    self.assertEqual(status, 3)
+                    self.assertIn(f"DIAG {task} | WorkID=matched | {tag}", output.getvalue())
+                    self.assertIn(f"{task} UNKNOWN | {tag}", output.getvalue())
+                    self.assertNotRegex(output.getvalue(), "PARSED|PRIVATE|DEMO|00001|Permission denied")
+                    self.assertEqual(self.s["allowance"].left, 0)
+                    api.CSorClient_SendSorRequest.assert_called_once()
+                    self.assertEqual(api.CSorClient_SendSorRequest.call_args.args[1], 0x80)
+                    api.CSorTaskResult_OrigResult.assert_called_once()
+                    api.CSorClient_Disconnect.assert_called_once()
+                    api.CSorClient_Delete.assert_called_once()
+
+    def test_history_scope_on_one_matched_reply(self):
+        api = self.sor
+        api.CSorTaskResult_TableCount.return_value = 0
+        api.CSorTaskResult_NameTable.side_effect = lambda ref, name: self.s["CSorTable"](1 if name == b"Accs" else 0)
+        api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"8", b"DEMO-00001")[j]
+        for day, status, code in (("2026-01-02", 0, "DATE_REVIEW"), ("2026-01-03", 3, "DATE_MISMATCH")):
+            assign(today() + "/2", self.s)
+            api.reset_mock()
+            with (patch("live.sor.credentials", return_value=(b"", b"", b"")),
+                  patch("builtins.input", return_value="1"), redirect_stdout(StringIO()) as output):
+                self.assertEqual(operate(None, self.s, "sor", 1, "QHOIF", False, False, b"TXF", 3,
+                                         Filters(start=day, end=day), diagnose=True), status)
+            self.assertIn(code, output.getvalue())
+            self.assertNotRegex(output.getvalue(), "DEMO|2026/|2026-|00001|12.50")
+            self.assertEqual("QHOIF PARSED" in output.getvalue(), status == 0)
+            api.CSorClient_SendSorRequest.assert_called_once()
+            api.CSorClient_Disconnect.assert_called_once()
 
     def test_domestic_only_cannot_query_foreign(self):
         with (patch("live.sor.credentials", return_value=(b"", b"", b"")),

@@ -177,14 +177,15 @@ class ForeignTest(unittest.TestCase):
             self.assertEqual(usage.record(0)[1], 1000)
 
     def test_launcher_passes_only_validated_filters(self):
-        args = parse("live", "sor --sdk sdk --task QHOIF --start-date 2026-01-02 --end-date 2026-01-05".split())
+        args = parse("live", "sor --sdk sdk --task QHOIF --start-date 2026-01-02 --end-date 2026-01-05 --diagnose".split())
         with (patch.object(win, "options", return_value=args), patch.object(win, "verified_files", return_value={}),
               patch.object(win, "require_windows"), patch.object(win, "reserve", return_value="ticket"),
               patch("subprocess.run") as spawn, redirect_stdout(StringIO())):
             spawn.return_value.returncode = 0
             self.assertEqual(win.main(), 0)
         self.assertEqual(spawn.call_args.args[0][-4:], ["ticket", *DATES.argv()])
-        args = parse("maclab", "sor --sor-sdk sdk --task QBalF --currency USD".split())
+        self.assertIn("diagnose", spawn.call_args.args[0])
+        args = parse("maclab", "sor --sor-sdk sdk --task QBalF --currency USD --diagnose".split())
         with (patch.object(container, "engine", return_value=["local"]),
               patch.object(container, "reserve", return_value="ticket"),
               patch("sys.stdin.isatty", return_value=True), patch("sys.stdout.isatty", return_value=True),
@@ -192,6 +193,26 @@ class ForeignTest(unittest.TestCase):
             self.assertEqual(container.run(args, {}), 0)
         self.assertEqual(call.call_args.args[0][-4:], ["ticket", "USD", "", ""])
         self.assertIn("live/foreign.py", container.SOURCES)
+        self.assertIn("live/diagnose.py", container.SOURCES)
+        self.assertIn("diagnose", call.call_args.args[0])
+
+    def test_diagnose_commands(self):
+        lesson = (ROOT / "docs/diagnose.md").read_text(encoding="utf-8")
+        for prefix, module, flag in (("& $py -m live sor ", "live", "--sdk"),
+                                     ("python3 -m maclab sor ", "maclab", "--sor-sdk")):
+            names = []
+            for line in lesson.splitlines():
+                if not line.startswith(prefix):
+                    continue
+                opt = parse(module, ["sor", *shlex.split(line[len(prefix):])])
+                self.assertTrue(opt.diagnose)
+                self.assertFalse(opt.show_values or opt.login_only)
+                self.assertEqual(usage.planned(opt.mode, opt.task), 2)
+                names.append(opt.task)
+            self.assertCountEqual(names, ["QINVF", "QOpnPosF", "QOIF", "QHOIF"])
+            for args in ("QBal", "QINV", "both", "QINVF --login-only", "QOIF --show-values", "QHOIF"):
+                with self.assertRaises(SystemExit):
+                    parse(module, ["sor", flag, "sdk", "--diagnose", "--task", *args.split()])
 
     def test_published_commands(self):
         lesson = (ROOT / "docs/foreign.md").read_text(encoding="utf-8")

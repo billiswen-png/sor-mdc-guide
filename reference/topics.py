@@ -17,8 +17,8 @@ TASKS = {
                   "國外昨日部位明細。保留成交日期與時間，別把昨日留倉直接當今日持倉。"),
     "QOIF": ("Bkno, Ivac, [Subac]", "EXH / TRDDT / OSTRDDT / OSQTY / NETRTLOS",
              "國外當日沖銷。先核對開平倉日與沖銷口數。此節表頭使用 EXH，其他作業可能是 EXG。"),
-    "QHOIF": ("Bkno, Ivac, [Subac], SDATE, EDATE", "EXH / OSTRDDT / OSQTY / FEE / TAX / NETRTLOS",
-              "國外歷史沖銷。日期格式 yyyy/mm/dd，先核對起訖、最大跨度和權限。結果需查是否截斷。"),
+    "QHOIF": ("Bkno, Ivac, [Subac], SDATE, EDATE", "EXH / TRDDT / OSTRDDT / ORDDT / OSQTY / FEE / TAX / NETRTLOS",
+              "國外歷史沖銷。日期格式 yyyy/mm/dd，先核對起訖、最大跨度和權限。核對截斷及成交日期、平倉成交日與資料日期。用 --diagnose 比對日期範圍。"),
 }
 
 MESSAGES = {

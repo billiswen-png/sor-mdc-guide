@@ -49,6 +49,7 @@ class Filters:
 
 
 def add_options(parser):
+    parser.add_argument("--diagnose", action="store_true", help="國外單項查詢加印去識別化結構診斷，不額外送出請求")
     parser.add_argument("--task", choices=("QBal", "QINV", "both", *FOREIGN), default="both",
                         help="both 只查兩項國內帳務。國外作業限 sor 模式，明選一項。")
     parser.add_argument("--currency", choices=CURRENCIES, default="", help="QBalF 必填，ALL 含約當值")
@@ -57,6 +58,8 @@ def add_options(parser):
 
 
 def check_options(parser, args):
+    if args.diagnose and (args.task not in FOREIGN or args.login_only or args.show_values):
+        parser.error("--diagnose 限國外單項查詢，不能合用 --login-only 或 --show-values。")
     if args.task in FOREIGN and args.mode != "sor":
         parser.error("國外帳務請使用 sor 模式，一次選一個作業。")
     args.filters = Filters(args.currency, args.start_date, args.end_date)
@@ -64,6 +67,10 @@ def check_options(parser, args):
         args.filters.validate(args.task, args.login_only)
     except Problem as error:
         parser.error(str(error))
+
+
+def display_mode(args):
+    return "diagnose" if getattr(args, "diagnose", False) else str(int(args.show_values))
 
 
 def subaccount(value):

@@ -24,6 +24,8 @@
 
 [第 11A 課](foreign.md)依 [SorAPI-20231208 官方入口](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)與相符的 SOR C# V1R6「國外期權查詢作業」逐項核對七組要求和結果。`SorApi.h` 的 `ESorAccMkt` 以 `SorAccMkt_FrFuo = 0x08` 辨識外期。官方 C# 主控台範例有前三項查詢的參數示意，其他作業按各輸入表核對。教材使用[自有的唯讀解析器](../live/foreign.py)與合成資料，維持單項查詢，不執行供應商完整測試主程式。
 
+[第 11B 課](diagnose.md)交叉核對 V1R6 中 `QINVF`、`QOpnPosF`、`QOIF`、`QHOIF` 的輸入及結果表、`SorApiCSTester查詢使用範例` 的歷史沖銷寫法、`SORSAPISocketProtocol` 的作業結果範例與 `SorApi.h` 的表格及屬性函式。原文的表名與屬性可由 `0x04` 分開，SDK 的 `CSorProperties_ToString` 以 `0x01` 分隔。公開版只含重寫說明及[合成測試](../tests/test_diagnose.py)。診斷標籤和日期保護規則屬於教材，沒有推定後端一律依某一日期欄位篩選。
+
 文件和回覆的差異另由[合成測試](../tests/test_foreign.py)驗證。`PDATE` 的全零值、`QYOpnPosF` 的字母類別與八位時間以保守方式保留。`EMPTY_TABLE`、`TTIME_RAW` 是教材提供的診斷與顯示名稱。未由此推論服務端的錯誤碼、通用時間精度或當前帳戶部位。
 
 ## 介面查核路線

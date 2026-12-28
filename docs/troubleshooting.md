@@ -1,6 +1,6 @@
 # 常見問題與排查順序
 
-國外帳務出現 `UNKNOWN | EMPTY_TABLE` 時，該次 `records` 沒有欄位及資料列。不要當成零部位或自行重送。查[第 11A 課](foreign.md)核對國外資格、帳戶、幣別、報表交易日與查詢區間。八位 `TTIME_RAW` 保留原碼，不能直接假設毫秒精度。
+國外帳務出現 `UNKNOWN` 時，先到[第 11B 課](diagnose.md)分辨明示零列 `ZERO_ROWS`、證據不足 `EMPTY_TABLE`、權限或參數提示與日期差異。對照原有私人報表，勿換算為零部位或自行重送。查[第 11A 課](foreign.md)核對國外資格、帳戶、幣別、報表交易日與查詢區間。八位 `TTIME_RAW` 保留原碼，不能直接假設毫秒精度。
 
 有數字先找來源。`MDC state=3` 仍在交握後的準備階段，`SOR state=3` 已到 ApReady，而 `Mdca_Result=-3` 要檢查工作階段時機。到[指令速查](reference.md)輸入數字再選服務。`QINV` 回覆若帶非空 `MSG`，即使有部位列仍顯示 `UNKNOWN`，請看[欄位與截斷處理](sorapi.md)。不要貼原始回覆。
 

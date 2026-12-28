@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 只有 Python 或瀏覽器 | [第 1 課離線練習](setup.md)，或直接開[合成 K 線圖](https://billiswen-png.github.io/sor-mdc-guide/chart.html) | 不必登入，就能重播行情、回報及換分 |
 | Windows 與 PySor 原始 ZIP | [第 6 課](connect.md)先做 `check` 和 `probe` | 檔案版本符合，原生元件可建立與釋放 |
+| 有國外空表或日期跨期 | [第 11B 課](diagnose.md)重播十組合成結果 | 看懂 `ZERO_ROWS`、`ACCESS_HINT`、`DATE_REVIEW`，核對私人報表 |
 | 要查國外權益、部位或沖銷 | [第 11A 課](foreign.md)用合成回覆先練習 | 明確選擇一項作業與國外帳戶。`QBalF` 選幣別，`QHOIF` 選日期 |
 | 手上有 API 名稱、欄位或錯誤碼 | [搜尋指令](reference.md)與[兩平台選單](commands.md) | 辨認[行情回呼](mdcapi.md)、[帳務作業](sorapi.md)和[可用範圍](coverage.md) |
 | Mac 與 MDC 或 SorAPI 的 Linux 元件 | [第 9 課](mac.md)準備本機容器，只試載手上的服務 | 確認為 Linux amd64，在禁網環境看到 `PROBE OK` |

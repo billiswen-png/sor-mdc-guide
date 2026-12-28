@@ -5,6 +5,7 @@ from ctypes import byref, create_string_buffer
 import time
 
 from .common import Events, Problem, choose, credentials
+from .diagnose import GUIDE, Outcome, assess
 from .foreign import FOREIGN, Filters
 from .usage import Allowance
 from .records import project, raw_table, read_account, request
@@ -14,7 +15,7 @@ class EmptyTable(Problem):
     """名為 records 的表存在，沒有欄位定義也沒有資料列。"""
 
 
-def read_table(api, table, wanted=None):
+def read_table(api, table, wanted=None, *, with_columns=False):
     if not table.Impl_:
         return []
     fields = api.CSorTable_Fields(byref(table))
@@ -22,6 +23,8 @@ def read_table(api, table, wanted=None):
         raise Problem("無法讀取 SOR 欄位。")
     size = api.CSorFields_Count(byref(fields))
     count = api.CSorTable_RecordsCount(byref(table))
+    if size == count == 0 and with_columns:
+        return (), []
     if size == count == 0 and wanted is None:
         raise EmptyTable("SOR 回覆沒有欄位定義與資料列。")
     if not 0 < size <= 256 or not 0 <= count <= 10000:
@@ -42,8 +45,26 @@ def read_table(api, table, wanted=None):
         indexes[key] = col
     if not count and {"MSG", "ERRMSG", "ERRCODE", "ERRORCODE"}.intersection(indexes):
         raise Problem("SOR 錯誤表缺少可核對的回覆。")
-    return [{key: api.CSorTable_RecordIndexField(byref(table), i, col) or b""
+    rows = [{key: api.CSorTable_RecordIndexField(byref(table), i, col) or b""
              for key, col in indexes.items()} for i in range(count)]
+    return (tuple(indexes), rows) if with_columns else rows
+
+
+def inspect_foreign(api, reply, table, task, account, filters):
+    """只在已配對的回呼內讀原生指標。回到主執行緒的僅有結果分類和允許的欄位。"""
+    tables = api.CSorTaskResult_TableCount(reply)
+    if tables not in (0, 1) or bool(table.Impl_) != (tables == 1):
+        return Outcome("SCHEMA_MISMATCH")
+    names, records, attributes = (), None, b""
+    if tables:
+        props = api.CSorTable_Properties(byref(table))
+        if not props.Impl_ or (api.CSorProperties_Name(byref(props)) or b"").lower() != b"records":
+            return Outcome("SCHEMA_MISMATCH")
+        attributes = api.CSorProperties_ToString(byref(props)) or b""
+        names, records = read_table(api, table, with_columns=True)
+    raw = api.CSorTaskResult_OrigResult(reply)
+    return assess(task, account, filters, tables=tables, attributes=attributes,
+                  columns=len(names), records=records, raw=raw, names=names)
 
 
 def accounts(rows, foreign=False):
@@ -62,7 +83,7 @@ def accounts(rows, foreign=False):
 
 
 class Ledger(Events):
-    def __init__(self, module, foreign=False):
+    def __init__(self, module, foreign=False, diagnose=False):
         super().__init__()
         self.api = module["sor_api"]
         self.allowance = module.get("allowance") or Allowance()
@@ -72,6 +93,7 @@ class Ledger(Events):
         self.ready = False
         self.client = None
         self.foreign = foreign
+        self.diagnose = diagnose
         self.market = "國外" if foreign else "國內"
         self.eligible = ()
         self.sent = set()
@@ -113,14 +135,17 @@ class Ledger(Events):
         self.pending = None
         try:
             table = self.api.CSorTaskResult_NameTable(reply, b"records")
-            rows = read_table(self.api, table)
-            if not rows:
-                rows = raw_table(self.api.CSorTaskResult_OrigResult(reply))
-            values = project(rows, task, account, filters)
+            if self.foreign:
+                values = inspect_foreign(self.api, reply, table, task, account, filters)
+            else:
+                rows = read_table(self.api, table)
+                if not rows:
+                    rows = raw_table(self.api.CSorTaskResult_OrigResult(reply))
+                values = project(rows, task, account, filters)
         except EmptyTable:
             values = []
         except (Problem, UnicodeError):
-            values = None
+            values = Outcome("SCHEMA_MISMATCH") if self.foreign else None
         self.events.put_nowait((work_id, values))
 
     @contextmanager
@@ -157,6 +182,8 @@ class Ledger(Events):
 
     def query(self, account, task, seq, show, filters=Filters()):
         self.check()
+        if self.diagnose and show:
+            raise Problem("診斷模式不得解除遮蔽。")
         if not self.ready or self.pending or self.api.CSorClient_State(byref(self.client)) != 3:
             raise Problem("SOR 尚未就緒或仍有未完成的查詢。")
         if (task in FOREIGN) != self.foreign or account not in self.eligible or seq in self.sent:
@@ -172,6 +199,15 @@ class Ledger(Events):
             self.pending = None
             raise Problem("SOR 查詢未受理，請檢查權限與流量限制。")
         work_id, rows = self.wait(time.monotonic() + 20, task)
+        if work_id == key and isinstance(rows, Outcome):
+            if self.diagnose:
+                print(f"DIAG {task} | WorkID=matched | {rows.summary()}")
+            if rows.code != "PARSED":
+                print(f"{task} UNKNOWN | {rows.code}，{GUIDE[rows.code]}")
+                return False
+            if rows.review_dates:
+                print(f"DATE_REVIEW | {rows.date_summary()}，成交日和平倉成交日範圍不同，請先逐筆核對。")
+            rows = rows.values
         if work_id == key and rows == []:
             print(f"{task} UNKNOWN | EMPTY_TABLE，回覆沒有欄位和資料列。請核對資格、報表日期及資料範圍。")
             return False

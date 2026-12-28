@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from .common import Problem
-from .foreign import add_options, check_options
+from .foreign import add_options, check_options, display_mode
 from .sdk import require_windows, verified_files
 from .usage import reserve
 
@@ -47,7 +47,7 @@ def main():
         worker = Path(__file__).with_name("worker.py").resolve()
         cmd = [sys.executable, "-I", "-B", "-X", "utf8", str(worker),
                args.mode, str(args.seconds), args.task, str(int(args.login_only)),
-               str(int(args.show_values)), args.root, str(args.gap)]
+               display_mode(args), args.root, str(args.gap)]
         with tempfile.TemporaryDirectory(prefix="sor-mdc-") as folder:
             for name, content in files.items():
                 (Path(folder) / name).write_bytes(content)
