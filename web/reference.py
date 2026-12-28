@@ -26,7 +26,7 @@ def card(entry):
 
 
 def directory():
-    shortcuts = [("QINV", "國內未平倉"), ("mdca_history_request", "歷史 K 線"), ("-9", "錯誤 −9"),
+    shortcuts = [("QINV", "國內未平倉"), ("QBalF", "國外權益"), ("mdca_history_request", "歷史 K 線"), ("-9", "錯誤 −9"),
                  ("OnSorTaskResultEvent", "查詢回呼"), ("RPT:TwfDeal", "成交回報")]
     picks = "".join(f'<button type="button" data-term="{k}">{v}</button>' for k, v in shortcuts)
     return f"""<section id="api-index" aria-label="SOR 和 MDC 指令查詢">

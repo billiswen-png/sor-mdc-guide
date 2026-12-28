@@ -14,7 +14,7 @@ LEVELS = {"used": "教材有使用", "info": "文件參考", "off": "不執行"}
 MDC_SRC = "MDC 技術文件 §9、mdcapi.h"
 SOR_SRC = "SorApi.h"
 V16 = "SOR C# V1R6"
-PAGES = {"mdcapi": "MDC 指令讀法", "sorapi": "SOR 指令讀法", "history": "歷史行情",
+PAGES = {"mdcapi": "MDC 指令讀法", "sorapi": "SOR 指令讀法", "history": "歷史行情", "foreign": "國外帳務實作",
          "follow": "即時分 K", "ledger": "國內帳務", "reports": "回報與對帳", "sdk": "套件與版本"}
 
 USED = frozenset("""
@@ -29,6 +29,7 @@ CSorClient_SgnResult CSorClient_SendSorRequest CSorField_Properties CSorFields_C
 CSorFields_IndexField CSorProperties_Name CSorTable_Fields CSorTable_RecordIndexField CSorTable_RecordsCount
 CSorTaskResult_NameTable CSorTaskResult_OrigResult CSorTaskResult_WorkID
 OnSorConnectEvent OnSorApReadyEvent OnSorTaskResultEvent QBal QINV 0x80
+QBalF QINVF QOpnPosF QYINVF QYOpnPosF QOIF QHOIF
 """.split())
 
 DISABLED = frozenset("""
@@ -92,7 +93,8 @@ def build():
                 page = "reports"
             yield Entry(api, kind, key, args or "無", result, note, source, page)
     for key, (args, fields, text) in TASKS.items():
-        yield Entry("SOR", "task", key, args, fields, text, V16 + " 查詢作業", "ledger" if key in USED else "sorapi")
+        yield Entry("SOR", "task", key, args, fields, text, V16 + " 查詢作業",
+                    "foreign" if key.endswith("F") else "ledger")
     yield Entry("SOR", "result", "QmgCommInfo", "僅核對到結果表", "EXG / COMNO / COMMNAME / ISEXISTT1",
                 "國外商品參考資訊。V1R6 此節只有結果欄位，無法推定請求鍵名或本次授權，不列入九個查詢。",
                 V16 + " 商品資訊結果", "sorapi")

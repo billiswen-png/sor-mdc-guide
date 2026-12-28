@@ -20,6 +20,12 @@
 - [Shioaji 條款簽署與測試](https://sinotrade.github.io/zh/tutor/prepare/terms/)、[金鑰與憑證](https://sinotrade.github.io/zh/tutor/prepare/token/)、[環境設定](https://sinotrade.github.io/zh/env_setup/)及[使用限制](https://sinotrade.github.io/zh/tutor/limit/)用於[申請說明](application.md)。只對應該產品，不能據此推定另兩套原生介面的授權或用量。
 - [每日 1,000 次](usage.md)是課程的暫行限制，由[用量程式](../live/usage.py)在主機預留。它不代表券商上限、保證可用額度或實際電文對帳。第 15 課的[研究報告練習](review.md)用合成事件和虛構成本，不採用實際行情截圖、帳務資料或平台實績。
 
+## 國外期權帳務查核
+
+[第 11A 課](foreign.md)依 [SorAPI-20231208 官方入口](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)與相符的 SOR C# V1R6「國外期權查詢作業」逐項核對七組要求和結果。`SorApi.h` 的 `ESorAccMkt` 以 `SorAccMkt_FrFuo = 0x08` 辨識外期。官方 C# 主控台範例有前三項查詢的參數示意，其他作業按各輸入表核對。教材使用[自有的唯讀解析器](../live/foreign.py)與合成資料，維持單項查詢，不執行供應商完整測試主程式。
+
+文件和回覆的差異另由[合成測試](../tests/test_foreign.py)驗證。`PDATE` 的全零值、`QYOpnPosF` 的字母類別與八位時間以保守方式保留。`EMPTY_TABLE`、`TTIME_RAW` 是教材提供的診斷與顯示名稱。未由此推論服務端的錯誤碼、通用時間精度或當前帳戶部位。
+
 ## 介面查核路線
 
 在[指令速查](reference.md)可查看每一項的依據。以[官方下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)的三份公開套件核對目錄與 SHA-256。SOR 另以相符的已授權參考文件與 C 標頭對照 ZIP 該檔案大小及 CRC，未解開加密發行包。大小、CRC 與 ZIP 指紋都不能替代供應商授權或簽章。核對方法和限制見[版本稽核](coverage.md)。

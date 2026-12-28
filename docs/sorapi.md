@@ -31,21 +31,21 @@
 
 ## 3. 九項帳務作業和一份結果表
 
-本節依 SOR C# V1R6 的作業表整理。表中「帳戶」指登入結果對應的券商、帳號及適用時的子帳。原文件部分國外表寫作 `Bkno / Ivac / Subac`，其他表為 `bkno / ivac / subac`。不要假設大小寫可互換。V1R6 將非子帳的 `subac` 列為可省略，教材沿用範例鍵名，無子帳時送空值。有子帳時須依當次登入和核發規格確認位數。若兩者不一致，先向券商核對。
+本節依 SOR C# V1R6 的作業表整理。表中「帳戶」指登入結果對應的券商、帳號及適用時的子帳。原文件部分國外表寫作 `Bkno / Ivac / Subac`，其他表為 `bkno / ivac / subac`。不要假設大小寫可互換。國內教材沿用原有的空子帳鍵。國外依 V1R6 在無子帳時省略，有子帳時用七碼數字並補前導零。若兩者不一致，先向券商核對。
 
 | 作業 | 目的與輸入 | 先看這些回覆欄 | 教材連線 |
 | --- | --- | --- | --- |
 | `QBal` | 國內權益。帳戶與 `MCODE`，本課固定 NTX | `MCODE`、`BALN` 權益，`EXAMT` 為可動用餘額 | 支援 |
 | `QINV` | 國內未平倉。帳戶與 `QSUM`，本課固定 Y 彙整 | `SYMB`、`SIDE`、`OQTY`。`MSG` 可能提示筆數限制 | 支援 |
-| `QBalF` | 國外權益。帳戶與 `CURRENCY` | `DBALN` 權益、`DBALNE` 可委託額。ALL 可能含約當值，避免重複加總 | 參考 |
-| `QINVF` | 國外未平倉餘額。帳戶 | 商品、到期與買賣留倉量 `BCOPTQTY / SCOPTQTY` | 參考 |
-| `QOpnPosF` | 國外未平倉明細。帳戶 | `TRDDT`、`BS`、`OTQTY`，以逐筆明細對餘額 | 參考 |
-| `QYINVF` | 昨日國外部位狀況。帳戶 | 報表基準日、契約與方向，區分今日與昨日 | 參考 |
-| `QYOpnPosF` | 昨日國外部位明細。帳戶 | `TDATE`、`TTIME`、`TRDQTY` | 參考 |
-| `QOIF` | 國外當日沖銷。帳戶 | `TRDDT`、`OSTRDDT`、`OSQTY`、`NETRTLOS` | 參考 |
-| `QHOIF` | 國外歷史沖銷。帳戶、`SDATE`、`EDATE`，日期 yyyy/mm/dd | 平倉日期、口數、費稅、淨損益，另核對範圍 | 參考 |
+| `QBalF` | 國外權益。帳戶與 `CURRENCY` | `DBALN` 權益、`DBALNE` 可委託額。ALL 可能含約當值，避免重複加總 | [國外查詢](foreign.md) |
+| `QINVF` | 國外未平倉餘額。帳戶 | 商品、到期與買賣留倉量 `BCOPTQTY / SCOPTQTY` | [國外查詢](foreign.md) |
+| `QOpnPosF` | 國外未平倉明細。帳戶 | `TRDDT`、`BS`、`OTQTY`，以逐筆明細對餘額 | [國外查詢](foreign.md) |
+| `QYINVF` | 昨日國外部位狀況。帳戶 | `BSOPTQTY / SSOPTQTY` 為昨日買留與賣留 | [國外查詢](foreign.md) |
+| `QYOpnPosF` | 昨日國外部位明細。帳戶 | `TDATE`、`TTIME`、`TRDQTY` | [國外查詢](foreign.md) |
+| `QOIF` | 國外當日沖銷。帳戶 | `TRDDT`、`OSTRDDT`、`OSQTY`、`NETRTLOS` | [國外查詢](foreign.md) |
+| `QHOIF` | 國外歷史沖銷。帳戶、`SDATE`、`EDATE`，日期 yyyy/mm/dd | 平倉日期、口數、費稅、淨損益，另核對範圍 | [國外查詢](foreign.md) |
 
-`QmgCommInfo` 在此版查到商品資訊**結果欄**，如 `EXG`、`COMNO` 與 `COMMNAME`，沒有足夠的請求定義。單列為結果格式，不能由此推定第十個可執行作業。若要使用未實作的作業，請先取得當期核准規格與帳戶資格。公開程式的 `--task` 僅接受 `QBal`、`QINV`、`both`。
+`QmgCommInfo` 在此版查到商品資訊**結果欄**，如 `EXG`、`COMNO` 與 `COMMNAME`，沒有足夠的請求定義。單列為結果格式，不能由此推定第十個可執行作業。若要使用未實作的作業，請先取得當期核准規格與帳戶資格。公開程式的 `--task` 接受表列九項。`both` 僅查國內兩項。請到[第 11A 課](foreign.md)選一項國外作業，確認帳戶市場位元、幣別及歷史日期。
 
 ### 用合成資料驗證截斷保護
 

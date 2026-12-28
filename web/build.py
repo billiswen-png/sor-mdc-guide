@@ -42,6 +42,7 @@ CHAPTERS = {
     "mac": "09　Mac 環境建置",
     "macquotes": "10　Mac 即時行情",
     "macledger": "11　Mac 帳務查詢",
+    "foreign": "11A　國外帳務七項查詢",
     "history": "12　下載歷史行情",
     "candles": "13　儲存與建置 K 線",
     "follow": "14　即時更新 K 線",
@@ -81,6 +82,8 @@ def navigation(current):
             links.append("<hr><h2>Windows 串接</h2>")
         if slug == "mac":
             links.append("<hr><h2>Mac 串接</h2>")
+        if slug == "foreign":
+            links.append("<hr><h2>Windows 與 Mac 共用</h2>")
         if slug == "history":
             links.append("<hr><h2>歷史、K 線與研究</h2>")
         if slug == "strategy":
@@ -118,6 +121,12 @@ def article(slug):
         body = body.replace("<!-- walk-practice -->", (WEB / "walk.html").read_text(encoding="utf-8"))
     if slug == "reference":
         body = body.replace("<!-- api-directory -->", directory())
+    if slug == "foreign":
+        from live.foreign import FOREIGN, CURRENCIES
+        form = (WEB / "foreign.html").read_text(encoding="utf-8")
+        form = form.replace("{{tasks}}", "".join(f'<option value="{k}">{k}　{v}</option>' for k, v in FOREIGN.items()))
+        form = form.replace("{{currencies}}", "".join(f"<option>{k}</option>" for k in CURRENCIES))
+        body = body.replace("<!-- foreign-picker -->", form)
     return '<article>' + body + '</article>'
 
 
@@ -129,6 +138,7 @@ def classroom_zip():
         "lab/review.py", "live/usage.py", "tests/test_usage.py", "tests/test_review.py", "web/usage.html",
         "live/__init__.py", "live/__main__.py", "live/common.py", "live/sdk.py",
         "live/worker.py", "live/mdc.py", "live/sor.py", "live/records.py",
+        "live/foreign.py", "live/foreign_demo.py", "tests/test_foreign.py", "web/foreign.html",
         "maclab/__init__.py", "maclab/__main__.py", "maclab/container.py",
         "maclab/sdk.py", "maclab/worker.py", "maclab/abi.py", "tests/test_mac.py",
         "bars/__init__.py", "bars/__main__.py", "bars/demo.py", "bars/link.py", "bars/model.py",

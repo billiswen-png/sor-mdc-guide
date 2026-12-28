@@ -4,10 +4,12 @@ from dataclasses import dataclass
 import re
 
 from .common import Problem
+from .foreign import COLUMNS, FOREIGN, Filters, parameters, select, subaccount
 
-TASKS = {"QBal": "MCODE=NTX", "QINV": "QSUM=Y"}
+DOMESTIC = {"QBal": "MCODE=NTX", "QINV": "QSUM=Y"}
+TASKS = frozenset(DOMESTIC) | frozenset(FOREIGN)
 _COLUMNS = {"ACNO", "BKNO", "IVAC", "SUBAC", "MCODE", "SYMB", "SIDE", "BALN",
-            "OQTY", "TASKID", "MSG", "ERRMSG", "ERRCODE", "ERRORCODE"}
+            "OQTY", "TASKID", "MSG", "ERRMSG", "ERRCODE", "ERRORCODE"} | COLUMNS
 _UNKNOWN = "UNKNOWN | 帳務回覆未通過檢查，請向券商核對。"
 
 
@@ -32,13 +34,18 @@ def read_account(text):
     return Account(*(text.split("-") + [""])[:3])
 
 
-def request(account, task, seq):
-    if task not in TASKS or type(seq) is not int or seq not in (1, 2):
+def request(account, task, seq, filters=Filters()):
+    if task not in TASKS or type(seq) is not int or not 1 <= seq <= (len(FOREIGN) if task in FOREIGN else 2):
         raise Problem("不支援此作業。")
     if read_account(f"{account.broker}-{account.number}-{account.sub}") != account:
         raise Problem("帳戶欄位不符。")
-    parts = [f"-----{seq}", task, f"bkno={account.broker}", f"ivac={account.number}",
-             f"subac={account.sub}", TASKS[task]]
+    parts = [f"-----{seq}", task]
+    if task in FOREIGN:
+        parts.extend(parameters(account, task, filters))
+    else:
+        filters.validate(task)
+        parts.extend([f"bkno={account.broker}", f"ivac={account.number}",
+                      f"subac={account.sub}", DOMESTIC[task]])
     return "\x01".join(parts).encode("ascii")
 
 
@@ -72,10 +79,12 @@ def raw_table(raw):
     return rows
 
 
-def project(records, task, account):
+def project(records, task, account, filters=Filters()):
     """配對 WorkID 後再檢查作業、帳戶、欄位。只傳回可展示的白名單欄位。"""
     if not records or task not in TASKS:
         raise Problem(_UNKNOWN)
+    filters.validate(task)
+    sub = subaccount(account.sub) if task in FOREIGN else account.sub
     result = []
     for record in records:
         row = {key: (value or b"").strip().decode("ascii", errors="replace")
@@ -87,15 +96,21 @@ def project(records, task, account):
             raise Problem("UNKNOWN | 券商回覆錯誤，未顯示帳務。")
         if row.get("TASKID", task) != task:
             raise Problem(_UNKNOWN)
+        if task in FOREIGN and (not row.get("BKNO") or not (row.get("ACNO") or row.get("IVAC"))):
+            raise Problem(_UNKNOWN)
         if "BKNO" in row and row["BKNO"] != account.broker:
             raise Problem(_UNKNOWN)
         for key in ("IVAC", "ACNO"):
             if key in row and row[key] not in (account.number, f"{account.broker}-{account.number}",
-                                                f"{account.broker}-{account.number}-{account.sub}"):
+                                                f"{account.broker}-{account.number}-{sub}"):
                 raise Problem(_UNKNOWN)
-        if "SUBAC" in row and row["SUBAC"] != account.sub:
+        if "SUBAC" in row and row["SUBAC"] != sub:
             raise Problem(_UNKNOWN)
-        if task == "QBal":
+        if task in FOREIGN:
+            if sub and row.get("SUBAC") != sub and row.get("ACNO") != f"{account.broker}-{account.number}-{sub}":
+                raise Problem(_UNKNOWN)
+            result.append(select(row, task, filters))
+        elif task == "QBal":
             if (len(records) != 1 or row.get("MCODE") != "NTX"
                     or not re.fullmatch(r"[+-]?[0-9]{1,25}(?:\.[0-9]{1,12})?", row.get("BALN", ""))):
                 raise Problem(_UNKNOWN)

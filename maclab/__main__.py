@@ -7,6 +7,7 @@ import re
 import sys
 
 from live.common import Problem
+from live.foreign import add_options, check_options
 from .container import run
 from .sdk import libraries
 
@@ -20,10 +21,11 @@ def options(argv=None):
     p.add_argument("--login-only", action="store_true", help="登入確認後即斷線")
     p.add_argument("--root", default="TXF", help="TAIFEX 商品根，預設 TXF")
     p.add_argument("--seconds", type=int, default=30, help="行情觀察秒數，5 到 300")
-    p.add_argument("--task", choices=("QBal", "QINV", "both"), default="both", help="權益、未平倉或兩者")
+    add_options(p)
     p.add_argument("--gap", type=int, default=3, help="前一筆回覆至下次查詢秒數，3 到 300")
     p.add_argument("--show-values", action="store_true", help="在私人終端機顯示數值")
     a = p.parse_args(argv)
+    check_options(p, a)
     if a.mode in ("prepare", "doctor") and (a.sor_sdk or a.mdc_sdk):
         p.error("prepare 和 doctor 不需要 SDK")
     if a.mode in ("check", "probe") and not (a.sor_sdk or a.mdc_sdk):

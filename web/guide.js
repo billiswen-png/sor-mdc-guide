@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.|commands\.|reference\.|sorapi\.|mdcapi\.|coverage\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|foreign\.|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.|commands\.|reference\.|sorapi\.|mdcapi\.|coverage\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -110,6 +110,54 @@ for (const table of document.querySelectorAll("article table")) {
     [...row.cells].forEach((cell, i) => { cell.dataset.label = labels[i]; });
   }
   table.classList.add("labeled");
+}
+
+const foreign = document.getElementById("foreign-picker");
+if (foreign) {
+  const [platform, task, currency] = foreign.querySelectorAll("select");
+  const [start, end] = foreign.querySelectorAll("input");
+  const preview = foreign.querySelector("code");
+  const status = foreign.querySelector("output");
+  const copy = foreign.querySelector("button");
+  const valid = field => /^\d{4}-\d\d-\d\d$/.test(field.value) && field.validity.valid;
+  function updateForeign() {
+    const balance = task.value === "QBalF";
+    const history = task.value === "QHOIF";
+    currency.parentElement.hidden = !balance;
+    start.parentElement.hidden = end.parentElement.hidden = !history;
+    const missing = history && (!valid(start) || !valid(end));
+    const reverse = history && !missing && start.value > end.value;
+    copy.disabled = missing || reverse;
+    copy.textContent = "複製指令";
+    if (copy.disabled) {
+      preview.textContent = "";
+      status.textContent = missing ? "請填完整的起日和迄日。" : "起日不可晚於迄日。";
+      return;
+    }
+    const windows = platform.value === "win";
+    const prefix = windows ? '& $py -m live sor --sdk $sdk' :
+      'python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR"';
+    const extra = balance ? " --currency " + currency.value :
+      history ? " --start-date " + start.value + " --end-date " + end.value : "";
+    preview.textContent = prefix + " --task " + task.value + extra;
+    const vars = windows ? "$py、$sdk" : "CTX、SOR";
+    status.textContent = "先依下方教學設定 " + vars + "。在終端機執行預留 2 次，預設遮蔽數值。";
+  }
+  copy.addEventListener("click", async () => {
+    updateForeign();
+    if (copy.disabled || !preview.textContent) return;
+    try {
+      await navigator.clipboard.writeText(preview.textContent);
+      copy.textContent = "已複製";
+    } catch {
+      window.getSelection()?.selectAllChildren(preview);
+      copy.textContent = "請手動複製";
+    }
+  });
+  foreign.addEventListener("input", updateForeign);
+  foreign.addEventListener("change", updateForeign);
+  foreign.hidden = false;
+  updateForeign();
 }
 
 const practice = document.getElementById("usage-practice");

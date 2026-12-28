@@ -63,6 +63,8 @@ python3 -m bars probe --mdc-sdk "$MDC" --context "$CTX"
 
 ## 3. 連線選單
 
+國外期權請改用[第 11A 課的雙平台指令產生器](foreign.md)。七項作業各自登入並查詢一次，預留 2 次。下表中的帳務選項屬於國內期權。
+
 以下各行**分別啟動新工作階段**。只有本人確認授權、環境、可儲存範圍、查詢間隔和可用次數後，才挑需要的一行。主機、帳密只透過程式提示輸入。課程版本不讀取個人 App 鑰匙圈，也不代管憑證。`--login-only` 會自動離開，並不替下一行保持登入。
 
 | 行次 | 工作 | 預留 | 觀察重點 |
@@ -111,7 +113,9 @@ python3 -m bars follow --mdc-sdk "$MDC" --context "$CTX" --root TXF --seconds 12
 | --- | --- |
 | `--root` | TAIFEX 商品根，預設 TXF。商品根不等於完整契約。`bars` 可另用 `--symbol` 指定主檔內的合約 |
 | `--seconds` | `live / maclab` 報價 5–300 秒，預設 30。`bars follow` 5–900 秒，預設 120 |
-| `--task` | 大小寫相符的 `QBal`、`QINV`、`both`。未給時預設兩項，想只查一項要明寫 |
+| `--task` | `QBal`、`QINV`、`both` 和[國外七項](foreign.md)。大小寫要相符。預設只查國內兩項，國外限 `sor` 模式 |
+| `--currency` | `QBalF` 明選 USD、NTD、JPY、HKD 或 ALL |
+| `--start-date`、`--end-date` | `QHOIF` 成對指定 YYYY-MM-DD |
 | `--gap` | SOR 雙查詢的等待秒數，3–300，預設 3。`study` 的同名參數代表隔離區間長度 |
 | `--show-values` | 只在私人終端機解除部分金額與價格遮罩。請勿投影。`bars` 的正式歷史檔本身就含行情 |
 | `--minutes` | 最近 1–1,440 個鐘錶分鐘。`history` 也可成對用 `--from`、`--to` 取代，使用台北時間，右端不含 |

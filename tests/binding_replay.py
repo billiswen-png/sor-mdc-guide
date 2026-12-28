@@ -16,6 +16,8 @@ if __name__ == "__main__":
 from live.sdk import verified_files
 from live.worker import operate
 from live.common import Problem
+from live.foreign import FOREIGN, Filters
+from live.foreign_demo import OPTIONS, sample
 from live.usage import Allowance, assign, today
 from bars.native import History, replay
 
@@ -106,10 +108,16 @@ def fake_sor(s):
         api.CSorTaskResult_WorkID.return_value = b"expired"
         handler().OnSorTaskResultEvent(client, None, ct.byref(reply))
         api.CSorTaskResult_WorkID.return_value = key[5:]
-        api.CSorTaskResult_OrigResult.return_value = {
-            b"QBal": b"\x03ACNO\x01MCODE\x01BALN\n00001\x01NTX\x011234.56\n",
-            b"QINV": b"\x03SYMB\x01SIDE\x01OQTY\nTEST\x01B\x013\n",
-        }[task]
+        if task.decode("ascii") in FOREIGN:
+            record = sample(task.decode("ascii"))
+            header = b"\x01".join(k.encode("ascii") for k in record)
+            raw = b"\x03" + header + b"\n" + b"\x01".join(record.values()) + b"\n"
+        else:
+            raw = {
+                b"QBal": b"\x03ACNO\x01MCODE\x01BALN\n00001\x01NTX\x011234.56\n",
+                b"QINV": b"\x03SYMB\x01SIDE\x01OQTY\nTEST\x01B\x013\n",
+            }[task]
+        api.CSorTaskResult_OrigResult.return_value = raw
         handler().OnSorTaskResultEvent(client, None, ct.byref(reply))
         return True
 
@@ -212,6 +220,93 @@ class BindingReplay(unittest.TestCase):
             self.assertEqual(status, code)
             self.assertEqual("4567.89" in output.getvalue(), code == 0)
         api.CSorTaskResult_OrigResult.assert_not_called()
+
+    def test_foreign_task_replay(self):
+        api = self.sor
+        api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"8", b"DEMO-00001")[j]
+        for task in FOREIGN:
+            assign(today() + "/2", self.s)
+            api.CSorClient_SendSorRequest.reset_mock()
+            output = StringIO()
+            with (self.subTest(task=task), patch("live.sor.credentials", return_value=(b"", b"", b"")),
+                  patch("builtins.input", return_value="1"), redirect_stdout(output)):
+                self.assertEqual(operate(None, self.s, "sor", 1, task, False, False, b"TXF", 3,
+                                         OPTIONS.get(task, Filters())), 0)
+                self.assertIn(task + " PARSED", output.getvalue())
+                self.assertNotRegex(output.getvalue(), "1234.56|TEST|DEMO|00001|12.50")
+                api.CSorClient_SendSorRequest.assert_called_once()
+                _, code, buf, size = api.CSorClient_SendSorRequest.call_args.args
+                self.assertEqual(code, 0x80)
+                self.assertEqual(buf.raw[:size].split(b"\x01")[1], task.encode())
+                self.assertEqual(self.s["allowance"].left, 0)
+        self.market.mdca_connection_start.assert_not_called()
+
+    def test_foreign_structured_multi_account(self):
+        api = self.sor
+        api.CSorTable_Fields.side_effect = lambda ref: self.s["CSorFields"](ref._obj.Impl_)
+        api.CSorFields_IndexField.side_effect = lambda ref, i: self.s["CSorField"](ref._obj.Impl_ * 100 + i)
+        api.CSorTable_RecordsCount.side_effect = lambda ref: len(records[ref._obj.Impl_])
+        api.CSorFields_Count.side_effect = lambda ref: len(columns[ref._obj.Impl_])
+
+        def name(ref):
+            t, i = divmod(ref._obj.Impl_, 100)
+            return columns[t][i].lower().encode()
+
+        def value(ref, i, j):
+            t = ref._obj.Impl_
+            return records[t][i][columns[t][j]]
+
+        api.CSorProperties_Name.side_effect = name
+        api.CSorTable_RecordIndexField.side_effect = value
+        approved = [
+            {"MKT": b"2", "ACNO": b"DEMO-00003"},
+            {"MKT": b"8", "ACNO": b"DEMO-00002"},
+            {"MKT": b"10", "ACNO": b"DEMO-00001"},
+        ]
+        for task in FOREIGN:
+            row = dict(sample(task), ORDNO=b"private", OPERATOR=b"private")
+            records = {1: approved, 2: [row]}
+            columns = {1: ["ACNO", "MKT"], 2: list(reversed(row))}
+            for chosen, expected in [("1", 3), ("2", 0)]:
+                with self.subTest(task=task, chosen=chosen):
+                    assign(today() + "/2", self.s)
+                    output = StringIO()
+                    with (patch("live.sor.credentials", return_value=(b"", b"", b"")),
+                          patch("builtins.input", return_value=chosen), redirect_stdout(output)):
+                        status = operate(None, self.s, "sor", 1, task, False, True, b"TXF", 3,
+                                         OPTIONS.get(task, Filters()))
+                    self.assertEqual(status, expected)
+                    _, code, buf, size = api.CSorClient_SendSorRequest.call_args.args
+                    self.assertEqual(code, 0x80)
+                    number = b"00002" if chosen == "1" else b"00001"
+                    self.assertIn(b"ivac=" + number, buf.raw[:size].lower().split(b"\x01"))
+                    self.assertEqual("CURRENCY=USD" in output.getvalue(), expected == 0)
+                    self.assertEqual("UNKNOWN" in output.getvalue(), expected != 0)
+                    self.assertNotRegex(output.getvalue(), "private|DEMO|00001|00002")
+        api.CSorTaskResult_OrigResult.assert_not_called()
+
+    def test_foreign_empty_untyped_table_is_unknown(self):
+        api = self.sor
+        api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"8", b"DEMO-00001")[j]
+        api.CSorTable_Fields.side_effect = lambda tab: self.s["CSorFields"](tab._obj.Impl_)
+        api.CSorFields_Count.side_effect = lambda ref: 2 if ref._obj.Impl_ == 1 else 0
+        output = StringIO()
+        with (patch("live.sor.credentials", return_value=(b"", b"", b"")),
+              patch("builtins.input", return_value="1"), redirect_stdout(output)):
+            status = operate(None, self.s, "sor", 1, "QINVF", False, True, b"TXF", 3)
+        self.assertEqual(status, 3)
+        self.assertIn("UNKNOWN | EMPTY_TABLE", output.getvalue())
+        self.assertNotIn("PARSED", output.getvalue())
+        api.CSorClient_SendSorRequest.assert_called_once()
+        api.CSorTaskResult_OrigResult.assert_not_called()
+
+    def test_domestic_only_cannot_query_foreign(self):
+        with (patch("live.sor.credentials", return_value=(b"", b"", b"")),
+              patch("builtins.input", side_effect=AssertionError), redirect_stdout(StringIO()),
+              self.assertRaises(Problem)):
+            operate(None, self.s, "sor", 1, "QINVF", False, False, b"TXF", 3)
+        self.sor.CSorClient_SendSorRequest.assert_not_called()
+        self.sor.CSorClient_Disconnect.assert_called_once()
 
     def test_rejected_account_does_not_query(self):
         with (patch("live.sor.credentials", return_value=(b"", b"", b"")),

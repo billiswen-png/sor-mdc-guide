@@ -8,6 +8,7 @@ import sqlite3
 import sys
 
 from .common import Problem
+from .foreign import FOREIGN
 
 LIMIT = 1000
 TAIPEI = timezone(timedelta(hours=8))
@@ -19,6 +20,10 @@ def today():
 
 def planned(mode, task="both", login_only=False):
     """登入也各預留一次。釋放資源不能受額度阻擋。"""
+    if task in FOREIGN:
+        if mode != "sor":
+            raise Problem("國外查詢僅允許 sor 模式。")
+        return 1 if login_only else 2
     if mode in {"check", "probe", "prepare", "doctor"}:
         return 0
     if mode in {"history", "follow"}:

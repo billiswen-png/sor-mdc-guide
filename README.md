@@ -2,13 +2,17 @@
 
 **[開啟互動手冊](https://billiswen-png.github.io/sor-mdc-guide/)**　·　[下載完整教材與 Python 範例 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[教師備課](docs/teaching.md)　·　[版本與來源](docs/sources.md)
 
-這是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。初學者可以先重播 18 個合成事件。已有 API 權限的學員可以在 Mac 或 Windows 執行完整 Python 範例，登入、訂閱一個合約的即時行情，再查國內權益和未平倉。教材沒有送單功能。
+這是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。初學者可以先重播 18 個合成事件。已有 API 權限的學員可以在 Mac 或 Windows 執行完整 Python 範例，登入、訂閱一個合約的即時行情，再查國內與國外期權帳務。教材沒有送單功能。
 
 **第一次來，請先看 [第 00 課](docs/start.md)。** 手上只有 API Key 和 Secret Key 的學員，先走 [Shioaji 申請與測試說明](docs/application.md)。原生 SOR／MDC 依平台及服務確認連線資料。課堂不執行官方委託測試。
 
 **[搜尋 SOR / MDC 指令與錯誤碼](https://billiswen-png.github.io/sor-mdc-guide/reference.html)**　·　[Windows / Mac 指令對照](docs/commands.md)　·　[MDC 函式與回呼](docs/mdcapi.md)　·　[SOR 作業與動態表](docs/sorapi.md)　·　[功能覆蓋稽核](docs/coverage.md)
 
-解壓後直接開 `handbook/reference.html` 或執行 `py -3.13 -m reference QINV`（Windows）、`python3 -m reference QINV`（Mac）。索引含 170 筆函式、回呼、作業、表格及代碼說明。搜尋完全離線。九項帳務作業中，連線範例僅開放國內 `QBal`、`QINV`，其餘可查文件。
+解壓後直接開 `handbook/reference.html` 或執行 `py -3.13 -m reference QINV`（Windows）、`python3 -m reference QINV`（Mac）。索引含 170 筆函式、回呼、作業、表格及代碼說明。搜尋完全離線。連線範例支援國內兩項及國外七項唯讀查詢。
+
+**[第 11A 課　國外權益、部位與沖銷](https://billiswen-png.github.io/sor-mdc-guide/foreign.html)**　·　[查看七項指令](docs/foreign.md)　·　[合成 Python 範例](live/foreign_demo.py)
+
+先用 `py -3.13 -m live.foreign_demo`（Windows）或 `python3 -m live.foreign_demo`（Mac）離線核對七組回覆。連線時另用 `sor --task` 明選國外作業，例如 `QBalF --currency USD`。每次登入加一次查詢預留 2 次。`both` 仍只查國內兩項帳務。
 
 **課程暫定每天合計最多 1,000 次。** [離線用量試算](https://billiswen-png.github.io/sor-mdc-guide/usage.html)　·　[查看本機計數規則](docs/usage.md)。新版範例在主機先預留，額度不足不連線。此為教材的保守計數，其他裝置、舊版程式、獨立 Shioaji 程式不會自動同步，實際上限和計數以券商規定為準。
 

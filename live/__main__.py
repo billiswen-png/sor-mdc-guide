@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from .common import Problem
+from .foreign import add_options, check_options
 from .sdk import require_windows, verified_files
 from .usage import reserve
 
@@ -21,10 +22,10 @@ def options():
     p.add_argument("--seconds", type=int, default=30, help="訂閱觀察秒數，5 至 300")
     p.add_argument("--root", default="TXF", help="TAIFEX 商品根，例如 TXF、MXF")
     p.add_argument("--gap", type=int, default=3, help="前一筆回覆到下一次查詢的秒數，3 至 300")
-    p.add_argument("--task", choices=("QBal", "QINV", "both"), default="both",
-                   help="只選國內權益、未平倉或兩者")
+    add_options(p)
     p.add_argument("--show-values", action="store_true", help="僅在私人終端機顯示行情與帳務值")
     a = p.parse_args()
+    check_options(p, a)
     if not 5 <= a.seconds <= 300:
         p.error("--seconds 需在 5 至 300 之間")
     if not re.fullmatch("[A-Z0-9]{1,12}", a.root) or not 3 <= a.gap <= 300:
@@ -51,6 +52,7 @@ def main():
             for name, content in files.items():
                 (Path(folder) / name).write_bytes(content)
             cmd.append(reserve(args.mode, args.task, args.login_only))
+            cmd.extend(args.filters.argv())
             result = subprocess.run(cmd, cwd=folder, check=False)
         if result.returncode not in (0, 1, 2, 3, 130):
             print("SDK 子程序異常結束，請檢查 Windows 元件及版本。")

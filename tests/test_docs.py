@@ -27,6 +27,7 @@ EXAMPLES = {
     "reference": ["MDC Mdca_CS_Connected\nSOR SorClientState_ApReady\nQINV"],
     "mdcapi": ["BASELINE\nTRADE_UPDATE\nDUPLICATE"],
     "sorapi": ["3\nUNKNOWN"],
+    "foreign": ["3 2 12.50"],
 }
 
 

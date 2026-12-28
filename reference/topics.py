@@ -11,7 +11,7 @@ TASKS = {
               "國外權益。ALL 可能含各幣別和約當台幣，不能直接相加。DBALN 為本日權益，DBALNE 為可委託額。"),
     "QOpnPosF": ("bkno, ivac, [subac]", "EXG / TRDDT / BS / COMNO / OTQTY",
                  "國外未平倉明細。以成交日、買賣別與契約核對，不用列數代替口數。"),
-    "QYINVF": ("Bkno, Ivac, [Subac]", "EXG / COMNO / COMYM / QTIME / PDATE",
+    "QYINVF": ("Bkno, Ivac, [Subac]", "EXG / COMNO / COMYM / BSOPTQTY / SSOPTQTY / QTIME / PDATE",
                "國外昨日部位狀況。先對齊報表基準日和市場，再比較今天的餘額。"),
     "QYOpnPosF": ("Bkno, Ivac, [Subac]", "EXG / COMNO / TDATE / TTIME / TRDQTY",
                   "國外昨日部位明細。保留成交日期與時間，別把昨日留倉直接當今日持倉。"),
@@ -22,7 +22,7 @@ TASKS = {
 }
 
 MESSAGES = {
-    "0x80": ("指定作業", "OnSorTaskResultEvent", "依 WorkID 關聯單筆作業。教材只送兩種唯讀查詢，仍須檢查資料列與錯誤。"),
+    "0x80": ("指定作業", "OnSorTaskResultEvent", "依 WorkID 關聯單筆作業。教材只送國內兩項與國外七項唯讀查詢，仍須檢查資料列與錯誤。"),
     "0x81": ("委託要求", "OnSorRequestAckEvent / OnSorReportEvent", "含確認回覆的委託類別，ACK 不能當成交。僅辨識。"),
     "0x83": ("回補要求", "OnSorReportEvent", "回補及後續回報可能涉及帳戶資料。教材不發送，用合成事件練習去重。"),
     "0x84": ("無 ACK 委託要求", "OnSorReportEvent", "依 V1R6 此類別沒有一般委託確認回覆，不能因沒有 ACK 就重送。僅辨識。"),

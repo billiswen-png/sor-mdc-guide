@@ -31,7 +31,7 @@ python -m lab sor
 | 國外昨日狀態、昨日明細 | `QYINVF`、`QYOpnPosF` | 核對報表基準日 |
 | 國外當日、歷史沖銷 | `QOIF`、`QHOIF` | 歷史查詢另查日期範圍與授權 |
 
-以上名稱來自 [SOR V1R6 查詢作業表](sources.md)。實際可用範圍依環境與帳戶而定。離線程式僅示範 `QBal` 和 `QINV`。
+以上名稱來自 [SOR V1R6 查詢作業表](sources.md)。實際可用範圍依環境與帳戶而定。本課的離線模型示範 `QBal` 和 `QINV`。[第 11A 課](foreign.md)有國外七項的離線練習及實際查詢。
 
 ## 3. 依欄名取值
 

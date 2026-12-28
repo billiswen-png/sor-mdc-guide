@@ -4,6 +4,8 @@
 
 [Windows 與 Mac 執行指令](commands.md)　·　[MDC 回呼](mdcapi.md)　·　[SOR 作業](sorapi.md)　·　[核對範圍](coverage.md)
 
+[國外帳務七項查詢](foreign.md)可選平台、幣別和日期，產生一行可複製的唯讀指令。
+
 <!-- api-directory -->
 
 ## 如何找到正確的一筆

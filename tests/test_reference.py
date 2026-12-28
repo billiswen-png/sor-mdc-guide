@@ -52,7 +52,8 @@ class ReferenceTest(unittest.TestCase):
                         called.add(node.func.attr)
         self.assertEqual(called, {i.name for i in find(kind="call", level="used")})
         self.assertEqual(set(ALLOWED), {i.name for i in find(kind="task", level="used")})
-        self.assertEqual(set(ALLOWED), {"QBal", "QINV"})
+        self.assertEqual(set(ALLOWED), {"QBal", "QINV", "QBalF", "QINVF", "QOpnPosF",
+                                        "QYINVF", "QYOpnPosF", "QOIF", "QHOIF"})
         self.assertEqual([e.name for e in find(kind="message", level="used")], ["0x80"])
         self.assertTrue(USED.isdisjoint(DISABLED))
         self.assertFalse(set(TABLES) & USED)

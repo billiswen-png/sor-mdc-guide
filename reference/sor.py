@@ -12,7 +12,7 @@ NOTES = {
     "CSorClient_ChgPass": "會變更登入密碼。結果由 OnSorChgPassResultEvent 通知。課堂不提供執行入口。",
     "CSorClient_EncPacket": "會改變呼叫端的封包緩衝區。教材無須操作原始封包，不提供執行入口。",
     "CSorClient_SendPk": "直接傳送原始封包，可能改變緩衝區。公開教材不建立、轉送或重播原始封包。",
-    "CSorClient_SendSorRequest": "多用途入口。教材固定 0x80，僅允許 QBal 與 QINV。reqLen 含預留標頭，使用可寫緩衝區。true 後仍須比對 OnSorTaskResultEvent。",
+    "CSorClient_SendSorRequest": "多用途入口。教材固定 0x80，僅允許國內兩項與國外七項帳務查詢。reqLen 含預留標頭，使用可寫緩衝區。true 後仍須比對 OnSorTaskResultEvent。",
     "CSorTaskResult_WorkID": "取回查詢關聯碼，與當前 client 的待回覆序號精確比對。不要把回覆內的 TASKID 業務名稱當此序號。",
     "CSorTaskResult_OrigResult": "原始結果可能含帳戶資料。僅在受支援的表格未取得時，用嚴格的單表解析器辨識，無法核對就停止。勿輸出原文。",
     "CSorTaskResult_NameTable": "依名稱找表。登入查 Accs，帳務查 records。先驗證 Impl_ 再讀表。找不到表不能推論餘額或部位為零。",

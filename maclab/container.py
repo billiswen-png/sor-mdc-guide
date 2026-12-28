@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
     "lab/__init__.py", "lab/mapping.py", "lab/model.py", "lab/sdk.py",
     "live/__init__.py", "live/common.py", "live/mdc.py", "live/records.py", "live/sdk.py",
-    "live/sor.py", "live/worker.py", "live/usage.py", "maclab/__init__.py", "maclab/abi.py",
+    "live/sor.py", "live/worker.py", "live/usage.py", "live/foreign.py", "maclab/__init__.py", "maclab/abi.py",
     "maclab/sdk.py", "maclab/worker.py",
     "bars/__init__.py", "bars/native.py", "bars/worker.py",
 )
@@ -132,7 +132,7 @@ def run(args, libs):
         cmd.extend(["--env", "LD_LIBRARY_PATH=/lesson/sdk", cid, "python", "-I", "-B", "-u",
                     "-X", "utf8", "/lesson/maclab/worker.py", mode, str(args.seconds),
                     args.task, str(int(args.login_only)), str(int(args.show_values)),
-                    args.root, str(args.gap), ticket])
+                    args.root, str(args.gap), ticket, *args.filters.argv()])
         code = call(cmd, seconds=None if online else 60)
     if code not in (0, 1, 2, 3, 130):
         raise Problem("容器異常結束，請先確認 maclab doctor 及 amd64 支援。")

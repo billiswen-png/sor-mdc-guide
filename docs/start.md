@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 只有 Python 或瀏覽器 | [第 1 課離線練習](setup.md)，或直接開[合成 K 線圖](https://billiswen-png.github.io/sor-mdc-guide/chart.html) | 不必登入，就能重播行情、回報及換分 |
 | Windows 與 PySor 原始 ZIP | [第 6 課](connect.md)先做 `check` 和 `probe` | 檔案版本符合，原生元件可建立與釋放 |
+| 要查國外權益、部位或沖銷 | [第 11A 課](foreign.md)用合成回覆先練習 | 明確選擇一項作業與國外帳戶。`QBalF` 選幣別，`QHOIF` 選日期 |
 | 手上有 API 名稱、欄位或錯誤碼 | [搜尋指令](reference.md)與[兩平台選單](commands.md) | 辨認[行情回呼](mdcapi.md)、[帳務作業](sorapi.md)和[可用範圍](coverage.md) |
 | Mac 與 MDC 或 SorAPI 的 Linux 元件 | [第 9 課](mac.md)準備本機容器，只試載手上的服務 | 確認為 Linux amd64，在禁網環境看到 `PROBE OK` |
 | 僅有 API Key 與 Secret Key | [看 Shioaji 申請與測試說明](application.md)，再確認自己辦的是哪項服務 | 能說明金鑰用途，知道到哪裡查同一個期貨帳號的測試狀態 |
@@ -24,7 +25,7 @@
 
 在[永豐期貨聯絡窗口](https://www.spf.com.tw/contactUs/list.html)說明平台與用途。以下文字可以直接改寫。請勿傳送密碼、金鑰、簡訊驗證碼或憑證。
 
-> 我使用 Windows x64 的 PySor，或 Mac 上的 Linux amd64 元件，想唯讀查詢 TAIFEX 即時行情、歷史一分 K、接續即時分 K，另需查國內權益與未平倉。請協助確認適用的申請、聲明與測試方式，既有測試紀錄是否適用，以及可用的版本、服務環境、資料權限、使用限制與安全取得連線設定的管道。
+> 我使用 Windows x64 的 PySor，或 Mac 上的 Linux amd64 元件，想唯讀查詢 TAIFEX 即時行情、歷史一分 K、接續即時分 K，另需查國內權益、未平倉，以及國外期權權益、部位和沖銷。請協助確認適用的申請、聲明與測試方式，既有測試紀錄是否適用，以及可用的版本、服務環境、資料權限、使用限制與安全取得連線設定的管道。
 
 只練行情可以刪除帳務需求。Mac 若需查 SOR，再確認應用程式識別資料及授權解壓方式。若尚未取得授權，仍可完成離線部分。
 

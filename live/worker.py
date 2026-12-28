@@ -7,13 +7,17 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from live.common import Problem
+from live.foreign import FOREIGN, Filters
 from live.mdc import Market
 from live.sdk import bindings
 from live.sor import Ledger
 from live.usage import assign
 
 
-def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap):
+def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap, filters=Filters()):
+    if task in FOREIGN and mode != "sor":
+        raise Problem("國外帳務只能由 sor 模式執行。")
+    filters.validate(task, login_only)
     if mode == "probe":
         if mdc is None and sor is None:
             raise Problem("請提供至少一種元件。")
@@ -38,10 +42,10 @@ def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap):
                 complete = market.watch(seconds, show)
         print("MDC 已結束。")
     if mode in ("sor", "both"):
-        with Ledger(sor).session() as ledger:
+        with Ledger(sor, foreign=task in FOREIGN).session() as ledger:
             accounts = ledger.login()
             if not login_only:
-                if not ledger.query_selected(accounts, task, gap, show):
+                if not ledger.query_selected(accounts, task, gap, show, filters):
                     complete = False
         print("SOR 已結束。")
     print("完成所選步驟。" if complete else "INCOMPLETE | 部分結果尚未驗證。")
@@ -49,15 +53,15 @@ def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap):
 
 
 def main():
-    if not sys.flags.isolated or len(sys.argv) != 9:
+    if not sys.flags.isolated or len(sys.argv) != 12:
         print("請從教材根目錄執行 python -m live --help。")
         return 2
-    _, mode, seconds, task, login_only, show, root, gap, ticket = sys.argv
+    _, mode, seconds, task, login_only, show, root, gap, ticket, *fields = sys.argv
     try:
         with bindings() as (mdc, sor):
             assign(ticket, mdc, sor)
             return operate(mdc, sor, mode, int(seconds), task, login_only == "1",
-                           show == "1", root.encode("ascii"), int(gap))
+                           show == "1", root.encode("ascii"), int(gap), Filters(*fields))
     except Problem as error:
         print(error)
         return 1

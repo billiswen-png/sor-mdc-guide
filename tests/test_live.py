@@ -40,7 +40,7 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertTrue(request(ACCOUNT, "QINV", 2).endswith(b"QSUM=Y"))
 
     def test_reject_other_tasks(self):
-        for task in ("TwfNew", "QBal\x01bad", "QINVF", "", "0x81"):
+        for task in ("TwfNew", "FrfNew", "QBal\x01bad", "QINVF ", "QmgCommInfo", "", "0x81"):
             with self.assertRaises(Problem):
                 request(ACCOUNT, task, 1)
 
