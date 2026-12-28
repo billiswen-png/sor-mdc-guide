@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>$symbol · $mode｜MDC 策略實驗</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f1f4f5;color:#142e43;font:16px/1.65 system-ui,"Microsoft JhengHei",sans-serif;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:32px 4%}
+header,.range,dl div{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+header{color:#00675e;font-size:.88rem;letter-spacing:.05em;font-weight:700}
+h1{font-size:clamp(1.55rem,4vw,2.3rem);line-height:1.3;margin:20px 0 8px}h2{font-size:1.12rem;margin:0 0 14px}
+p{margin:6px 0;color:#4b6271;font-size:.94rem}
+a{color:#00675e;font-weight:700}
+section,figure{background:white;border:1px solid #d8e1e6;border-radius:16px;padding:clamp(16px,3vw,28px);margin:0}
+.cards,.pair{display:grid;grid-template-columns:1.2fr 1fr 1fr .8fr;gap:12px;margin:18px 0}
+.cards section{padding:15px 18px;font-size:.91rem;color:#486171}
+.cards strong{display:block;font-size:clamp(1.28rem,3vw,1.82rem);color:#12344b;overflow-wrap:anywhere}
+.pair{grid-template-columns:1fr 1fr}
+figure{background:#102a42;color:#fafcff;border:0}figcaption,.range{font-size:.86rem;color:#c3d4e1}
+figcaption b{color:#70e1c4}figcaption i{font-style:normal;color:#f3b274}
+svg{width:100%;height:clamp(155px,30vw,270px);display:block;overflow:visible}
+polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+dl,dd{margin:0}dd{font-weight:700}dt{color:#486171}dl div{padding:6px 0;border-top:1px solid #e9eef1}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:.93rem}
+td,th{padding:9px 10px;border-bottom:1px solid #e6ebee}th{background:#eef5f6}td:last-child{font-weight:700}
+footer{margin:22px 0}.PARTIAL,.WARMUP{color:#9b3619;font-weight:bold}
+@media(max-width:720px){main{padding:18px 12px}.cards{grid-template-columns:1fr 1fr;gap:8px}.cards section{padding:12px}.pair{grid-template-columns:100%}header{gap:4px}}
+@media screen and (max-width:820px){
+table,tbody{display:block}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:14px 0;border-top:1px solid #d8e1e6}
+td{border:0;display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;padding:0;white-space:normal;overflow-wrap:anywhere}
+td::before{content:attr(data-label);color:#4b6271;font-size:.82rem;font-weight:400}
+td:first-child,td:nth-child(2),td:nth-child(3),td:last-child{grid-column:1/-1}
+td:last-child{color:#103d4e;background:#eef5f6;padding:4px 8px;border-radius:6px}
+}
+@media print{body{background:white}figure{print-color-adjust:exact}section,figure,tr{break-inside:avoid}}
+</style>
+<main>
+<header><span>MDC　/　PAPER　·　$label</span><span>僅供教學　全程無委託</span></header>
+<h1>$mode　$symbol</h1>
+<p class="$state">$state　$note</p>
+<p>台北時間　$start 至 $end　·　以事件所屬分鐘標記　·　金額單位為新臺幣</p>
+<div class="cards">
+<section>淨損益（含浮動）<strong>$net</strong></section>
+<section>區間報酬率<strong>$rate</strong></section>
+<section>最大回撤<strong>$dd</strong>$dd_pct</section>
+<section>期末部位（口）<strong>$position</strong></section>
+</div>
+<figure><figcaption><b>權益</b>　/　<i>自前高回撤</i>　·　橫軸依成交與收盤事件排列，上下圖各自縮放</figcaption>$plot</figure>
+<div class="pair">
+<section><h2>從價差到權益</h2><dl>$fees</dl><p>滑價已調整成交價。未平倉按最後估值事件計算，未扣未來出場費用。</p></section>
+<section><h2>從訊號到平倉</h2><dl>$stats</dl><p>勝率與獲利因子只看已平倉的淨額。分母為零時顯示「—」。</p></section>
+</div>
+<section><h2>已平倉明細　·　最近 100 筆</h2>
+<div tabindex="0" class="scroll"><table><thead><tr><th>進場</th><th>出場</th><th>方向</th><th>進價</th><th>出價</th><th>價差損益</th><th>手續費</th><th>估稅</th><th>淨額</th></tr></thead>
+<tbody>$rows</tbody></table></div></section>
+<footer><p>$product　每點 $point 元　·　快慢窗 $fast / $slow　·　$rule，最多一口　·　每邊手續費 $fee 元，滑價 $slip 跳，稅率 $tax</p>
+<p>模擬結果不代表真實成交或未來報酬。未模擬保證金、排隊、流動性與強制平倉。</p>
+<p>$guide</p></footer>
+</main></html>

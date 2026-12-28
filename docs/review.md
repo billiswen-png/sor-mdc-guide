@@ -81,4 +81,4 @@ python3 -m lab.review --omit --save "$HOME/mdc-review-gap.md"
 
 > 我核對了 SIM.01 在 09:00 至 10:00 的 60 個開盤分鐘。拿掉 09:03 後，有效一分 K 只剩 59 根，完整五分 K 剩 11 根。獨立的成本試算中，調整後淨額仍是負 20 美元。本次沒有執行交易，也無法據此推論未來績效。
 
-[上一課　即時更新 K 線](follow.md)　·　[每日用量](usage.md)　·　[教師驗收](teaching.md)
+[上一課　即時更新 K 線](follow.md)　·　[下一課　寫第一個策略](strategy.md)　·　[每日用量](usage.md)　·　[教師驗收](teaching.md)

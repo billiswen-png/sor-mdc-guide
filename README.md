@@ -13,6 +13,11 @@
 | Mac 以本機容器執行 Linux x86-64 元件 | [09　環境建置](docs/mac.md) | [10　MDC 登入和行情](docs/macquotes.md) | [11　SOR 登入和帳務](docs/macledger.md) |
 | Windows x64 使用 PySor | [06　環境與登入](docs/connect.md) | [07　MDC 即時行情](docs/quotes.md) | [08　SOR 帳務查詢](docs/ledger.md) |
 | Windows 與 Mac 共用的 MDC 分 K 實作 | [12　下載歷史行情](docs/history.md) | [13　儲存與建置 K 線](docs/candles.md) | [14　接上即時更新](docs/follow.md) |
+| 策略回測與模擬交易 | [16　寫策略](docs/strategy.md) | [17　計入成本回測](docs/backtest.md) | [18　即時模擬](docs/paper.md)、[19　績效報告](docs/performance.md) |
+
+**[先看合成績效報告](https://billiswen-png.github.io/sor-mdc-guide/example.html)**　執行 `py -3.13 -m paper demo`（Windows）或 `python3 -m paper demo`（Mac），在家目錄的 `MDC-Classroom/paper-reports` 開啟兩份 `report.html`。同一個[策略](paper/strategy.py)分別以次分開盤和人工重播的更新價成交，對照每一腿的滑價、手續費、估稅、期末部位和回撤。
+
+[Python 範例](paper/__main__.py)的 `backtest` 和 `replay` 可直接讀第 12 課的 SQLite 或一分 K CSV，不登入。`paper live` 只使用一條 MDC 即時歷史訂閱，沿用 `follow` 預留 3 次，訊號與模擬成交在本機處理。全程不送單。真實行情、個人報告與券商套件請留在私人目錄。
 
 **[互動 K 線圖](https://billiswen-png.github.io/sor-mdc-guide/chart.html)**　點「開棒 → 更新 → 換分」，看同一分鐘的成交量如何從 3 變成 7，最後以 9 收盤。可切換 1、5、15 分 K，全部使用合成資料。
 

@@ -14,6 +14,8 @@ EXAMPLES = {
     "reports": ["ACKED 0\nPARTIAL\nDUPLICATE\nRECONCILE\n1"],
     "integration": ["BASELINE PENDING ACKED 0\nBASELINE UNKNOWN PARTIAL 1"],
     "sdk": ["102 ['TotalVolume']"],
+    "strategy": ["[None, 1, 0, -1]", "[None, 1, 0, 0]"],
+    "performance": ["-1880 998120 2110"],
 }
 
 

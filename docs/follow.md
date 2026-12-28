@@ -103,4 +103,6 @@ python3 -m bars inspect --out "$DATA"
 - **缺少收盤確認**　`STALE` 不會因為時間經過就自動變成 `CLOSED`。等該分鐘結束後，用同一合約與資料夾重查該段。若有 `CONFLICT`，請保留原始資料庫，另建資料夾重查並核對版本。
 - **換月**　到期後改用新的 `--out`，從更新的主檔重新選約。不同合約的開高低收與量要分開觀察。
 
+想把這條行情用於[即時模擬](paper.md)，先結束 `bars follow`。`paper live` 會使用相同訂閱流程，並在每批資料寫入後執行策略，不需要同時啟動兩個程式。
+
 [上一課　儲存與建置 K 線](candles.md)　·　[下一課　研究報告實作](review.md)　·　[常見問題](troubleshooting.md)　·　[介面與資料來源](sources.md)

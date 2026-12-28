@@ -9,6 +9,7 @@
 | Mac 與 MDC 或 SorAPI 的 Linux 元件 | [第 9 課](mac.md)準備本機容器，只試載手上的服務 | 確認為 Linux amd64，在禁網環境看到 `PROBE OK` |
 | 僅有 API Key 與 Secret Key | [看 Shioaji 申請與測試說明](application.md)，再確認自己辦的是哪項服務 | 能說明金鑰用途，知道到哪裡查同一個期貨帳號的測試狀態 |
 | 已經完成第 14 課 | [第 15 課研究報告實作](review.md) | 用合成資料核對收盤數，能說明報告的限制與成本 |
+| 想學回測、模擬成交 | [第 16 課寫策略](strategy.md)，先看[合成報告](https://billiswen-png.github.io/sor-mdc-guide/example.html) | 不需要帳戶即可比較兩種成交價格。已有 MDC 授權再接即時更新 |
 
 ## 登入前先分清三件事
 
@@ -36,6 +37,7 @@
 | 唯讀帳務 | [08](ledger.md) | [11](macledger.md) | 帳戶與查詢回覆相符，分得出零與未知 |
 | 建立 K 線 | [12 歷史](history.md) | [12 歷史](history.md) | 接著做 [13 儲存](candles.md)、[14 即時更新](follow.md)，保留未確認的棒 |
 | 解讀報告 | [15 專題](review.md) | [15 專題](review.md) | 分清資料品質、模擬結果與真實成交 |
+| 策略實驗 | [16 寫策略](strategy.md) | [16 寫策略](strategy.md) | 從[回測](backtest.md)到[即時模擬](paper.md)，用[績效報告](performance.md)核對成交和費用 |
 
 **課堂界線**　不用提供登入資料、授權畫面或帳務截圖，只交合成案例和判讀。範例沒有送單功能。
 

@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";

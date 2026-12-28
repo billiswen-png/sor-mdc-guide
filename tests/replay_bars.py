@@ -26,6 +26,10 @@ def simulate():
             return -4
         listener = api.mdca_connection_create.call_args.args[0]._obj
         batches = demo.batches()
+        if follow:
+            # 換分之後，另一批才有新的成交量。再重播一次測試去重。
+            update = [*batches[-1][2][-1][:-2], 3, 0x12]
+            batches.append(("更新", "", [update, update]))
         for _, _, batch in (batches[1:] if follow else batches[:1]):
             rows = (module["MdcsCandlestick"] * len(batch))()
             for data, fields in zip(rows, batch):

@@ -99,6 +99,7 @@ class Book:
     def put(self, batch, now):
         # 先整批檢查，遇到錯誤不會只寫半批。
         parsed = [(r, decode(r, self.left, self.end, now)) for r in batch]
+        changes = []
         with self.db:
             for row, bar in parsed:
                 if bar is None:
@@ -106,11 +107,13 @@ class Book:
                 self.seen.add(bar.start)
                 previous = self.db.execute("SELECT * FROM minutes WHERE start=?", (bar.start,)).fetchone()
                 action = self.merge(bar, Bar(*previous) if previous else None)
+                changes.append((bar, row[-1], action))
                 self.db.execute("""INSERT INTO events(request_id,start,label_date,label_time,o,h,l,c,v,flags,result)
                                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""", (self.current, bar.start, *row, action))
                 self.live += int(bool(row[-1] & REALTIME) and action == "WRITE")
             self.db.execute("UPDATE minutes SET state='STALE' WHERE state='OPEN' AND start<?",
                             (now // 60 * 60,))
+        return changes  # 整批提交後，主機才能用於本機模擬。
 
     def merge(self, bar, old):
         if old:

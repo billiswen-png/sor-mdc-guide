@@ -71,7 +71,7 @@ def window(a, now, latest=None):
     return left, None
 
 
-def download(pipe, book, args):
+def download(pipe, book, args, observer=None):
     left, end = window(args, int(time.time()), book.latest())
     print("TAIFEX", book.symbol, iso(left), "→", iso(end) if end else "即時")
     book.start(args.mode, left, end)
@@ -88,13 +88,18 @@ def download(pipe, book, args):
                 print(f"已要求解除歷史訂閱 RequestId={payload}。")
                 continue
             if kind == "pulse":
+                if observer:
+                    observer(book, [], int(time.time()))
                 if book.seen:
                     book.put([], int(time.time()))
                     chart(book, active=True)
                 continue
             if kind != "rows":
                 raise Problem("意外的行情事件。")
-            book.put(payload, int(time.time()))
+            now = int(time.time())
+            changes = book.put(payload, now)
+            if observer:
+                observer(book, changes, now)
             if not payload:
                 print("EMPTY | 本次回覆零筆，保留既有資料。")
             if time.monotonic() - last_draw >= 1 and book.seen:
@@ -120,7 +125,7 @@ def download(pipe, book, args):
         export(book)
 
 
-def run(args):
+def run(args, observer=None):
     home = Path.home() / "MDC-Classroom"
     if args.mode == "demo":
         path = args.out or home / "demo"
@@ -160,7 +165,7 @@ def run(args):
             return 0
         folder = args.out or home / ("TAIFEX-" + symbol)
         with database(folder, "mdc", symbol) as book:
-            return download(pipe, book, args)
+            return download(pipe, book, args, observer)
 
 
 def main():

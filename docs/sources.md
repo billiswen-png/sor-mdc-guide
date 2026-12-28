@@ -41,6 +41,13 @@
 3. 教材限定 TAIFEX 單一有效契約、台北時間及一分 K。查詢使用 `DockValue=1`，不依賴服務端支援任意 N 分鐘。有限查詢把右端多留 1 毫秒，以涵蓋最後一根結束標籤，轉成開盤時間後再嚴格檢查區間。這是教材的邊界處理，實際服務的起訖、回補與權限需由學員核對。5、15 分重組、24 小時查詢上限和缺口判斷都是教材選擇。
 4. [Python sqlite3](https://docs.python.org/3.13/library/sqlite3.html)、[SQLite 交易](https://www.sqlite.org/lang_transaction.html)與[日期時間函式](https://www.sqlite.org/lang_datefunc.html)用於核對批次提交、唯讀查詢、時間儲存與顯示。[離線測試](../tests/test_bars.py)和[合成案例](../bars/demo.py)驗證重播、跨日、去重、成交量、重組、停止與衝突，未向券商索取行情。
 
+## 策略、成交與成本的依據
+
+1. 依期交所[臺股期貨 TX](https://www.taifex.com.tw/cht/2/tX)與[小型臺指期貨 MTX](https://www.taifex.com.tw/cht/2/mTX)的契約規格核對乘數與最小升降單位。交易所的商品代號、MDC 商品根與完整月份合約分別核對。
+2. [期交所費率表](https://www.taifex.com.tw/cht/4/feeSchedules?menuid1=05)、[期貨交易問答](https://www.taifex.com.tw/cht/9/futuresQA)與[永豐期貨說明](https://www.spf.com.tw/question/list15e269252dc00000799fdd68c83f3890.html)用於核對股價類期貨的估稅基礎及手續費約定。示範手續費、滑價、逐腿取整與本金均為本課的設定。
+3. 參考 Backtrader 的[訂單執行時序](https://www.backtrader.com/docu/order-creation-execution/order-creation-execution/)及[滑價選項](https://www.backtrader.com/docu/slippage/slippage/)比較次棒執行、固定滑價與價位邊界。本課使用自寫的[模擬帳本](../paper/engine.py)，沒有安裝該套件，也未逐一複製其設定。
+4. [即時模擬](../paper/stream.py)使用上列 MDC `history_response` 旗標、時間與累計量。同批不成交、等待量增、逾時 10 秒和一分鐘有效期為教學規則，不能推定交易所撮合結果。[測試](../tests/test_paper.py)只使用合成行情。私人行情和衍生明細的使用與散布應遵守本人授權。
+
 ## 如何判斷驗證到哪一層
 
 | 層次 | 本專案提供的證據 | 仍需另行驗證 |

@@ -37,6 +37,9 @@ private/
 *.log
 *.csv
 chart.html
+report.html
+summary.json
+paper-reports/
 *.sqlite3-*
 *.sqlite*
 *.db
