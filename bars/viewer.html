@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>MDC 分 K 實驗室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#111b30;font:16px/1.55 system-ui,"PingFang TC",sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(14px,4vw,48px)}header,.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{color:#0053e9;font-weight:750}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.02em;margin:0}
+section{background:white;border:1px solid #dce2ed;border-radius:16px;padding:clamp(14px,3vw,28px);margin:18px 0}
+nav{justify-content:start;gap:5px}button{cursor:pointer;background:#eef2f8;border:0;color:#263958;padding:9px 14px;font:inherit;font-weight:600;border-radius:8px}
+button[aria-pressed=true]{background:#0053e9;color:white}button:focus-visible,canvas:focus-visible{outline:3px solid #0053e9;outline-offset:1px}
+button:disabled{opacity:.48;cursor:default}.browse{margin-top:12px}.browse button{font-size:14px;padding:8px 10px}
+.browse nav{gap:4px}a{color:#0053e9}header a{text-decoration:none}header a:hover{text-decoration:underline}
+#quote{font:600 15px/1.9 ui-monospace,Menlo,monospace;min-height:32px;margin:.7em 0}
+#quote span{display:inline-block;margin-right:1.2em}#quote b{color:#6a7285;font-weight:500;margin-right:.4em}
+canvas{display:block;width:100%;height:clamp(296px,47vh,480px);touch-action:pan-y}
+p{margin:.65em 0 0}footer,.hint{font-size:.88em;color:#566278}
+#note{border-left:3px solid #0053e9;padding:.25em .9em;margin:1em 0 0}
+#tag{font-size:.9em}#state{font-weight:700;color:#344f78}.rise{color:#c33949}.fall{color:#00826b}
+@media(max-width:520px){button{font-size:14px;padding:9px 10px}#quote{font-size:13px}header{gap:3px}main{padding:12px}section{padding:12px}#note{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>MDC　/　分 K 實驗室</span><span id="tag"></span></header>
+<section>
+<div class="row"><h1 id="title"></h1><nav id="period" aria-label="選擇週期"></nav></div>
+<div id="quote" aria-live="polite"></div>
+<canvas tabindex="0" aria-label="K 線與成交量，點選或按鍵盤左右鍵逐根查閱"></canvas>
+<div class="row browse"><span id="state" aria-live="polite"></span>
+<nav aria-label="逐根查閱"><button id="first">最早</button><button id="prev">上一根</button><button id="next">下一根</button><button id="last">最新</button></nav>
+<span class="hint"><b class="rise">紅漲</b>　<b class="fall">綠跌</b>　橘框未確認　虛線為時間間隔</span></div>
+</section>
+<nav id="steps" aria-label="合成案例步驟"></nav>
+<p id="note"></p>
+<footer><p>台北時間 · 以開盤分鐘標示 · 每個週期最多顯示最近 120 根。點圖或用鍵盤 ← → 查看單根。缺少的分鐘不補價。</p></footer>
+</main>
+<script type="application/json" id="data">__BARS_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById('data').textContent);
+const el=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas');
+const ctx=canvas.getContext('2d');
+const labels={CLOSED:'已收盤',OPEN:'形成中',PARTIAL:'分鐘未齊',CONFLICT:'資料衝突',STALE:'待核對'};
+const periods=[1,5,15];
+let period=1, step=data.demo?0:data.frames.length-1, selected=-1, start=0, bars=[], xstep=1;
+if(!data.demo&&periods.includes(+location.hash.slice(1)))period=+location.hash.slice(1);
+const active=data.watching&&Math.abs(Date.now()/1000-data.generated)<12;
+el('title').textContent=(data.demo?'模擬  ':'TAIFEX  ')+data.symbol;
+el('tag').textContent=data.demo?'合成重播 · 無連線':active?'本機快照 · 定時重讀':'本機快照 · 已停止更新';
+function buttons(id,names,callback){
+  names.forEach((name,i)=>{
+    const button=document.createElement('button');
+    button.textContent=name;
+    button.onclick=()=>{callback(i);selected=-1;draw()};
+    el(id).append(button);
+  });
+}
+buttons('period',periods.map(p=>p+' 分 K'),i=>{
+  period=periods[i];
+  if(!data.demo)location.hash=String(period);
+});
+if(data.demo)buttons('steps',data.frames.map((f,i)=>(i+1)+' '+f.title),i=>{step=i});
+function line(x,y,x2,y2,color,width=1){
+  ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
+  ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function draw(){
+  const f=data.frames[step],all=f.series[period];
+  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=window.devicePixelRatio||1;
+  if(!w||!h||!all.length)return;
+  canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio);
+  const area=w-(w<450?65:88),bottom=h*.70,top=16,volbottom=h-32;
+  const n=Math.min(all.length,Math.max(12,Math.floor(area/6)));
+  if(selected<0){selected=all.length-1;start=all.length-n}
+  selected=Math.min(selected,all.length-1);
+  start=Math.min(all.length-n,selected,Math.max(start,selected-n+1));
+  bars=all.slice(start,start+n);
+  xstep=area/n;
+  const bw=Math.min(34,Math.max(3,xstep*.63));
+  const max=Math.max(...bars.map(r=>r[2])),min=Math.min(...bars.map(r=>r[3]));
+  const pad=Math.max((max-min)*.07,Math.abs(max)*.00001,.001);
+  const price=v=>top+(max+pad-v)*(bottom-top)/(max-min+2*pad);
+  const vmax=Math.max(1,...bars.map(r=>r[5]));
+  ctx.font='12px system-ui';ctx.fillStyle='#53627b';
+  for(let tick=0;tick<=4;tick++){
+    const v=max+pad-(max-min+2*pad)*tick/4,y=price(v);
+    line(0,y,area,y,'#e4eaf2');
+    ctx.fillText(String(+v.toFixed(3)),area+6,y+4);
+  }
+  line(0,volbottom,area,volbottom,'#dde4ed');
+  ctx.fillText('成交量',area+6,bottom+24);
+  ctx.fillStyle='#e8f0ff';ctx.fillRect((selected-start)*xstep,top,xstep,volbottom-top);
+  bars.forEach((r,i)=>{
+    const [t,o,hi,lo,c,v,s]=r,x=(i+.5)*xstep,color=c>o?'#d24755':c<o?'#098976':'#63718c';
+    if(i>0&&Date.parse(t)-Date.parse(bars[i-1][0])!==60000*period){
+      ctx.setLineDash([3,3]);line(i*xstep,top,i*xstep,volbottom,'#925ac5',1.4);ctx.setLineDash([]);
+    }
+    line(x,price(hi),x,price(lo),color,1.4);
+    const y=Math.min(price(o),price(c)),height=Math.max(1.8,Math.abs(price(o)-price(c)));
+    ctx.fillStyle=color;ctx.fillRect(x-bw/2,y,bw,height);
+    if(s!=='CLOSED'){ctx.strokeStyle='#cc7c00';ctx.lineWidth=1.6;ctx.strokeRect(x-bw/2-1,y-2,bw+2,height+4)}
+    ctx.fillStyle=color+'99';
+    const vh=(volbottom-bottom-18)*v/vmax;ctx.fillRect(x-bw/2,volbottom-vh,bw,vh);
+    if(i%Math.max(1,Math.ceil(68/xstep))===0){
+      ctx.fillStyle='#526380';ctx.fillText(t.slice(11,16),Math.max(x-16,0),h-9);
+    }
+  });
+  const r=all[selected];
+  el('quote').replaceChildren();
+  ['時間','開','高','低','收','量'].forEach((name,i)=>{
+    const span=document.createElement('span'),label=document.createElement('b');
+    label.textContent=name;span.append(label, i===0?r[0].slice(0,16).replace('T',' '):String(r[i]));
+    el('quote').append(span);
+  });
+  const status=r[6]==='OPEN'&&!active&&!data.demo?'STALE':r[6];
+  el('state').textContent=labels[status]+' · '+r[7]+' / '+period+' 分鐘';
+  el('first').disabled=el('prev').disabled=selected===0;
+  el('last').disabled=el('next').disabled=selected===all.length-1;
+  el('note').textContent=f.note;
+  [...el('period').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(periods[i]===period)));
+  [...el('steps').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
+}
+el('first').onclick=()=>{selected=0;draw()};
+el('prev').onclick=()=>{selected=Math.max(0,selected-1);draw()};
+el('next').onclick=()=>{selected++;draw()};
+el('last').onclick=()=>{selected=-1;draw()};
+canvas.addEventListener('pointerdown',e=>{
+  const n=Math.floor((e.clientX-canvas.getBoundingClientRect().left)/xstep);
+  if(n>=0&&n<bars.length){selected=start+n;draw()}
+});
+canvas.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();selected=Math.max(0,selected+(e.key==='ArrowLeft'?-1:1));draw();
+  }
+});
+window.addEventListener('resize',draw);draw();
+if(active)window.setTimeout(()=>location.reload(),3000);
+</script>
+</body>
+</html>

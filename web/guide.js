@@ -73,8 +73,8 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (current?.getAttribute("href").startsWith("mac")) {
-  for (const block of document.querySelectorAll("article pre > code.language-bash")) {
+if (/^(mac|history\.|candles\.|follow\.)/.test(current?.getAttribute("href"))) {
+  for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
     for (const line of block.textContent.trimEnd().split("\n")) {
@@ -92,7 +92,7 @@ if (current?.getAttribute("href").startsWith("mac")) {
           copy.textContent = "已複製";
         } catch {
           window.getSelection()?.selectAllChildren(code);
-          copy.textContent = "按 ⌘C";
+          copy.textContent = block.classList.contains("language-powershell") ? "Ctrl+C" : "按 ⌘C";
         }
         window.setTimeout(() => { copy.textContent = "複製"; }, 2000);
       });

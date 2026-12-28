@@ -16,6 +16,7 @@ if __name__ == "__main__":
 from live.sdk import verified_files
 from live.worker import operate
 from live.common import Problem
+from bars.native import History, replay
 
 
 def declarations(files, name):
@@ -121,6 +122,35 @@ class BindingReplay(unittest.TestCase):
         self.s = declarations(files, "PySorApiC.py")
         self.market = fake_market(self.m)
         self.sor = fake_sor(self.s)
+
+    def test_native_candles(self):
+        self.assertEqual(replay(self.m), (104 if self.m.get("linux_version") else 100, 100))
+        market = History(self.m, b"TXF")
+        api = self.market
+
+        def reply(handle, args):
+            data = market.candle(Date=20260105, Time=90100000, OpenPrice=101,
+                                 HighestPrice=105, LowestPrice=99, ClosePrice=102,
+                                 TotalVolume=7, Status=0x25)
+            result = market.reply(RespDataType=3, pData=ct.addressof(data), Count=1)
+            market.listener.history_response(handle, args, ct.byref(result))
+            return 0
+
+        api.mdca_history_request.side_effect = reply
+        from threading import Event
+        stop, received = Event(), []
+
+        def consume(tag, payload):
+            if tag == "rows":
+                received.extend(payload)
+                stop.set()
+
+        with redirect_stdout(StringIO()), market.session():
+            items = market.catalog_for((b"demo.invalid:1", b"demo", b"fake"))
+            self.assertEqual(items, [(20990101, "SIM.01")])
+            market.stream(b"SIM.01", 1767574800, 1767574860, 0, consume, stop)
+        self.assertEqual(received, [[20260105, 90100000, 101, 105, 99, 102, 7, 0x25]])
+        api.mdca_history_unsubscribe.assert_not_called()
 
     def test_flow(self):
         market, sor = self.market, self.sor

@@ -103,6 +103,8 @@ print(data["TotalVolume"], sorted(updated))
 
 ### 若授權包含歷史行情
 
+實作請從 [Windows 與 Mac 歷史查詢](history.md)開始，再看 [SQLite、CSV 與分 K](candles.md)及[即時歷史訂閱](follow.md)。[Python 原生介面](../bars/native.py)按版本核對結構大小與欄位位置。一般成交訂閱和分 K 訂閱有不同的回呼及解除方式。
+
 `mdca_history_request` 使用獨立 `RequestId`。先選單一合約、短時段、明確時區、單一類別，將 `Realtime` 設為 0，避免混入後續即時資料。在 `history_response` 依序檢查識別碼、錯誤、資料類別、筆數與資料指標，再檢查排序、交易日、跨午夜和缺口。依該版規格處理分批回覆與取消。單列收盤旗標無法證明整個區間齊全，零筆也無法推論最早可得日期。
 
 ## 6. SOR 唯讀驗收

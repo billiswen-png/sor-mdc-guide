@@ -23,11 +23,13 @@ FILES = {
 }
 
 
-def verified_files(path):
+def verified_files(path, *, market_only=False):
     """先核對，再從記憶體中的同一份內容取檔，不整包解壓。"""
     if path.is_dir():
         data = {}
         for name in FILES:
+            if market_only and name in ("SorApi.dll", "PySorApiC.py"):
+                continue
             file = path / name
             if not file.is_file() or file.stat().st_size > 16 * 1024**2:
                 raise Problem(f"缺少或無法使用 {name}，請指定原始 PySor ZIP 或其解壓目錄。")
@@ -39,7 +41,8 @@ def verified_files(path):
         if sha256(raw).hexdigest() != PACKAGES["PySor"][0]:
             raise Problem("REVIEW 請核對官網 PySor 版本。不可混用獨立的 SorAPI 或 MDC ZIP。")
         with ZipFile(BytesIO(raw)) as archive:
-            data = {name: archive.read(name) for name in FILES}
+            data = {name: archive.read(name) for name in FILES
+                    if not market_only or name not in ("SorApi.dll", "PySorApiC.py")}
     for name, content in data.items():
         if sha256(content).hexdigest() != FILES[name]:
             raise Problem(f"REVIEW {name} 與教材核對版本不同，停止載入。")

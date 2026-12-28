@@ -27,3 +27,4 @@ jobs:
           curl --fail --location --retry 2 --max-time 90 'https://www.spf.com.tw/upload/sinopac/spfDownloadContent/1a1bf41478b000008247.zip' --output "$mdc"
           python3 -m maclab check --mdc-sdk "$mdc"
           python3 -m maclab probe --context default --mdc-sdk "$mdc"
+          python3 -m bars probe --context default --mdc-sdk "$mdc"

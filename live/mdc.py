@@ -81,6 +81,8 @@ class Market(Events):
         self.listener = module["MdcaListener"]()
         hooks = {"connection_state": self.connection, "commodity_response": self.catalog,
                  "quotation_response": self.snapshot, "quotation_change": self.change}
+        if hasattr(self, "history_response"):
+            hooks["history_response"] = self.history_response
         for name, kind in self.listener._fields_:
             callback = hooks.get(name, lambda *args: None)
             setattr(self.listener, name, kind(self.guarded(callback)))

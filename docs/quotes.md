@@ -56,6 +56,8 @@ MDC 已結束。
 
 `Date`、`Time`、`LastPrice`、`Volume`、`TotalVolume` 保留 SDK 的原始數值。缺少的欄位會標成 `NA`。解讀時間與價格前請核對交易所時區、時段及報價單位。
 
+想把分 K 存到電腦並接續更新，請在這支程式結束後前往[第 12 課](history.md)。該課使用獨立的歷史與即時歷史介面。
+
 ## 5. 沿著 Python 原始碼看一次
 
 打開 [live/mdc.py](../live/mdc.py)，依下列順序讀。這支程式透過官方 `PyMdcApiC.py` 宣告呼叫 DLL。

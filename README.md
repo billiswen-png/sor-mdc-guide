@@ -8,6 +8,9 @@
 | --- | --- | --- | --- |
 | Mac 以本機容器執行 Linux x86-64 元件 | [09　環境建置](docs/mac.md) | [10　MDC 登入和行情](docs/macquotes.md) | [11　SOR 登入和帳務](docs/macledger.md) |
 | Windows x64 使用 PySor | [06　環境與登入](docs/connect.md) | [07　MDC 即時行情](docs/quotes.md) | [08　SOR 帳務查詢](docs/ledger.md) |
+| Windows 與 Mac 共用的 MDC 分 K 實作 | [12　下載歷史行情](docs/history.md) | [13　儲存與建置 K 線](docs/candles.md) | [14　接上即時更新](docs/follow.md) |
+
+**[互動 K 線圖](https://billiswen-png.github.io/sor-mdc-guide/chart.html)**　點「開棒 → 更新 → 換分」，看同一分鐘的成交量如何從 3 變成 7，最後以 9 收盤。可切換 1、5、15 分 K，全部使用合成資料。
 
 > **請勿用 `PySorConsole.py` 測試登入。** [永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 的 PySor 套件內含這支有委託呼叫的官方示範。Mac 請依下方說明取得兩份 Linux 元件，Windows 請用本教材的 `python -m live`。離線練習只要教材 ZIP 即可。
 
@@ -16,6 +19,19 @@
 [查看初版設計原圖](assets/sor-mdc-guide.png)　·　[從第一課開始](docs/setup.md)
 
 下載後請先完整解壓，雙擊 `handbook/index.html` 即可離線閱讀和重播。用 Git clone 或 GitHub 的 Code → Download ZIP 取得的是[原始碼](https://github.com/billiswen-png/sor-mdc-guide/archive/refs/heads/main.zip)，可直接跑 Python 並閱讀 Markdown。
+
+## Windows 與 Mac 共用的歷史行情實作
+
+在教材根目錄執行 `python3 -m bars demo`（Windows 用 `py -3.13 -m bars demo`）。打開家目錄下的 `MDC-Classroom/demo/chart.html`，即可查看離線案例。免登入，只用 Python 3.11 以上的標準函式庫。
+
+| [Python 程式](bars/__main__.py) | 功能 |
+| --- | --- |
+| `demo`、`probe` | [離線重播](bars/demo.py)，或[載入對應元件並測試合成回呼](bars/native.py)，皆無須登入 |
+| `history` | [下載指定區間](docs/history.md)的 TAIFEX 單一有效合約一分 K |
+| `inspect`、`export` | [核對 SQLite](bars/store.py)、[整理週期](bars/model.py)與[重建 CSV 和圖表](bars/output.py) |
+| `follow` | [回補後接續即時分 K](docs/follow.md)，持續更新同一分鐘，結束時解除訂閱 |
+
+實際行情需自行取得 MDC 授權、官方元件和連線資料。請依[第 12 課](docs/history.md)選擇自己的平台。`history` 和 `follow` 會在本機保存未遮蔽的價量，請勿上傳資料夾或將圖表公開。這條路線只使用 MDC。
 
 ## Mac 實際串接
 

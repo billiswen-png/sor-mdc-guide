@@ -31,6 +31,8 @@ private/
 *.xlsx
 *.log
 *.csv
+chart.html
+*.sqlite3-*
 *.sqlite*
 *.db
 *.jsonl

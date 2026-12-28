@@ -75,4 +75,6 @@ python3 -m maclab mdc --context "$CTX" --mdc-sdk "$MDC" --root TXF --seconds 60 
 
 若專用容器中斷，先確認最後收到的狀態，依券商限制決定何時可以重新連線。教材不會自動重試。請勿把行情或終端機畫面放到公開討論區。
 
+若要進一步下載歷史、儲存與即時更新 K 線，結束這支程式後，沿用自己的 MDC 和 Docker 設定前往[第 12 課](history.md)。
+
 [上一課　Mac 環境與驗證](mac.md)　·　[下一課　Mac 查詢帳務](macledger.md)　·　[常見問題](troubleshooting.md)

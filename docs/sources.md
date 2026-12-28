@@ -25,7 +25,14 @@
 1. [Mac Python 安裝說明](https://docs.python.org/3/using/mac.html)、[Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 與 [Colima](https://colima.run/docs/configuration/) 分別用於主機工具、虛擬化和 amd64 設定。請按自己的晶片、系統版本與軟體授權選用。
 2. [套件檢查](../maclab/sdk.py) 以 [Python zipfile](https://docs.python.org/3.13/library/zipfile.html) 讀取指定檔案。MDC 來自 `MDC報價1151109` 中的 Linux 0.9.14.10，SOR 以 `SorAPI-20231208` 加密目錄中的檔名、大小與校驗值對照本機已解壓的授權檔。四個檔案另有 SHA-256 核對。沒有使用客戶的解壓密碼或交易密碼。
 3. 以 Linux x86-64 目標對照 `mdcapi.h`、`mdcs.h`、`mdct.h`、`SorApi.h`。例如此版商品陣列每筆 744 位元組，行情結構內的成交指標位於位移 28，MDC 回呼表 56 位元組，SOR 回呼表 64 位元組。[最小介面](../maclab/abi.py) 只讀取課程所需欄位，維持 [ctypes 回呼](https://docs.python.org/3.13/library/ctypes.html) 的生命週期。其他版本需重新檢查。
-4. [容器啟動器](../maclab/container.py) 使用[指定摘要的映像](https://docs.docker.com/reference/cli/docker/image/pull/)、[本機 Docker context](https://docs.docker.com/engine/manage-resources/contexts/) 和 [tmpfs](https://docs.docker.com/engine/storage/tmpfs/)。不把 SDK 建進映像，不掛載 Mac 資料夾，沒有對外開放連接埠。容器的暫存空間可能由系統交換至磁碟，仍需使用可信任的私人裝置。`prepare` 會下載映像，`doctor`、`probe` 的容器禁網。只有 `mdc`、`sor` 和 `both` 啟用容器網路。正常離開會移除專用容器，異常中斷時另有 30 分鐘的容器生命週期上限。
+4. [容器啟動器](../maclab/container.py) 使用[指定摘要的映像](https://docs.docker.com/reference/cli/docker/image/pull/)、[本機 Docker context](https://docs.docker.com/engine/manage-resources/contexts/) 和 [tmpfs](https://docs.docker.com/engine/storage/tmpfs/)。不把 SDK 建進映像，不掛載 Mac 資料夾，沒有對外開放連接埠。容器的暫存空間可能由系統交換至磁碟，仍需使用可信任的私人裝置。`prepare` 會下載映像，`doctor`、`probe` 的容器禁網。`maclab` 的 `mdc`、`sor`、`both` 及 `bars` 的 `history`、`follow` 啟用容器網路。正常離開會移除專用容器，異常中斷時另有 30 分鐘的容器生命週期上限。
+
+## 歷史與即時分 K 的核對依據
+
+1. [永豐期貨 MDC 報價套件](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/1a1bf41478b000008247.zip)內的開發技術文件 0.9.14.9，第 5.4、5.5 節說明歷史查詢與即時歷史。第 7.19、7.20、7.26 節列出回覆類型、狀態旗標與時區。第 8.14、8.17、8.18 節核對查詢、分 K 與回覆結構。第 9.1.7、9.2 節確認請求、解訂閱與回呼。若下載網址已換版，從[官方入口](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)重新核對。
+2. [PySor 套件](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/19b2124528a0000057f1.zip)內的 `PyMdcApiC.py` 與 Linux 版 `mdcs.h`、`mdct.h`、`mdcapi.h` 是兩套宣告。Windows MDC 0.9.14.8 的請求結構為 100 位元組，Linux 0.9.14.10 含排序與筆數欄位，為 104 位元組。兩者 64 位元回覆結構為 28 位元組，分 K 為 100 位元組。[程式](../bars/native.py)也檢查欄位位移。國際歸線結束標籤依 `mdcs.h` 的 `Mdcs_DM_International` 定義換算。
+3. 教材限定 TAIFEX 單一有效契約、台北時間及一分 K。查詢使用 `DockValue=1`，不依賴服務端支援任意 N 分鐘。有限查詢把右端多留 1 毫秒，以涵蓋最後一根結束標籤，轉成開盤時間後再嚴格檢查區間。這是教材的邊界處理，實際服務的起訖、回補與權限需由學員核對。5、15 分重組、24 小時查詢上限和缺口判斷都是教材選擇。
+4. [Python sqlite3](https://docs.python.org/3.13/library/sqlite3.html)、[SQLite 交易](https://www.sqlite.org/lang_transaction.html)與[日期時間函式](https://www.sqlite.org/lang_datefunc.html)用於核對批次提交、唯讀查詢、時間儲存與顯示。[離線測試](../tests/test_bars.py)和[合成案例](../bars/demo.py)驗證重播、跨日、去重、成交量、重組、停止與衝突，未向券商索取行情。
 
 ## 如何判斷驗證到哪一層
 

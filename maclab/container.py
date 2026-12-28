@@ -18,6 +18,7 @@ SOURCES = (
     "live/__init__.py", "live/common.py", "live/mdc.py", "live/records.py", "live/sdk.py",
     "live/sor.py", "live/worker.py", "maclab/__init__.py", "maclab/abi.py",
     "maclab/sdk.py", "maclab/worker.py",
+    "bars/__init__.py", "bars/native.py", "bars/worker.py",
 )
 
 
@@ -50,9 +51,13 @@ def local_socket(uri):
     return uri
 
 
+def docker_env():
+    return {key: value for key, value in os.environ.items()
+            if key not in {"DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"}}
+
+
 def call(cmd, *, stdin=None, capture=False, seconds=30):
-    env = {key: value for key, value in os.environ.items()
-           if key not in {"DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"}}
+    env = docker_env()
     try:
         result = subprocess.run(["docker", *cmd], input=stdin, env=env, timeout=seconds,
                                 stdout=subprocess.PIPE if capture else None, check=False)

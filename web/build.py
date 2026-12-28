@@ -10,6 +10,8 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 import markdown
 
+from bars.demo import frames, SYMBOL
+from bars.output import html as chart_html
 from lab.scenarios import TRACKS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,6 +34,9 @@ CHAPTERS = {
     "mac": "09　Mac 環境建置",
     "macquotes": "10　Mac 即時行情",
     "macledger": "11　Mac 帳務查詢",
+    "history": "12　下載歷史行情",
+    "candles": "13　儲存與建置 K 線",
+    "follow": "14　即時更新 K 線",
     "sdk": "SDK 介面對照",
     "troubleshooting": "常見問題",
     "teaching": "教學與驗收",
@@ -48,6 +53,8 @@ def navigation(current):
             links.append("<hr><h2>Windows 串接</h2>")
         if slug == "mac":
             links.append("<hr><h2>Mac 串接</h2>")
+        if slug == "history":
+            links.append("<hr><h2>歷史與 K 線</h2>")
         if slug == "sdk":
             links.append("<hr><h2>技術參考</h2>")
         active = ' aria-current="page"' if current == slug else ""
@@ -60,6 +67,7 @@ def article(slug):
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     body = re.sub(r'href="([a-z]+)\.md"', r'href="\1.html"', body)
     body = body.replace('href="../', f'href="{REPO}/blob/main/')
+    body = body.replace(f'href="{PAGES}chart.html"', 'href="chart.html"')
     body = body.replace(f'src="../{PREVIEW}"', f'src="{PREVIEW}"')
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>')
     body = body.replace("</table>", "</table></div>")
@@ -75,6 +83,9 @@ def classroom_zip():
         "live/worker.py", "live/mdc.py", "live/sor.py", "live/records.py",
         "maclab/__init__.py", "maclab/__main__.py", "maclab/container.py",
         "maclab/sdk.py", "maclab/worker.py", "maclab/abi.py", "tests/test_mac.py",
+        "bars/__init__.py", "bars/__main__.py", "bars/demo.py", "bars/link.py", "bars/model.py",
+        "bars/native.py", "bars/output.py", "bars/store.py", "bars/viewer.html", "bars/worker.py",
+        "tests/test_bars.py", "tests/replay_bars.py",
         "tests/test_live.py", "tests/binding_replay.py", PREVIEW,
         "tests/test_lab.py", "tests/test_docs.py", "web/__init__.py", "web/requirements.txt",
         "web/build.py", "web/guide.js", "web/page.html", "web/index.html", "web/style.css", "web/mark.svg",
@@ -89,7 +100,7 @@ def classroom_zip():
 
         for name in files:
             add(name, (ROOT / name).read_bytes())
-        for name in ("style.css", "guide.js", "mark.svg"):
+        for name in ("style.css", "guide.js", "mark.svg", "chart.html"):
             add("handbook/" + name, (OUT / name).read_bytes())
         for slug in CHAPTERS:
             html = (OUT / f"{slug}.html").read_text(encoding="utf-8")
@@ -103,6 +114,9 @@ def build():
     OUT.mkdir(exist_ok=True)
     (OUT / PREVIEW).parent.mkdir(exist_ok=True)
     (OUT / PREVIEW).write_bytes((ROOT / PREVIEW).read_bytes())
+    chart = chart_html(SYMBOL, True, frames()).replace(
+        "<span>MDC　/　分 K 實驗室</span>", '<a href="history.html">← 第 12 課　分 K 實驗室</a>')
+    (OUT / "chart.html").write_text(chart, encoding="utf-8")
     template = Template((WEB / "page.html").read_text(encoding="utf-8"))
     cases = {k: list(run()) for k, run in TRACKS.items()}
     data = json.dumps(cases, ensure_ascii=False).replace("<", r"\u003c")
@@ -113,7 +127,7 @@ def build():
             content=home if slug == "index" else article(slug),
         )
         for href in re.findall(r'href="([^"]+)"', page):
-            if urlsplit(href).scheme == "https" or href in {"#main", "style.css", "mark.svg", ZIP}:
+            if urlsplit(href).scheme == "https" or href in {"#main", "style.css", "mark.svg", ZIP, "chart.html"}:
                 continue
             if href not in {f"{name}.html" for name in CHAPTERS}:
                 raise ValueError(f"{slug} 無效連結 {href}")

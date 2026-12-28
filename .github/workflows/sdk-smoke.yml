@@ -33,6 +33,11 @@ jobs:
         run: |
           $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
           python -m live probe --sdk $file
+      - name: Validate MDC history types and replay candles without sign-in
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
+          python -m bars probe --sdk $file
       - name: Remove downloaded archive
         if: always()
         shell: pwsh

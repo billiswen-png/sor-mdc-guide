@@ -97,4 +97,4 @@ python3 -m maclab both --context "$CTX" --mdc-sdk "$MDC" --sor-sdk "$SOR" --root
 
 正常結束後專用容器會移除，Docker 的 Python 映像仍保留，方便下次使用。若本課專門建立了 `sorclass` 且已無其他作業，課後可用 `colima stop --profile sorclass` 關閉該虛擬機。使用 Docker Desktop 的讀者不需要執行此行。
 
-[上一課　Mac 即時行情](macquotes.md)　·　[回到環境設定](mac.md)　·　[排除問題](troubleshooting.md)　·　[教學驗收](teaching.md)
+[上一課　Mac 即時行情](macquotes.md)　·　[下一課　下載歷史行情](history.md)　·　[排除問題](troubleshooting.md)　·　[教學驗收](teaching.md)

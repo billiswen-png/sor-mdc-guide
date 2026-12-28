@@ -47,11 +47,32 @@ class Catalog(Packed):
                 ("Commodity", P(Contract))]
 
 
+class HistoryRequest(Packed):
+    _fields_ = [
+        ("RequestId", U), ("ExchangeAbbr", c.c_char * 24), ("CommodityCode", c.c_char * 32),
+        ("DataType", c.c_uint16), ("DockMode", I), ("Realtime", I), ("DockValue", I),
+        ("Condition", I), ("StartDate", I), ("StartTime", I), ("EndDate", I), ("EndTime", I),
+        ("TimeZone", c.c_int16), ("Order", c.c_int16), ("Top", I),
+    ]
+
+
+class HistoryResponse(Packed):
+    _fields_ = [("ErrorCode", I), ("_message", V), ("RespDataType", I),
+                ("pData", V), ("Count", U)]
+
+
+class Candle(Packed):
+    _fields_ = [("Date", I), ("Time", I), ("OpenPrice", c.c_double),
+                ("HighestPrice", c.c_double), ("LowestPrice", c.c_double),
+                ("ClosePrice", c.c_double), ("TotalVolume", c.c_uint64),
+                ("_other_statistics", Buf * 48), ("Status", I)]
+
+
 class Listener(c.Structure):
     _fields_ = [
         ("connection_state", CALL(None, I, I, V)),
         ("quotation_change", CALL(None, I, P(Quote), I)),
-        ("history_response", CALL(None, I, V, V)),
+        ("history_response", CALL(None, I, P(HistoryRequest), P(HistoryResponse))),
         ("quotation_response", CALL(None, I, U, P(Snapshot))),
         ("commodity_response", CALL(None, I, U, P(Catalog))),
         ("commodity_change", CALL(None, I, V, I)),
@@ -82,6 +103,7 @@ class Handler(c.Structure):
 
 def check_layout():
     sizes = {Deal: 132, Quote: 44, Snapshot: 24, Contract: 744, Catalog: 48,
+             HistoryRequest: 104, HistoryResponse: 28, Candle: 100,
              Listener: 56, Handler: 64, Ref: 8}
     offsets = {Deal.Volume: 72, Deal.TotalVolume: 80, Quote.Deal: 28, Snapshot.Quotation: 16,
                Contract.CommRootAbbr: 152, Contract.LastTradingday: 204, Catalog.Commodity: 40,
@@ -106,13 +128,18 @@ def market_api(api):
         ("mdca_connection_create", I, P(Listener), c.c_bool, c.c_bool),
         ("mdca_connection_start", I, I, S, S, S), ("mdca_connection_close", I, I),
         ("mdca_commodity_request", I, I, U, S, S, S),
+        ("mdca_history_request", I, I, P(HistoryRequest)),
+        ("mdca_history_unsubscribe", I, I, U),
         ("mdca_quotation_request", I, I, U, S, S),
         ("mdca_quotation_subscribe", I, I, S, S, I),
         ("mdca_quotation_unsubscribe", I, I, S, S, I),
     ])
-    return {"mdc_api": api, "MdcaListener": Listener, "MdcsCommodity": Contract,
+    return {"mdc_api": api, "linux_version": b"0.9.14.10",
+            "MdcaListener": Listener, "MdcsCommodity": Contract,
             "MdcsCommodityResponse": Catalog, "MdcsQuotation": Quote,
-            "MdcsQuoteDeal": Deal, "MdcsQuotationResponse": Snapshot}
+            "MdcsQuoteDeal": Deal, "MdcsQuotationResponse": Snapshot,
+            "MdcsRequestArgument": HistoryRequest, "MdcsHistoryResponse": HistoryResponse,
+            "MdcsCandlestick": Candle}
 
 
 def ledger_api(api):
