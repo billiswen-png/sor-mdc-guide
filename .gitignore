@@ -38,6 +38,8 @@ private/
 *.csv
 chart.html
 report.html
+comparison.html
+comparison.json
 summary.json
 paper-reports/
 *.sqlite3-*

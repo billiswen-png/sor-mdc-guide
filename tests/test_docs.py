@@ -16,6 +16,10 @@ EXAMPLES = {
     "sdk": ["102 ['TotalVolume']"],
     "strategy": ["[None, 1, 0, -1]", "[None, 1, 0, 0]"],
     "performance": ["-1880 998120 2110"],
+    "stops": ["STOP_LOSS 97 -150 1"],
+    "sizing": ["(2, 290, 700)\n(0, 290, 180)"],
+    "daily": ["True -1090 0"],
+    "compare": ["560 -570"],
 }
 
 

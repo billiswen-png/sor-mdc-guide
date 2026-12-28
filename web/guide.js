@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -139,4 +139,32 @@ if (practice) {
     recalculate();
   });
   recalculate();
+}
+
+const sizing = document.getElementById("sizing-practice");
+if (sizing) {
+  const fields = [...sizing.querySelectorAll("input")];
+  const output = sizing.querySelector("output");
+  const fmt = n => n.toLocaleString("zh-TW");
+  function calculateSize() {
+    if (!fields.every(f => f.validity.valid && Number.isFinite(f.valueAsNumber))) {
+      output.dataset.state = "over";
+      output.textContent = "請檢查範圍。風險百分比可填到小數兩位，其他欄位填整數。";
+      return;
+    }
+    const [capital, percent, stop, room, margin, cap] = fields.map(f => f.valueAsNumber);
+    const budget = Math.min(room, Math.floor(capital * Math.round(percent * 100) / 10000));
+    const unit = (stop + 1) * 50 + 40;
+    const lots = Math.min(Math.floor(budget / unit), Math.floor(capital / margin), cap);
+    output.dataset.state = lots > 0 ? "ok" : "over";
+    output.textContent = "可用預算 " + fmt(budget) + " 元，每口估計風險 " + fmt(unit) + " 元。" +
+      "模擬 " + fmt(lots) + " 口，合計 " + fmt(lots * unit) + " 元。" +
+      (lots ? "跳空可能使損失更高。" : "不足一口，跳過本次進場。");
+  }
+  sizing.addEventListener("input", calculateSize);
+  sizing.querySelector("button").addEventListener("click", () => {
+    for (const field of fields) field.value = field.defaultValue;
+    calculateSize();
+  });
+  calculateSize();
 }

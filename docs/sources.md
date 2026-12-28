@@ -48,6 +48,13 @@
 3. 參考 Backtrader 的[訂單執行時序](https://www.backtrader.com/docu/order-creation-execution/order-creation-execution/)及[滑價選項](https://www.backtrader.com/docu/slippage/slippage/)比較次棒執行、固定滑價與價位邊界。本課使用自寫的[模擬帳本](../paper/engine.py)，沒有安裝該套件，也未逐一複製其設定。
 4. [即時模擬](../paper/stream.py)使用上列 MDC `history_response` 旗標、時間與累計量。同批不成交、等待量增、逾時 10 秒和一分鐘有效期為教學規則，不能推定交易所撮合結果。[測試](../tests/test_paper.py)只使用合成行情。私人行情和衍生明細的使用與散布應遵守本人授權。
 
+## 風控與資金管理的依據
+
+1. [CME Group 部位規模](https://www.cmegroup.com/education/courses/trade-and-risk-management/proper-position-size)及[風險管理與交易計畫](https://www.cmegroup.com/education/courses/building-a-trade-plan/risk-management-and-your-trade-plan)將停損距離、每筆風險、槓桿和每日虧損列為不同的決策。第 21 課把這些概念換算為新臺幣整數口，另考慮手續費、估稅、滑價和可選的保證金限制。比例及金額都是教學設定。
+2. [期交所保證金一覽表](https://www.taifex.com.tw/cht/5/indexMarging)供學員確認期間及商品。[盤後交易介紹](https://www.taifex.com.tw/cht/4/aHIntroduction)與 TX、MTX 契約規格用於理解夜盤。台北 15:00 是教材固定的模擬分界，沒有替代交易所的營業日曆或結算制度。
+3. [Investor.gov 觸發價與執行價說明](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15)屬美股投資人教育，只用來說明兩種價格可能不同。另參照 [Backtrader 的移動停損說明](https://www.backtrader.com/docu/order-creation-execution/trail/stoptrail/)理解只朝有利方向調整的原則。這些資料不代表 MDC、SOR 或臺灣市場的委託規格。
+4. 同棒雙觸採防守線、次棒生效的移動線、風控出場當根不安排再進場、即時以新增量的觀察價出場，都是[本課模擬模型](../paper/risk.py)的選擇。[單元測試](../tests/test_risk.py)用合成回呼驗證多空、跳空、手續費、跨午夜、同一條訂閱與日損鎖定。沒有真實撮合。
+
 ## 如何判斷驗證到哪一層
 
 | 層次 | 本專案提供的證據 | 仍需另行驗證 |

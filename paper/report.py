@@ -12,11 +12,14 @@ from .data import example
 from .engine import Model, Portfolio
 from .stream import simulate
 
+REASONS = {"STOP_LOSS": "停損", "TAKE_PROFIT": "停利", "TRAIL": "移動停損",
+           "DAILY_LOSS": "日損出場", "STRATEGY": "策略"}
+
 
 TABLES = {
     "signals": "bar eligible close position target result",
-    "fills": "signal minute event side action reference price slippage fee tax volume_before volume_now",
-    "trades": "entry exit position entry_price exit_price gross fees tax net",
+    "fills": "signal minute event side action reference price slippage fee tax volume_before volume_now contracts reason",
+    "trades": "entry exit position entry_price exit_price gross fees tax net reason",
     "equity": "minute event mark position floating equity drawdown drawdown_pct",
 }
 MODES = {"backtest": "歷史回測", "replay": "離線事件重播", "live": "即時行情模擬"}
@@ -33,6 +36,14 @@ def fmt(value, unit=""):
     if value is None:
         return "—"
     return f"{value:,}{unit}"
+
+
+def rules_text(r):
+    fields = [("停損", r.stop_loss, "點"), ("停利", r.take_profit, "點"),
+              ("移動停損", r.trailing_stop, "點"), ("每筆預算", r.risk_pct, "%"),
+              ("最多", r.max_contracts, "口"), ("每口保證金假設", r.margin, "元"),
+              ("單日虧損門檻", r.daily_loss, "元")]
+    return "　·　".join(f"{k} {fmt(v, unit)}" for k, v, unit in fields if v is not None)
 
 
 def chart(p):
@@ -76,13 +87,24 @@ def render(p, partial=False, public=False):
         ("策略判斷／成交腿", f'{s["signals"]} / {s["fills"]}'),
         ("過期／待成交", f'{s["expired"]} / {int(s["pending"])}'),
     ]
+    rule = "只做多" if config.long_only else "多空"
+    method = METHODS[p.mode]
+    if "rules" in s:
+        rule += "，" + rules_text(p.rules)
+        method += " 風控版依已生效的保護線優先出場。"
+        stats.extend([("單日損益（含前段）", fmt(s["day_pnl"])), ("日損鎖定次數", str(s["locks"])),
+                      ("預算不足次數", str(s["rejected"])), ("同棒雙觸次數", str(s["ambiguous"])),
+                      ("待出場原因", REASONS.get(s["waiting"], "—"))])
+    else:
+        rule += "，最多一口"
 
     def listing(items):
         return "".join(f"<div><dt>{label}</dt><dd>{val}</dd></div>" for label, val in items)
 
     def row(t):
         cells = [t["entry"][5:16].replace("T", " "), t["exit"][5:16].replace("T", " "),
-                 "多" if t["position"] > 0 else "空", t["entry_price"], t["exit_price"],
+                 f'{"多" if t["position"] > 0 else "空"} {abs(t["position"])} 口 · {REASONS[t["reason"]]}',
+                 t["entry_price"], t["exit_price"],
                  t["gross"], t["fees"], t["tax"], t["net"]]
         labels = ("進場", "出場", "方向", "進價", "出價", "價差損益", "手續費", "估稅", "淨額")
         return "<tr>" + "".join(f'<td data-label="{k}">{v}</td>' for k, v in zip(labels, cells, strict=True)) + "</tr>"
@@ -93,13 +115,13 @@ def render(p, partial=False, public=False):
     template = Template(Path(__file__).with_name("template.html").read_text(encoding="utf-8"))
     return template.substitute(
         icon='<link rel="icon" href="mark.svg" type="image/svg+xml">' if public else "",
-        method=METHODS[p.mode],
+        method=method,
         mode=MODES[p.mode], product=config.product, symbol=escape(p.symbol), state=s["status"],
         note=STATUS[s["status"]], fees=listing(info), stats=listing(stats), plot=chart(p),
         start=local(s["start"]), end=local(s["end"]), net=fmt(s["net"]), rate=fmt(s["return_pct"], "%"),
         dd=fmt(s["max_drawdown"]), dd_pct=fmt(s["max_drawdown_pct"], "%"), position=p.position,
         label="合成案例" if config.product == "DEMO" else "私人行情 · 請勿散布",
-        fast=config.fast, slow=config.slow, rule="只做多" if config.long_only else "多空",
+        fast=config.fast, slow=config.slow, rule=rule,
         fee=config.fee, slip=config.slippage, tax=config.tax_rate, point=config.point,
         rows="".join(map(row, p.trades[-100:])) or '<tr><td colspan="9">尚無已平倉交易</td></tr>',
         guide='<a href="performance.html">第 19 課　逐項核對報告 →</a>' if public else
@@ -112,19 +134,22 @@ def sample():
     return render(account, public=True)
 
 
-def save(p, parent, partial=False):
-    folder = parent.expanduser() / (datetime.now(TZ).strftime("%Y%m%d-%H%M%S-%f") + "-" + p.mode)
+def save(p, parent, partial=False, name=None):
+    folder = parent.expanduser() / (name or datetime.now(TZ).strftime("%Y%m%d-%H%M%S-%f") + "-" + p.mode)
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     s = p.summary(partial)
-    for name, fields in TABLES.items():
-        with (folder / (name + ".csv")).open("w", encoding="utf-8-sig", newline="") as f:
+    tables = TABLES.copy()
+    if "rules" in s:
+        tables["events"] = "minute day code reference position day_pnl level contracts per_lot budget"
+    for key, fields in tables.items():
+        with (folder / (key + ".csv")).open("w", encoding="utf-8-sig", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fields.split())
             writer.writeheader()
-            writer.writerows(getattr(p, name))
+            writer.writerows(getattr(p, key))
     (folder / "summary.json").write_text(json.dumps(s, indent=2, allow_nan=False), encoding="utf-8")
     path = folder / "report.html"
     path.write_text(render(p, partial), encoding="utf-8")
-    print(f'PAPER | {s["status"]} | 收盤 {p.seen} | 模擬成交 {len(p.fills)} | 平倉 {len(p.trades)}'
+    print(f'PAPER | {p.label} | {s["status"]} | 收盤 {p.seen} | 模擬成交 {len(p.fills)} | 平倉 {len(p.trades)}'
           f' | 期末部位 {p.position} | 淨損益 {s["net"]:,} 元')
     print("本機報告", path.resolve())
     return folder

@@ -14,6 +14,11 @@
 | Windows x64 使用 PySor | [06　環境與登入](docs/connect.md) | [07　MDC 即時行情](docs/quotes.md) | [08　SOR 帳務查詢](docs/ledger.md) |
 | Windows 與 Mac 共用的 MDC 分 K 實作 | [12　下載歷史行情](docs/history.md) | [13　儲存與建置 K 線](docs/candles.md) | [14　接上即時更新](docs/follow.md) |
 | 策略回測與模擬交易 | [16　寫策略](docs/strategy.md) | [17　計入成本回測](docs/backtest.md) | [18　即時模擬](docs/paper.md)、[19　績效報告](docs/performance.md) |
+| 風控與資金管理 | [20　停損、停利與移動停損](docs/stops.md) | [21　口數試算](docs/sizing.md) | [22　單日虧損限制](docs/daily.md)、[23　前後比較](docs/compare.md) |
+
+**[風控前後比較報告](https://billiswen-png.github.io/sor-mdc-guide/risk-example.html)**　·　[線上口數試算](https://billiswen-png.github.io/sor-mdc-guide/sizing.html)
+
+在教材根目錄執行 `py -3.13 -m paper demo --compare`（Windows）或 `python3 -m paper demo --compare`（Mac）。打開家目錄 `MDC-Classroom/paper-reports` 最新兩個比較資料夾中的 `comparison.html`。只用合成行情，無須登入。可逐步開啟[保護線、部位上限與日損控管](paper/risk.py)，再換成已下載的 MDC 資料。即時比較共用一條訂閱，預留 3 次。日損門檻可能因跳空、費稅或延遲而超出，所有規則只作用在本機模擬。
 
 **[先看合成績效報告](https://billiswen-png.github.io/sor-mdc-guide/example.html)**　執行 `py -3.13 -m paper demo`（Windows）或 `python3 -m paper demo`（Mac），在家目錄的 `MDC-Classroom/paper-reports` 開啟兩份 `report.html`。同一個[策略](paper/strategy.py)分別以次分開盤和人工重播的更新價成交，對照每一腿的滑價、手續費、估稅、期末部位和回撤。
 

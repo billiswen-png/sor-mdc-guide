@@ -12,8 +12,11 @@ import time
 from bars import __main__ as bars
 from live.common import Problem
 from .data import dataset, example
+from .daily import session
+from .compare import save_pair
 from .engine import Model, PRODUCTS, Portfolio
 from .report import save
+from .risk import Managed, Rules, demo_rules
 from .stream import Forward, simulate
 
 
@@ -31,6 +34,14 @@ def options(argv=None):
         p.add_argument("--fee", type=int, default=20, help="每口每邊手續費，示例 20 元")
         p.add_argument("--slippage", type=int, default=1, help="每邊不利滑價跳數")
         p.add_argument("--tax-rate", help="小數稅率，TX 和 MTX 預設 0.00002，DEMO 為 0")
+        p.add_argument("--compare", action="store_true", help="同一批行情並排比較原策略與風控版")
+        p.add_argument("--stop-loss", type=int, help="距離進場成交價幾點停損")
+        p.add_argument("--take-profit", type=int, help="距離進場成交價幾點停利")
+        p.add_argument("--trailing-stop", type=int, help="從有利價回退幾點觸發移動停損")
+        p.add_argument("--risk-pct", help="每筆預算占當前權益的百分比，0.1 表示 0.1%%")
+        p.add_argument("--max-contracts", type=int, help="同時最多持有幾口，預設一口")
+        p.add_argument("--margin", type=int, help="每口預留的假設原始保證金，元")
+        p.add_argument("--daily-loss", type=int, help="15:00 起算的單日最大虧損門檻，元")
         if name == "demo":
             continue
         p.add_argument("--data", type=Path, required=True, help="第 12 課資料夾，離線亦可用 bars-1m.csv")
@@ -48,7 +59,28 @@ def options(argv=None):
     return parser.parse_args(argv)
 
 
-def follow(args, account):
+def configured(args):
+    fields = ("stop_loss", "take_profit", "trailing_stop", "risk_pct", "max_contracts", "margin", "daily_loss")
+    values = {k: getattr(args, k) for k in fields if getattr(args, k) is not None}
+    if not values:
+        if not args.compare:
+            return None
+        if args.mode == "demo":
+            return demo_rules()
+        raise Problem("比較個人資料時請明確指定風控參數，例如 --stop-loss 4。")
+    if "risk_pct" in values:
+        values["risk_pct"] = Decimal(values["risk_pct"])
+    return Rules(**values)
+
+
+def output(accounts, path, partial=False):
+    if len(accounts) == 2:
+        return save_pair(*accounts, path, partial)
+    return save(accounts[0], path, partial)
+
+
+def follow(args, accounts):
+    account = accounts[-1]
     root = PRODUCTS[account.model.product][0]
     platform = ["--sdk", str(args.sdk)] if args.sdk else ["--mdc-sdk", str(args.mdc_sdk)]
     if args.context:
@@ -56,18 +88,24 @@ def follow(args, account):
     opts = bars.options(["follow", "--root", root, "--symbol", account.symbol,
                          "--out", str(args.data), "--minutes", "60",
                          "--seconds", str(args.seconds), *platform])
-    observer = Forward(account)
+    observers = [Forward(p) for p in accounts]
+
+    def observe(book, changes, now):
+        for feed in observers:
+            feed(book, changes, now)
+
     rc = None
     partial = True
     try:
         # 在既有 follow 內預留 3 次。歷史回補與即時事件共用唯一一次訂閱。
-        rc = bars.run(opts, observer=observer)
-        observer.check_time(int(time.time()))
+        rc = bars.run(opts, observer=observe)
+        for feed in observers:
+            feed.check_time(int(time.time()))
         partial = rc != 0
         return 3 if partial or not account.signals else 0
     finally:
-        if account.seen or rc is not None:
-            save(account, args.out, partial)
+        if any(p.seen for p in accounts) or rc is not None:
+            output(accounts, args.out, partial)
 
 
 def run(args):
@@ -81,12 +119,18 @@ def run(args):
     else:
         symbol, rows = dataset(args.data, product, live=args.mode == "live")
     print("PAPER | 本機模擬，不傳送委託。", symbol, product, f"每點 {model.point} 元")
-    if args.mode == "live":
-        return follow(args, Portfolio(model, symbol, "live"))
+    rules = configured(args)
     for name in (("backtest", "replay") if demo else (args.mode,)):
-        account = Portfolio(model, symbol, name)
-        simulate(account, rows, getattr(args, "since", None), getattr(args, "until", None))
-        save(account, args.out)
+        accounts = [Portfolio(model, symbol, name)] if args.compare or not rules else []
+        managed = Managed(model, symbol, name, rules) if rules else None
+        if managed:
+            accounts.append(managed)
+        if name == "live":
+            with session(managed):
+                return follow(args, accounts)
+        for account in accounts:
+            simulate(account, rows, getattr(args, "since", None), getattr(args, "until", None))
+        output(accounts, args.out)
     return 0
 
 

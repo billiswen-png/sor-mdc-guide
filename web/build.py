@@ -15,6 +15,7 @@ from bars.output import html as chart_html
 from lab.scenarios import TRACKS
 from live.usage import LIMIT
 from paper.report import sample
+from paper.compare import sample_pair
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
@@ -47,6 +48,10 @@ CHAPTERS = {
     "backtest": "17　回測與交易成本",
     "paper": "18　即時模擬成交",
     "performance": "19　核對績效報告",
+    "stops": "20　停損、停利與移動停損",
+    "sizing": "21　資金管理與口數",
+    "daily": "22　單日虧損與即時模擬",
+    "compare": "23　比較風控前後績效",
     "sdk": "SDK 介面對照",
     "troubleshooting": "常見問題",
     "teaching": "教學與驗收",
@@ -69,6 +74,8 @@ def navigation(current):
             links.append("<hr><h2>歷史、K 線與研究</h2>")
         if slug == "strategy":
             links.append("<hr><h2>策略與模擬交易</h2>")
+        if slug == "stops":
+            links.append("<hr><h2>風控與資金管理</h2>")
         if slug == "sdk":
             links.append("<hr><h2>技術參考</h2>")
         active = ' aria-current="page"' if current == slug else ""
@@ -83,12 +90,15 @@ def article(slug):
     body = body.replace('href="../', f'href="{REPO}/blob/main/')
     body = body.replace(f'href="{PAGES}chart.html"', 'href="chart.html"')
     body = body.replace(f'href="{PAGES}example.html"', 'href="example.html"')
+    body = body.replace(f'href="{PAGES}risk-example.html"', 'href="risk-example.html"')
     body = body.replace(f'src="../{PREVIEW}"', f'src="{PREVIEW}"')
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>')
     body = body.replace("</table>", "</table></div>")
     if slug == "usage":
         practice = (WEB / "usage.html").read_text(encoding="utf-8").replace("{{limit}}", str(LIMIT))
         body = body.replace("<!-- usage-practice -->", practice)
+    if slug == "sizing":
+        body = body.replace("<!-- sizing-practice -->", (WEB / "sizing.html").read_text(encoding="utf-8"))
     return '<article>' + body + '</article>'
 
 
@@ -107,6 +117,8 @@ def classroom_zip():
         "tests/test_bars.py", "tests/replay_bars.py",
         "paper/__init__.py", "paper/__main__.py", "paper/data.py", "paper/strategy.py",
         "paper/engine.py", "paper/stream.py", "paper/report.py", "paper/template.html", "tests/test_paper.py",
+        "paper/risk.py", "paper/daily.py", "paper/compare.py", "paper/pair.html",
+        "tests/test_risk.py", "web/sizing.html",
         "tests/test_live.py", "tests/binding_replay.py", PREVIEW,
         "tests/test_lab.py", "tests/test_docs.py", "web/__init__.py", "web/requirements.txt",
         "web/build.py", "web/guide.js", "web/page.html", "web/index.html", "web/style.css", "web/mark.svg",
@@ -121,7 +133,7 @@ def classroom_zip():
 
         for name in files:
             add(name, (ROOT / name).read_bytes())
-        for name in ("style.css", "guide.js", "mark.svg", "chart.html", "example.html"):
+        for name in ("style.css", "guide.js", "mark.svg", "chart.html", "example.html", "risk-example.html"):
             add("handbook/" + name, (OUT / name).read_bytes())
         for slug in CHAPTERS:
             html = (OUT / f"{slug}.html").read_text(encoding="utf-8")
@@ -139,6 +151,7 @@ def build():
         "<span>MDC　/　分 K 實驗室</span>", '<a href="history.html">← 第 12 課　分 K 實驗室</a>')
     (OUT / "chart.html").write_text(chart, encoding="utf-8")
     (OUT / "example.html").write_text(sample(), encoding="utf-8")
+    (OUT / "risk-example.html").write_text(sample_pair(), encoding="utf-8")
     template = Template((WEB / "page.html").read_text(encoding="utf-8"))
     cases = {k: list(run()) for k, run in TRACKS.items()}
     data = json.dumps(cases, ensure_ascii=False).replace("<", r"\u003c")
@@ -150,7 +163,7 @@ def build():
         )
         for href in re.findall(r'href="([^"]+)"', page):
             if urlsplit(href).scheme == "https" or href in {"#main", "style.css", "mark.svg", ZIP,
-                                                          "chart.html", "example.html"}:
+                                                          "chart.html", "example.html", "risk-example.html"}:
                 continue
             if href not in {f"{name}.html" for name in CHAPTERS}:
                 raise ValueError(f"{slug} 無效連結 {href}")

@@ -1,4 +1,4 @@
-"""一口、整數點、新臺幣。研究用模擬帳本，沒有連線或下單介面。"""
+"""整數口、整數點、新臺幣。研究用模擬帳本，沒有連線或下單介面。"""
 
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
@@ -48,6 +48,8 @@ def percent(value, total):
 
 
 class Portfolio:
+    label = "原策略"
+
     def __init__(self, model, symbol, mode):
         self.model, self.symbol, self.mode = model, symbol, mode
         self.closes = []
@@ -84,7 +86,7 @@ class Portfolio:
         signal = dict(bar=iso(bar.start), eligible=iso(bar.start + 60), close=int(bar.close),
                       position=self.position, target=goal, result="HOLD")
         self.signals.append(signal)
-        if goal != self.position:
+        if goal != self.direction:
             signal["result"] = "PENDING"
             self.pending = signal
 
@@ -101,36 +103,60 @@ class Portfolio:
         self.pending = None
         self.mark(start, price, event)
 
-    def leg(self, start, price, event, side, volumes):
+    @property
+    def direction(self):
+        return (self.position > 0) - (self.position < 0)
+
+    def on_update(self, start, price, volumes, ready):
+        if ready is not None and self.pending is ready:
+            self.match(start, price, "UPDATE", volumes)
+
+    def on_bar(self, bar):
+        self.match(bar.start, int(bar.open), "OPEN")
+        self.close(bar)
+
+    def leg(self, start, price, event, quantity, volumes, reason="STRATEGY"):
         m = self.model
+        size = abs(quantity)
+        side = 1 if quantity > 0 else -1
+        if not size or self.position and quantity != -self.position:
+            raise Problem("只允許整批建倉或平倉。")
         executed = price + side * m.slip
         if executed <= 0:
             raise Problem("滑價後價格不合理，請調低跳數。")
-        tax = m.tax(executed)
-        self.fees += m.fee
+        tax = size * m.tax(executed)
+        fee = size * m.fee
+        slip = size * m.slip * m.point
+        self.fees += fee
         self.taxes += tax
-        self.friction += m.slip * m.point
-        fill = dict(signal=self.pending["bar"], minute=iso(start), event=event,
+        self.friction += slip
+        signal = self.pending["bar"] if reason == "STRATEGY" else self.entry["signal"]
+        fill = dict(signal=signal, minute=iso(start), event=event, contracts=size, reason=reason,
                     side="BUY" if side > 0 else "SELL", action="EXIT" if self.position else "ENTER",
-                    reference=price, price=executed, slippage=m.slip * m.point, fee=m.fee, tax=tax,
+                    reference=price, price=executed, slippage=slip, fee=fee, tax=tax,
                     volume_before=volumes[0], volume_now=volumes[1])
         self.fills.append(fill)
         if self.position:
             old = self.entry
             gross = self.position * (executed - old["price"]) * m.point
             self.gross += gross
-            costs = 2 * m.fee + old["tax"] + tax
+            costs = old["fee"] + fee + old["tax"] + tax
             self.trades.append(dict(entry=old["minute"], exit=iso(start), position=self.position,
                                     entry_price=old["price"], exit_price=executed, gross=gross,
-                                    fees=2 * m.fee, tax=old["tax"] + tax, net=gross - costs))
+                                    fees=old["fee"] + fee, tax=old["tax"] + tax, net=gross - costs,
+                                    reason=reason))
             self.entry = None
         else:
             self.entry = fill
-        self.position += side
+        self.position += quantity
+
+    def value(self, price):
+        floating = self.position * (price - self.entry["price"]) * self.model.point if self.position else 0
+        return self.model.capital + self.gross - self.fees - self.taxes + floating
 
     def mark(self, start, price, event):
         floating = self.position * (price - self.entry["price"]) * self.model.point if self.position else 0
-        value = self.model.capital + self.gross - self.fees - self.taxes + floating
+        value = self.value(price)
         self.peak = max(self.peak, value)
         loss = self.peak - value
         self.equity.append(dict(minute=iso(start), event=event, mark=price, position=self.position,
@@ -157,6 +183,8 @@ class Portfolio:
                     bars=self.seen, warmup=self.warm, excluded=self.skipped,
                     signals=len(self.signals), expired=sum(s["result"] == "EXPIRED" for s in self.signals),
                     pending=self.pending is not None, fills=len(self.fills), trades=len(pnl),
+                    contracts=sum(f["contracts"] for f in self.fills),
+                    max_position=max((f["contracts"] for f in self.fills), default=0),
                     wins=len(wins), win_rate_pct=percent(len(wins), len(pnl)),
                     profit_factor=round(sum(wins) / losses, 4) if losses else None,
                     position=self.position, gross=self.gross, fees=self.fees, taxes=self.taxes,

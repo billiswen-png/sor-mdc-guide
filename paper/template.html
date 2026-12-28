@@ -52,7 +52,7 @@ td:last-child{color:#103d4e;background:#eef5f6;padding:4px 8px;border-radius:6px
 <section>最大回撤<strong>$dd</strong>$dd_pct</section>
 <section>期末部位（口）<strong>$position</strong></section>
 </div>
-<figure><figcaption><b>權益</b>　/　<i>自前高回撤</i>　·　橫軸依成交與收盤事件排列，上下圖各自縮放</figcaption>$plot</figure>
+<figure><figcaption><b>權益</b>　/　<i>自前高回撤</i>　·　橫軸依估值事件排列，上下圖各自縮放</figcaption>$plot</figure>
 <div class="pair">
 <section><h2>從價差到權益</h2><dl>$fees</dl><p>滑價已調整成交價。未平倉按最後估值事件計算，未扣未來出場費用。</p></section>
 <section><h2>從訊號到平倉</h2><dl>$stats</dl><p>勝率與獲利因子只看已平倉的淨額。分母為零時顯示「—」。</p></section>
@@ -60,7 +60,7 @@ td:last-child{color:#103d4e;background:#eef5f6;padding:4px 8px;border-radius:6px
 <section><h2>已平倉明細　·　最近 100 筆</h2>
 <div tabindex="0" class="scroll"><table><thead><tr><th>進場</th><th>出場</th><th>方向</th><th>進價</th><th>出價</th><th>價差損益</th><th>手續費</th><th>估稅</th><th>淨額</th></tr></thead>
 <tbody>$rows</tbody></table></div></section>
-<footer><p>$product　每點 $point 元　·　快慢窗 $fast / $slow　·　$rule，最多一口　·　每邊手續費 $fee 元，滑價 $slip 跳，稅率 $tax</p>
-<p>模擬結果不代表真實成交或未來報酬。未模擬保證金、排隊、流動性與強制平倉。</p>
+<footer><p>$product　每點 $point 元　·　快慢窗 $fast / $slow　·　$rule　·　每口每邊手續費 $fee 元，滑價 $slip 跳，稅率 $tax</p>
+<p>模擬結果不代表真實成交或未來報酬。未模擬追繳、排隊、流動性與強制平倉。</p>
 <p>$guide</p></footer>
 </main></html>
