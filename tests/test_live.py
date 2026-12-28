@@ -85,6 +85,19 @@ class ReadOnlyTest(unittest.TestCase):
             with self.assertRaises(Problem):
                 raw_table(raw)
 
+    def test_incomplete_position_response_is_never_a_partial_success(self):
+        from lab.mapping import task_rows
+        row = {"SYMB": b"SIM", "SIDE": b"B", "OQTY": b"3", "MSG": b" "}
+        self.assertEqual(project([row], "QINV", ACCOUNT)[0]["OQTY"], "3")
+        raw = b"\x03SYMB\x01SIDE\x01OQTY\x01MSG\nSIM\x01B\x013\x01partial"
+        for rows in ([row, dict(row, MSG=b"partial")], raw_table(raw)):
+            with self.assertRaisesRegex(Problem, "UNKNOWN") as err:
+                project(rows, "QINV", ACCOUNT)
+            self.assertNotIn("partial", str(err.exception))
+        for msg in ("partial", None, 0):
+            self.assertIsNone(task_rows("QINV", ["OQTY", "MSG"], [["3", msg]]))
+        self.assertEqual(task_rows("QINV", ["OQTY", "MSG"], [["3", " "]]), [{"OQTY": "3"}])
+
     def test_wrong_package(self):
         with TemporaryDirectory() as root:
             package = Path(root) / "api.zip"

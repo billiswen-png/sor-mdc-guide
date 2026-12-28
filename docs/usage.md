@@ -24,6 +24,8 @@ python3 -m live.usage
 
 ## 2. 查一次會預留多少
 
+`reference` 搜尋與 `reference.check` 宣告比對都只讀本機檔案，計 0 次。需要連線時，請對照[指令和預留次數](commands.md)。查閱作業名稱不會增加執行權限。
+
 | 執行方式 | 計入的動作 | 預留次數 |
 | --- | --- | --- |
 | `live mdc` 或 `maclab mdc` | 登入、商品主檔、快照、訂閱 | 4 |

@@ -22,5 +22,9 @@ def task_rows(task: str, columns: list[str], records: list[list[str]]) -> list[d
         return None
     if any(len(row) != len(columns) for row in records):
         return None
+    if "MSG" in columns:
+        msg = columns.index("MSG")
+        if any(not isinstance(row[msg], str) or row[msg].strip() for row in records):
+            return None
     indexes = {key: columns.index(key) for key in wanted}
     return [{key: row[i] for key, i in indexes.items()} for row in records]

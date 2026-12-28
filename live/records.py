@@ -7,7 +7,7 @@ from .common import Problem
 
 TASKS = {"QBal": "MCODE=NTX", "QINV": "QSUM=Y"}
 _COLUMNS = {"ACNO", "BKNO", "IVAC", "SUBAC", "MCODE", "SYMB", "SIDE", "BALN",
-            "OQTY", "TASKID", "ERRMSG", "ERRCODE", "ERRORCODE"}
+            "OQTY", "TASKID", "MSG", "ERRMSG", "ERRCODE", "ERRORCODE"}
 _UNKNOWN = "UNKNOWN | 帳務回覆未通過檢查，請向券商核對。"
 
 
@@ -80,6 +80,9 @@ def project(records, task, account):
     for record in records:
         row = {key: (value or b"").strip().decode("ascii", errors="replace")
                for key, value in record.items() if key in _COLUMNS}
+        # V1R6 的 QINV 可能在仍有合法部位列時，透過 MSG 告知已達回覆筆數限制。
+        if row.get("MSG"):
+            raise Problem("UNKNOWN | 回覆含 MSG，無法確定資料完整，未顯示帳務。")
         if row.get("ERRMSG") or any(row.get(k, "").strip("0") for k in ("ERRCODE", "ERRORCODE")):
             raise Problem("UNKNOWN | 券商回覆錯誤，未顯示帳務。")
         if row.get("TASKID", task) != task:

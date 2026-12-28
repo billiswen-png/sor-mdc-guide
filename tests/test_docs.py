@@ -24,6 +24,9 @@ EXAMPLES = {
     "split": ["P007 6330 -300 590"],
     "walk": ["4 (30, 150, 155, 185) (125, 245, 250, 300)"],
     "audit": ["-4130 4370 3"],
+    "reference": ["MDC Mdca_CS_Connected\nSOR SorClientState_ApReady\nQINV"],
+    "mdcapi": ["BASELINE\nTRADE_UPDATE\nDUPLICATE"],
+    "sorapi": ["3\nUNKNOWN"],
 }
 
 

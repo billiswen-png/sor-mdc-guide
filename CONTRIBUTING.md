@@ -4,6 +4,8 @@
 
 ## 目錄分工
 
+- `reference/` 維護原生宣告、PySor、作業、事件與代碼。[版本稽核](docs/coverage.md)說明如何使用 `python -m reference.check` 對照本機標頭及 ZIP。調整時同步更新 `tests/test_reference.py`、條目數、支援範圍和依據。網站與終端機都讀取 `reference/catalog.py`。只有文件說明的功能不得透過索引執行。
+
 - `live/usage.py` 定義課程每日暫行上限、預留規則與工作次數。任何新的連線或主動請求都要同步更新預留、送出前的檢查、[用量說明](docs/usage.md)與測試。不得阻擋解除訂閱或中斷連線。
 - `lab/review.py` 只使用合成事件與獨立的虛構成本。申請、專題和教師指引都用改寫內容，不放簡報原檔、實錄或券商畫面。
 

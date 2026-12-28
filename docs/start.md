@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 只有 Python 或瀏覽器 | [第 1 課離線練習](setup.md)，或直接開[合成 K 線圖](https://billiswen-png.github.io/sor-mdc-guide/chart.html) | 不必登入，就能重播行情、回報及換分 |
 | Windows 與 PySor 原始 ZIP | [第 6 課](connect.md)先做 `check` 和 `probe` | 檔案版本符合，原生元件可建立與釋放 |
+| 手上有 API 名稱、欄位或錯誤碼 | [搜尋指令](reference.md)與[兩平台選單](commands.md) | 辨認[行情回呼](mdcapi.md)、[帳務作業](sorapi.md)和[可用範圍](coverage.md) |
 | Mac 與 MDC 或 SorAPI 的 Linux 元件 | [第 9 課](mac.md)準備本機容器，只試載手上的服務 | 確認為 Linux amd64，在禁網環境看到 `PROBE OK` |
 | 僅有 API Key 與 Secret Key | [看 Shioaji 申請與測試說明](application.md)，再確認自己辦的是哪項服務 | 能說明金鑰用途，知道到哪裡查同一個期貨帳號的測試狀態 |
 | 已經完成第 14 課 | [第 15 課研究報告實作](review.md) | 用合成資料核對收盤數，能說明報告的限制與成本 |

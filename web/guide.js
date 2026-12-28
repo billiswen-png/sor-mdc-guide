@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.|commands\.|reference\.|sorapi\.|mdcapi\.|coverage\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -211,4 +211,77 @@ if (walk) {
     showWindow();
   });
   showWindow();
+}
+
+const apiIndex = document.getElementById("api-index");
+if (apiIndex) {
+  const term = document.getElementById("api-term");
+  const [vendor, kind, level] = apiIndex.querySelectorAll("select");
+  const found = document.getElementById("api-count");
+  const more = document.getElementById("api-more");
+  const rows = [...apiIndex.querySelectorAll("details")];
+  const searches = new Map(rows.map(row => [row, row.textContent.toLowerCase()]));
+  let limit = 12;
+  function filter(reset = true) {
+    if (reset) limit = 12;
+    const key = term.value.trim().toLowerCase().replace(/^[−－]/, "-");
+    const words = key.split(/\s+/);
+    const scope = rows.filter(({dataset: d}) => (!vendor.value || vendor.value === d.api) &&
+      (!kind.value || kind.value === d.kind) && (!level.value || level.value === d.level));
+    const exact = scope.filter(row => row.dataset.name.toLowerCase() === key);
+    const matches = exact.length ? exact : scope.filter(row => /^-?\d+$/.test(key) ?
+      (["state", "code"].includes(row.dataset.kind) && row.dataset.value === key) :
+      words.every(w => searches.get(row).includes(w)));
+    const visible = new Set(matches.slice(0, limit));
+    for (const row of rows) {
+      row.hidden = !visible.has(row);
+      if (reset) row.open = !row.hidden && matches.length === 1;
+    }
+    more.hidden = visible.size >= matches.length;
+    found.textContent = !matches.length ? "沒有符合的項目。請清除篩選或改用部分名稱。" :
+      "符合 " + matches.length + " 筆　·　顯示 " + visible.size + " 筆　·　點選名稱展開說明";
+  }
+  function pick(value) {
+    term.value = value;
+    vendor.value = kind.value = level.value = "";
+    filter();
+  }
+  function fragment() {
+    const row = rows.find(d => "#" + d.id === location.hash);
+    if (!row) return;
+    pick(row.dataset.name);
+    row.scrollIntoView({block:"start"});
+  }
+  apiIndex.querySelector(".api-filter").hidden = false;
+  term.addEventListener("input", () => filter());
+  for (const select of [vendor,kind,level]) select.addEventListener("change", () => filter());
+  document.getElementById("api-reset").addEventListener("click", () => {
+    pick("");
+    term.focus();
+  });
+  for (const shortcut of apiIndex.querySelectorAll("[data-term]")) {
+    shortcut.addEventListener("click", () => pick(shortcut.dataset.term));
+  }
+  more.addEventListener("click", () => {
+    limit += 12;
+    filter(false);
+    rows.filter(row => !row.hidden)[limit-12]?.querySelector("summary").focus();
+  });
+  for (const button of apiIndex.querySelectorAll("[data-copy-name]")) {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const code = button.closest("details").querySelector("code");
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "已複製";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        button.textContent = "請手動複製";
+      }
+      window.setTimeout(() => { button.textContent = "複製名稱"; }, 2000);
+    });
+  }
+  window.addEventListener("hashchange", fragment);
+  filter();
+  fragment();
 }

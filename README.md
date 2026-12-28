@@ -6,6 +6,10 @@
 
 **第一次來，請先看 [第 00 課](docs/start.md)。** 手上只有 API Key 和 Secret Key 的學員，先走 [Shioaji 申請與測試說明](docs/application.md)。原生 SOR／MDC 依平台及服務確認連線資料。課堂不執行官方委託測試。
 
+**[搜尋 SOR / MDC 指令與錯誤碼](https://billiswen-png.github.io/sor-mdc-guide/reference.html)**　·　[Windows / Mac 指令對照](docs/commands.md)　·　[MDC 函式與回呼](docs/mdcapi.md)　·　[SOR 作業與動態表](docs/sorapi.md)　·　[功能覆蓋稽核](docs/coverage.md)
+
+解壓後直接開 `handbook/reference.html` 或執行 `py -3.13 -m reference QINV`（Windows）、`python3 -m reference QINV`（Mac）。索引含 170 筆函式、回呼、作業、表格及代碼說明。搜尋完全離線。九項帳務作業中，連線範例僅開放國內 `QBal`、`QINV`，其餘可查文件。
+
 **課程暫定每天合計最多 1,000 次。** [離線用量試算](https://billiswen-png.github.io/sor-mdc-guide/usage.html)　·　[查看本機計數規則](docs/usage.md)。新版範例在主機先預留，額度不足不連線。此為教材的保守計數，其他裝置、舊版程式、獨立 Shioaji 程式不會自動同步，實際上限和計數以券商規定為準。
 
 | 平台 | 第一步 | 第二步 | 第三步 |

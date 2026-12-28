@@ -33,7 +33,7 @@ def read_table(api, table, wanted=None):
         if not key or key in indexes:
             raise Problem("SOR 欄位缺少名稱或重複。")
         indexes[key] = col
-    if not count and {"ERRMSG", "ERRCODE", "ERRORCODE"}.intersection(indexes):
+    if not count and {"MSG", "ERRMSG", "ERRCODE", "ERRORCODE"}.intersection(indexes):
         raise Problem("SOR 錯誤表缺少可核對的回覆。")
     return [{key: api.CSorTable_RecordIndexField(byref(table), i, col) or b""
              for key, col in indexes.items()} for i in range(count)]

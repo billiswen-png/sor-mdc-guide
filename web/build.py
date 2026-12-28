@@ -17,6 +17,7 @@ from live.usage import LIMIT
 from paper.report import sample
 from paper.compare import sample_pair
 from study.report import sample as study_sample
+from web.reference import directory
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
@@ -57,6 +58,11 @@ CHAPTERS = {
     "split": "25　樣本內與樣本外",
     "walk": "26　Walk Forward 滾動驗證",
     "audit": "27　檢查過度擬合與績效",
+    "reference": "API 指令速查",
+    "commands": "Windows 與 Mac 指令",
+    "mdcapi": "MDC 函式與回呼",
+    "sorapi": "SOR 作業與動態表格",
+    "coverage": "功能覆蓋與版本稽核",
     "sdk": "SDK 介面對照",
     "troubleshooting": "常見問題",
     "teaching": "教學與驗收",
@@ -83,7 +89,7 @@ def navigation(current):
             links.append("<hr><h2>風控與資金管理</h2>")
         if slug == "optimize":
             links.append("<hr><h2>最佳化與驗證</h2>")
-        if slug == "sdk":
+        if slug == "reference":
             links.append("<hr><h2>技術參考</h2>")
         active = ' aria-current="page"' if current == slug else ""
         links.append(f'<a href="{slug}.html"{active}>{escape(name)}</a>')
@@ -99,6 +105,7 @@ def article(slug):
     body = body.replace(f'href="{PAGES}example.html"', 'href="example.html"')
     body = body.replace(f'href="{PAGES}risk-example.html"', 'href="risk-example.html"')
     body = body.replace(f'href="{PAGES}study-example.html"', 'href="study-example.html"')
+    body = body.replace(f'href="{PAGES}reference.html"', 'href="reference.html"')
     body = body.replace(f'src="../{PREVIEW}"', f'src="{PREVIEW}"')
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>')
     body = body.replace("</table>", "</table></div>")
@@ -109,6 +116,8 @@ def article(slug):
         body = body.replace("<!-- sizing-practice -->", (WEB / "sizing.html").read_text(encoding="utf-8"))
     if slug == "walk":
         body = body.replace("<!-- walk-practice -->", (WEB / "walk.html").read_text(encoding="utf-8"))
+    if slug == "reference":
+        body = body.replace("<!-- api-directory -->", directory())
     return '<article>' + body + '</article>'
 
 
@@ -131,6 +140,9 @@ def classroom_zip():
         "tests/test_risk.py", "web/sizing.html",
         "study/__init__.py", "study/__main__.py", "study/design.py", "study/research.py",
         "study/files.py", "study/report.py", "study/template.html", "tests/test_study.py", "web/walk.html",
+        "reference/__init__.py", "reference/__main__.py", "reference/catalog.py", "reference/check.py",
+        "reference/mdc.py", "reference/sor.py", "reference/signatures.py", "reference/topics.py",
+        "web/reference.py", "tests/test_reference.py",
         "tests/test_live.py", "tests/binding_replay.py", PREVIEW,
         "tests/test_lab.py", "tests/test_docs.py", "web/__init__.py", "web/requirements.txt",
         "web/build.py", "web/guide.js", "web/page.html", "web/index.html", "web/style.css", "web/mark.svg",
