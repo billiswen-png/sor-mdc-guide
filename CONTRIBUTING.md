@@ -1,0 +1,29 @@
+# 維護與驗證
+
+請使用合成資料描述問題。不要附帳號、端點、憑證、原始回覆、成交紀錄、行情、SDK、授權文件或含有識別資料的截圖。問題若涉及帳戶或服務權限，請使用[券商私人支援管道](https://www.spf.com.tw/contactUs/list.html)。
+
+## 目錄分工
+
+- `docs/` 是唯一的章節來源。用相對連結，讓 GitHub 與網站都能閱讀。`README.md` 是 GitHub 入口。
+- `lab/` 不依賴網路及第三方套件。事件示範由 `lab/scenarios.py` 定義，網站和命令列共用。
+- `tests/` 驗證離線行為、文章內的 Python 範例和連結。不要把外部輸入加入自動測試。
+- `web/` 將章節建成靜態網站。新增章節時同步更新 `web/build.py` 的導覽順序。
+
+## 本機重現
+
+從專案根目錄執行。學生只需第一行，後三行供網站維護者在獨立虛擬環境中使用。
+
+```bash
+python -m unittest discover -s tests -v
+python -m pip install --require-hashes -r web/requirements.txt
+python -m web.build
+python -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+用瀏覽器打開本機 8000 埠，逐一測試分頁、上一步、下一步、重播、手機選單與 ZIP 連結。建置結果在 `site/`，請勿提交產物。
+
+## 發行與更新
+
+對 main 的推送會先執行離線驗證與網站建置，通過後由 GitHub Pages 發行。合併請求只跑驗證，不發布。其他儲存庫若要自行發布，需先在 Pages 設定選用 GitHub Actions，並調整專案連結。
+
+官方元件更新時重新查下載名稱、套件指紋、標頭、方法參數與回呼意義，核對後同步修訂 [版本紀錄](docs/sources.md)、教學及測試。公開資料只寫可重現的合成情境，未驗證事項另列。
