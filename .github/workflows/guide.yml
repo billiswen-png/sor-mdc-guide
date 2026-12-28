@@ -12,13 +12,14 @@ permissions:
 jobs:
   verify:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             python: "3.11"
           - os: windows-latest
             python: "3.13"
-          - os: macos-latest
+          - os: macos-26-intel
             python: "3.14"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
