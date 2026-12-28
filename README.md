@@ -2,11 +2,14 @@
 
 **[開啟互動手冊](https://billiswen-png.github.io/sor-mdc-guide/)**　·　[下載完整教材與 Python 範例 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[教師備課](docs/teaching.md)　·　[版本與來源](docs/sources.md)
 
-這是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。初學者可以先重播 18 個合成事件。已有 API 權限的學員可以在 Windows x64 執行完整 Python 範例，登入、訂閱一個合約的即時行情，再查國內權益和未平倉。教材沒有送單功能。
+這是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。初學者可以先重播 18 個合成事件。已有 API 權限的學員可以在 Mac 或 Windows 執行完整 Python 範例，登入、訂閱一個合約的即時行情，再查國內權益和未平倉。教材沒有送單功能。
 
-**實際串接**　[06　官方套件、環境和登入](docs/connect.md) → [07　MDC 即時行情](docs/quotes.md) → [08　SOR 帳務查詢](docs/ledger.md)
+| 平台 | 第一步 | 第二步 | 第三步 |
+| --- | --- | --- | --- |
+| Mac 以本機容器執行 Linux x86-64 元件 | [09　環境建置](docs/mac.md) | [10　MDC 登入和行情](docs/macquotes.md) | [11　SOR 登入和帳務](docs/macledger.md) |
+| Windows x64 使用 PySor | [06　環境與登入](docs/connect.md) | [07　MDC 即時行情](docs/quotes.md) | [08　SOR 帳務查詢](docs/ledger.md) |
 
-> **請勿用 `PySorConsole.py` 測試登入。** [永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 的 PySor 套件內含這支有委託呼叫的官方示範。請改用本教材的 `python -m live`。離線練習只要教材 ZIP 即可。
+> **請勿用 `PySorConsole.py` 測試登入。** [永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 的 PySor 套件內含這支有委託呼叫的官方示範。Mac 請依下方說明取得兩份 Linux 元件，Windows 請用本教材的 `python -m live`。離線練習只要教材 ZIP 即可。
 
 [![SOR 與 MDC 互動手冊初版設計圖，點圖前往線上手冊](assets/sor-mdc-guide.png)](https://billiswen-png.github.io/sor-mdc-guide/)
 
@@ -14,7 +17,29 @@
 
 下載後請先完整解壓，雙擊 `handbook/index.html` 即可離線閱讀和重播。用 Git clone 或 GitHub 的 Code → Download ZIP 取得的是[原始碼](https://github.com/billiswen-png/sor-mdc-guide/archive/refs/heads/main.zip)，可直接跑 Python 並閱讀 Markdown。
 
-## 已取得權限，開始實際串接
+## Mac 實際串接
+
+請先做 [第 9 課](docs/mac.md)。在 Mac 終端機使用 Python 3.11 以上版本，搭配 Docker Desktop 或 Colima。Apple Silicon 需要能在本機執行 `linux/amd64`。本次以 Apple Silicon、Colima 和已授權的 Linux 程式庫完成禁網試載，未登入真實帳戶。
+
+以下以 Docker Desktop 和兩份已下載的官方 ZIP 為例。若用 Colima，請把 `CTX` 改成 `docker context ls` 所列的本機名稱。SOR 會提示輸入券商給的解壓密碼，也可指定已解壓的 `C++-64` 資料夾。
+
+```bash
+CTX=desktop-linux
+MDC="$HOME/sor-mdc-sdk/MDC.zip"
+SOR="$HOME/sor-mdc-sdk/SorAPI.zip"
+python3 -m maclab prepare --context "$CTX"
+python3 -m maclab probe --context "$CTX" --mdc-sdk "$MDC" --sor-sdk "$SOR"
+```
+
+看到 `PROBE OK` 後，確認服務端點、應用識別與權限，再在私人終端機執行下一行。登入資料只在互動提示中輸入，請勿寫入指令或程式。
+
+```bash
+python3 -m maclab both --context "$CTX" --mdc-sdk "$MDC" --sor-sdk "$SOR" --root TXF --seconds 30
+```
+
+也可分開執行 [MDC 行情](docs/macquotes.md) 和 [SOR 帳務](docs/macledger.md)，各自只須提供該服務的套件。開發者可查看 [Mac 啟動程式](maclab/__main__.py)、[Linux 欄位與函式宣告](maclab/abi.py)和[合成回呼測試](tests/test_mac.py)。
+
+## Windows 實際串接
 
 先看 [第 6 課](docs/connect.md)。從官網下載 **PySor**，其中已有配套的 SOR 與 MDC 元件。保留原始 ZIP，以下假設已改名為 `PySor.zip`。在教材根目錄開啟 PowerShell，用 Python 3.13 x64 逐行執行。
 

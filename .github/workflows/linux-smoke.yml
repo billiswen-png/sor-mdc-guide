@@ -1,0 +1,29 @@
+name: Linux amd64 MDC probe without sign-in
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Verify container architecture and synthetic callbacks
+        run: |
+          python3 -m maclab prepare --context default
+          python3 -m unittest discover -s tests -p 'test_mac.py' -v
+      - name: Verify official MDC archive and create an offline handle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mdc="$RUNNER_TEMP/MDC.zip"
+          trap 'rm -f -- "$mdc"' EXIT
+          curl --fail --location --retry 2 --max-time 90 'https://www.spf.com.tw/upload/sinopac/spfDownloadContent/1a1bf41478b000008247.zip' --output "$mdc"
+          python3 -m maclab check --mdc-sdk "$mdc"
+          python3 -m maclab probe --context default --mdc-sdk "$mdc"

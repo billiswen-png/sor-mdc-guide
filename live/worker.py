@@ -14,11 +14,16 @@ from live.sor import Ledger
 
 def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap):
     if mode == "probe":
-        with Market(mdc, root).session():
-            print("MDC handle OK")
-        with Ledger(sor).session():
-            print("SOR client OK")
-        print("PROBE OK | 已建立及釋放兩個元件，未發出登入請求。")
+        if mdc is None and sor is None:
+            raise Problem("請提供至少一種元件。")
+        if mdc is not None:
+            with Market(mdc, root).session():
+                print("MDC handle OK")
+        if sor is not None:
+            with Ledger(sor).session():
+                print("SOR client OK")
+        count = "兩個" if mdc is not None and sor is not None else "一個"
+        print(f"PROBE OK | 已建立及釋放{count}元件，未發出登入請求。")
         return 0
     if mode not in ("mdc", "sor", "both"):
         raise Problem("請使用 python -m live --help。")

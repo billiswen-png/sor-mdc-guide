@@ -20,6 +20,13 @@
 - **SOR**　官網 `SorAPI-20231208` 僅核對原始 ZIP 目錄與檔案指紋。部分內容加密，請向供應商取得授權。介面另以既有 C# V1R6 參考文件、`SorApi.h`、PySor 範例及既有應用程式交叉核對。取得授權的讀者可查閱連線事件、作業查詢、回補、國內外期權回報各節。不同環境的動態表格可能不同。
 - **版本比對**　[比對工具](../lab/sdk.py) 保存三份原始 ZIP 的取樣指紋。這些值方便辨認教材版本，不是官方安全認證。套件換版時應重新審查，不能只更新指紋。
 
+## Mac 版如何核對
+
+1. [Mac Python 安裝說明](https://docs.python.org/3/using/mac.html)、[Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 與 [Colima](https://colima.run/docs/configuration/) 分別用於主機工具、虛擬化和 amd64 設定。請按自己的晶片、系統版本與軟體授權選用。
+2. [套件檢查](../maclab/sdk.py) 以 [Python zipfile](https://docs.python.org/3.13/library/zipfile.html) 讀取指定檔案。MDC 來自 `MDC報價1151109` 中的 Linux 0.9.14.10，SOR 以 `SorAPI-20231208` 加密目錄中的檔名、大小與校驗值對照本機已解壓的授權檔。四個檔案另有 SHA-256 核對。沒有使用客戶的解壓密碼或交易密碼。
+3. 以 Linux x86-64 目標對照 `mdcapi.h`、`mdcs.h`、`mdct.h`、`SorApi.h`。例如此版商品陣列每筆 744 位元組，行情結構內的成交指標位於位移 28，MDC 回呼表 56 位元組，SOR 回呼表 64 位元組。[最小介面](../maclab/abi.py) 只讀取課程所需欄位，維持 [ctypes 回呼](https://docs.python.org/3.13/library/ctypes.html) 的生命週期。其他版本需重新檢查。
+4. [容器啟動器](../maclab/container.py) 使用[指定摘要的映像](https://docs.docker.com/reference/cli/docker/image/pull/)、[本機 Docker context](https://docs.docker.com/engine/manage-resources/contexts/) 和 [tmpfs](https://docs.docker.com/engine/storage/tmpfs/)。不把 SDK 建進映像，不掛載 Mac 資料夾，沒有對外開放連接埠。容器的暫存空間可能由系統交換至磁碟，仍需使用可信任的私人裝置。`prepare` 會下載映像，`doctor`、`probe` 的容器禁網。只有 `mdc`、`sor` 和 `both` 啟用容器網路。正常離開會移除專用容器，異常中斷時另有 30 分鐘的容器生命週期上限。
+
 ## 如何判斷驗證到哪一層
 
 | 層次 | 本專案提供的證據 | 仍需另行驗證 |
@@ -27,6 +34,7 @@
 | 官方下載 | 可重查的公開入口、取樣版本和檔案結構 | 當前帳戶授權與元件相容性 |
 | 回呼 | [合成回呼重播](../tests/binding_replay.py) 使用兩份官方型別宣告，替換 DLL 呼叫並餵入模擬事件 | 真實服務的時序與個別欄位 |
 | 原生程式庫 | [Windows 測試紀錄](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/sdk-smoke.yml) 的 `probe` 只建立和釋放未登入的元件。核對對應提交的執行結果 | 學員電腦上的載入結果與實際登入 |
+| Mac 容器 | [第 9 課](mac.md) 的 Apple Silicon 與 Colima 雙元件禁網試載、[Linux MDC 工作流程](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/linux-smoke.yml)及[合成回呼測試](../tests/test_mac.py) | 不同 Intel Mac、Docker Desktop 與個別帳戶的連線授權。公開流程不取得 SOR 解壓密碼 |
 | 介面 | 文件、函式宣告和範例程式的對照 | 實際連線時的動態欄位、限流與回應 |
 | 教學行為 | 合成事件、程式範例、離線測試 | 即時行情完整度、真實帳務數值及正式交易 |
 

@@ -132,6 +132,12 @@ article li::marker { color: var(--blue); font-weight: 650; }
 article code { font: .91em/1.65 var(--mono); border-radius: .25em; background: #edf2fa; padding: .12em .25em; }
 pre { background: var(--panel); color: #f1f6ff; overflow-x: auto; padding: 1em 1.25em; border-radius: .5em; }
 pre code { padding: 0; background: none; display: block; }
+.commands { margin: 1em 0; padding: .25em 1em; background: var(--panel); color: #f1f6ff; border-radius: .5em; }
+.commands > div { display: flex; align-items: center; gap: .8em; padding: .5em 0; }
+.commands > div + div { border-top: 1px solid #30394b; }
+.commands code { flex: 1; min-width: 0; padding: 0; background: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.commands button { flex: 0 0 4.2em; min-height: 38px; border-radius: .4em; background: #212d44; color: #d4e5ff; font-size: 14px; }
+.commands button:hover { background: #26477f; color: white; }
 blockquote { background: #edf5ff; margin: 1.1em 0; padding: .1em 1em; border-left: 4px solid var(--blue); }
 .scroll { overflow-x: auto; margin: 1.1em 0; }
 table { text-align: left; width: 100%; min-width: 510px; font-size: .94em; line-height: 1.65; border-collapse: collapse; }

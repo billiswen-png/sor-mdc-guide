@@ -2,9 +2,17 @@
 
 const menu = document.querySelector(".menu");
 const nav = document.querySelector("#chapters");
+const current = nav.querySelector("[aria-current]");
+function revealChapter() {
+  if (current && current.offsetTop + current.offsetHeight > nav.clientHeight) {
+    nav.scrollTop = current.offsetTop - nav.clientHeight * .6;
+  }
+}
+revealChapter();
 function setOpen(open) {
   menu.setAttribute("aria-expanded", String(open));
   nav.classList.toggle("open", open);
+  if (open) revealChapter();
 }
 menu.addEventListener("click", () => setOpen(!nav.classList.contains("open")));
 document.addEventListener("keydown", e => {
@@ -63,6 +71,37 @@ function replay(data) {
 
 const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
+
+// 每次只複製單一指令，避免一口氣貼上多種登入方式。
+if (current?.getAttribute("href").startsWith("mac")) {
+  for (const block of document.querySelectorAll("article pre > code.language-bash")) {
+    const group = document.createElement("div");
+    group.className = "commands";
+    for (const line of block.textContent.trimEnd().split("\n")) {
+      if (!line.trim()) continue;
+      const row = document.createElement("div");
+      const code = document.createElement("code");
+      code.textContent = line;
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "複製";
+      copy.setAttribute("aria-live", "polite");
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(line);
+          copy.textContent = "已複製";
+        } catch {
+          window.getSelection()?.selectAllChildren(code);
+          copy.textContent = "按 ⌘C";
+        }
+        window.setTimeout(() => { copy.textContent = "複製"; }, 2000);
+      });
+      row.append(code, copy);
+      group.append(row);
+    }
+    block.parentElement.replaceWith(group);
+  }
+}
 
 // 小螢幕保留每一欄的標題，讀者不需要橫向捲動才能對照。
 for (const table of document.querySelectorAll("article table")) {

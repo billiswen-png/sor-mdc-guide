@@ -1,4 +1,4 @@
-"""從 PySor 原生宣告建立 SOR 接收器。唯一的發送入口固定使用 0x80。"""
+"""從平台對應的原生宣告建立 SOR 接收器。唯一的發送入口固定使用 0x80。"""
 
 from contextlib import contextmanager
 from ctypes import byref, create_string_buffer
@@ -56,6 +56,7 @@ class Ledger(Events):
     def __init__(self, module):
         super().__init__()
         self.api = module["sor_api"]
+        self.application = module.get("application")
         self.handler = module["CSorClientHandler"]()
         self.pending = None
         self.ready = False
@@ -122,11 +123,12 @@ class Ledger(Events):
                 self.api.CSorClient_Delete(byref(self.client))
 
     def login(self):
+        app = self.application() if self.application else (b"PySorTester", b"0.0.1.0", b"SINOPAC")
         host, user, password = credentials("SOR")
-        # 官網 PySor 樣本所使用的應用識別設定。端點與帳密均由使用者輸入。
+        # Windows 使用官網 PySor 應用識別，Linux 依券商核發的設定互動輸入。
         accepted = self.api.CSorClient_Connect(
-            byref(self.client), host, b"PySorTester", b"0.0.1.0", b"SINOPAC", user, password)
-        del host, user, password
+            byref(self.client), host, *app, user, password)
+        del host, user, password, app
         if not accepted:
             raise Problem("SOR 未受理連線。")
         _, items = self.wait(time.monotonic() + 25, "SOR ApReady")

@@ -11,6 +11,22 @@
 | `check-sdk` 顯示 `REVIEW` | 下載包是否有更新、曾被重新壓縮 | 比對官網項目與 [取樣說明](sources.md)，不要自行放寬版本檢查 |
 | 出現 DLL 錯誤 | 離線課程本身完全不載入 DLL | 確認執行的指令。若在私人 SDK 專案，核對作業系統、位元數、相依檔和載入路徑 |
 
+## Mac 實際串接
+
+請從 [第 9 課](mac.md) 的 `doctor` 開始，正常後才做 `probe`。兩個步驟都不用登入券商。
+
+| 狀況 | 檢查方式 |
+| --- | --- |
+| `No module named maclab` | 輸入 `pwd` 與 `ls -d maclab live lab`，確認已解壓新版教材並位於根目錄 |
+| 找不到 docker 或無法連線 | 啟動 Docker Desktop 或自己的 Colima，查 `docker context ls` 和 `docker --context "$CTX" version`，應有 Server 區塊 |
+| context 空白、指向遠端或不受支援 | 重新設定 `CTX=desktop-linux` 或自己的本機 Colima 名稱。只使用本機 Unix socket，請勿將 SDK 或帳密送到遠端引擎 |
+| `exec format error`、無法啟動 amd64 | 確認引擎能執行 `linux/amd64`。Apple Silicon 檢查虛擬化後端與轉譯設定。切換引擎後重新執行 `prepare` |
+| `REVIEW` 或缺少 `.so` | 核對兩個官方 ZIP，勿使用 PySor。若用解壓目錄，MDC 指到 `lib64`，SOR 指到 `C++-64`。短檔名可能是連結，請保留完整的版本檔 |
+| 使用 SOR ZIP 時要求密碼 | 在 `MATCH` 前是官方 ZIP 解壓密碼，從未要求帳務密碼來解檔。改用已解壓的目錄可免去這一步 |
+| `probe` 正常但登入逾時 | 本機載入成功尚未驗證網路。檢查服務是否獲准在容器執行、VPN 是否涵蓋容器、端點與應用識別是否屬於該環境 |
+| 看不到輸入或無法互動 | 所有敏感欄位不回顯。用 Mac 終端機直接執行，不要透過管線、記錄工具或自動化工作流程填密碼 |
+| `INCOMPLETE` 或 `UNKNOWN` | 分別對照[行情驗收](macquotes.md)與[帳務驗收](macledger.md)。空表不代表零部位 |
+
 ## Windows 實際串接
 
 在 [第 6 課](connect.md) 依序定位。先核對上一步成功的訊息，避免為了排查安裝問題一直嘗試登入。

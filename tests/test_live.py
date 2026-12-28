@@ -24,7 +24,7 @@ BALANCE = {"ACNO": b"00001", "MCODE": b"NTX", "BALN": b"0.00"}
 class ReadOnlyTest(unittest.TestCase):
     def test_only_query_message(self):
         calls = []
-        for file in (ROOT / "live").glob("*.py"):
+        for file in [*(ROOT / "live").glob("*.py"), *(ROOT / "maclab").glob("*.py")]:
             tree = ast.parse(file.read_text(encoding="utf-8"))
             calls.extend(node for node in ast.walk(tree) if isinstance(node, ast.Call)
                          and isinstance(node.func, ast.Attribute)

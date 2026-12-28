@@ -7,6 +7,7 @@
 - `docs/` 是唯一的章節來源。用相對連結，讓 GitHub 與網站都能閱讀。`README.md` 是 GitHub 入口。
 - `lab/` 不依賴網路及第三方套件。事件示範由 `lab/scenarios.py` 定義，網站和命令列共用。
 - `live/` 是原生唯讀範例。只允許固定的 `QBal` 和 `QINV`，不可接收任意訊息、登入預設值或委託參數。官方套件留在專案外。
+- `maclab/` 負責本機容器和 Linux x86-64 介面。共用 `live/` 的訂閱和帳務流程。變更版本時必須核對實際標頭、型別大小、欄位位置與檔案，並在本機禁網試載。容器只傳輸 `SOURCES` 列出的程式和已核對的元件。
 - `tests/` 驗證離線行為、文章內的 Python 範例和連結。不要把外部輸入加入自動測試。
 - `web/` 將章節建成靜態網站。新增章節時同步更新 `web/build.py` 的導覽順序。
 
@@ -24,6 +25,8 @@ python -m http.server 8000 --bind 127.0.0.1 --directory site
 用瀏覽器打開本機 8000 埠，逐一測試分頁、上一步、下一步、重播、手機選單與 ZIP 連結。建置結果在 `site/`，請勿提交產物。
 
 ## 發行與更新
+
+Mac 版以 [第 9 課](docs/mac.md) 核對。`python3 -m unittest discover -s tests -p 'test_mac.py'` 不需要真實套件。[Linux MDC 測試](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/linux-smoke.yml) 可手動在 GitHub 執行，會下載公開 MDC ZIP 並禁網試載。已解壓的 SOR 元件只在自己的授權環境測試。
 
 維護者可依[第 6 課](docs/connect.md)執行 `check` 與合成回呼測試，再在 Windows x64 執行 `probe`。手動工作流程 [Windows SDK probe](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/sdk-smoke.yml) 會從官網取回指定版本，不保存套件、不提供登入資料。請勿在 CI 執行登入、行情訂閱或查詢真實帳務。
 

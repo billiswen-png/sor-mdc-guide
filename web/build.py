@@ -29,6 +29,9 @@ CHAPTERS = {
     "connect": "06　環境與登入",
     "quotes": "07　訂閱即時行情",
     "ledger": "08　查詢帳務",
+    "mac": "09　Mac 環境建置",
+    "macquotes": "10　Mac 即時行情",
+    "macledger": "11　Mac 帳務查詢",
     "sdk": "SDK 介面對照",
     "troubleshooting": "常見問題",
     "teaching": "教學與驗收",
@@ -42,7 +45,9 @@ def navigation(current):
         if slug == "index":
             links.append("<h2>入門實作</h2>")
         if slug == "connect":
-            links.append("<hr><h2>實際串接</h2>")
+            links.append("<hr><h2>Windows 串接</h2>")
+        if slug == "mac":
+            links.append("<hr><h2>Mac 串接</h2>")
         if slug == "sdk":
             links.append("<hr><h2>技術參考</h2>")
         active = ' aria-current="page"' if current == slug else ""
@@ -68,6 +73,8 @@ def classroom_zip():
         "lab/mapping.py", "lab/model.py", "lab/scenarios.py", "lab/sdk.py",
         "live/__init__.py", "live/__main__.py", "live/common.py", "live/sdk.py",
         "live/worker.py", "live/mdc.py", "live/sor.py", "live/records.py",
+        "maclab/__init__.py", "maclab/__main__.py", "maclab/container.py",
+        "maclab/sdk.py", "maclab/worker.py", "maclab/abi.py", "tests/test_mac.py",
         "tests/test_live.py", "tests/binding_replay.py", PREVIEW,
         "tests/test_lab.py", "tests/test_docs.py", "web/__init__.py", "web/requirements.txt",
         "web/build.py", "web/guide.js", "web/page.html", "web/index.html", "web/style.css", "web/mark.svg",
