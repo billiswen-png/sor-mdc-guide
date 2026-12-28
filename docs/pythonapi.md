@@ -6,6 +6,8 @@
 
 ## 1. 確認 Python 和 SDK
 
+若要一次核對兩套服務，可先閱讀 [Mac 唯讀實測](verification.md)，再看[完整檢查程式](../sormdc/verify.py)。下列兩支範例適合自行指定契約與帳戶。
+
 完成 [01A 安裝](install.md)，啟用同一個虛擬環境。Windows x64 讀取 PySor 內的 DLL。Mac 使用官方 Linux amd64 SDK。M 系列可用 [Rosetta 版](rosetta.md)。安裝通用版的 Mac 請先[啟動本機 Docker](mac.md)。
 
 先在教材資料夾外執行下列指令，確認安裝的套件版本。每一行都是離線檢查。
@@ -16,7 +18,7 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.4.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.4.1`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 下載並解壓教材 ZIP，在有 `examples` 資料夾的根目錄開啟終端機。以下指令在 Windows PowerShell 和 Mac 終端機相同。`-I` 讓 Python 使用已安裝的套件，避免同名檔案遮住安裝版本。若只使用完整原始碼，可在該目錄將 `python -I examples/market.py` 改為 `python -m examples.market`，帳務範例同理。
 
@@ -85,7 +87,7 @@ with sormdc.Client() as api:
 | `Quote` | `state`、`date`、`time`、`price`、`volume`、`total_volume` | 缺值為 `None`。只有 `TRADE_UPDATE` 計入成交更新 |
 | `KBar` | `start`、`open`、`high`、`low`、`close`、`volume` | `start` 是含時區的日期時間。指定 `csv_path` 可同時存檔 |
 | `Subscription` | `events`、`baselines`、`trades`、`status` | `DUPLICATE`、`UNKNOWN` 和 `NO_TRADE` 都不計成交 |
-| `Account` | `label`、`domestic`、`foreign` | 遮蔽顯示和本次登入的市場資格 |
+| `Account` | `label`、`domestic`、`foreign`、`first_dual` | 遮蔽顯示、本次登入的市場資格及首戶同戶標記 |
 | `QueryResult` | `task`、`status`、`rows`、`review_dates` | `rows` 只保留核定的欄位，仍屬私人帳務資料 |
 
 ## 4. 查詢 SOR 國內與國外帳務
@@ -106,7 +108,9 @@ with sormdc.Client() as api:
 
 `QBalF` 必選 `USD`、`NTD`、`JPY`、`HKD` 或 `ALL`。`ALL` 可能包含約當值，不能跨幣別直接加總。`QHOIF` 請換成實際成交起迄日，含首尾最多 31 天，較長期間用[分段下載](reconcile.md)。同一帳戶須分別通過兩個市場資格檢查，才能在同一工作階段查國內外。
 
-以下完整範例只列出兼具兩種資格的帳戶。選定後，登入一次、查詢兩次。兩次查詢之間由程式保留至少 5 秒。
+若只允許查第一個國內戶，登入後應使用 `account = api.sor.first_dual`。它按原始帳戶表順序核對同戶資格，並檢查遮蔽標籤是否重複。若為 `None`，就停止查詢，不可改選篩選後的第一戶。完整操作見[同戶實測](verification.md)。
+
+以下完整範例適合手動選戶，只列出兼具兩種資格的帳戶。選定後，登入一次、查詢兩次。兩次查詢之間由程式保留至少 5 秒。
 
 ```python
 import sormdc

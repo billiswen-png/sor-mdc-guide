@@ -14,6 +14,7 @@ class Account:
     label: str = field(repr=False)
     domestic: bool
     foreign: bool
+    first_dual: bool = field(default=False, repr=False)
 
 
 @dataclass(frozen=True, eq=False)

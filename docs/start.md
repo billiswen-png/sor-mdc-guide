@@ -6,6 +6,7 @@
 
 | 我的目標 | 起點 | 驗收 |
 | --- | --- | --- |
+| 在 M 系列 Mac 檢查整套連線 | [Rosetta 安裝](rosetta.md) → [唯讀實測](verification.md) | 登入兩項服務、確認成交更新、核對分 K 和同戶權益 |
 | 在 Python 使用 SOR 與 MDC | [安裝](install.md) → [Python API](pythonapi.md) | 同一次登入內取回行情或查詢選定帳戶 |
 | Windows x64 首次串接 | [準備 Python](setup.md) → [第 6 課](connect.md) | 正式套件與原生試載通過 |
 | M 系列 Mac | [Apple Silicon 安裝](rosetta.md) → [唯讀操作](terminal.md) | Rosetta 試載通過 |

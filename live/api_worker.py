@@ -121,6 +121,34 @@ class Quotes(History):
         return batch
 
 
+def first_dual(rows):
+    """以登入回覆的原始順序鎖定首個國內戶，絕不遞補。僅回傳完整配對的帳戶。"""
+    first = None
+    overseas = set()
+    denied = set()
+    has_api = any("APIOK" in row for row in rows)
+    for row in rows:
+        field = row.get("MKT", b"").strip()
+        if not field.isdigit() or len(field) > 10 or (has_api and "APIOK" not in row):
+            return None
+        flags = int(field)
+        if not flags & (0x02 | 0x08):
+            continue
+        code = row.get("ACNO", b"").strip()
+        if not code:
+            return None
+        if has_api and row["APIOK"].strip().upper() != b"Y":
+            denied.add(code)
+        if first is None and flags & 0x02:
+            first = code
+        if flags & 0x08:
+            overseas.add(code)
+    if first is None or first not in overseas or first in denied:
+        return None
+    from live.records import read_account
+    return read_account(first.decode("ascii"))
+
+
 class Accounts(Ledger):
     multi_query = True
 
@@ -128,10 +156,12 @@ class Accounts(Ledger):
         self.local = tuple(accounts(rows))
         self.overseas = tuple(accounts(rows, foreign=True))
         self.all_accounts = tuple(dict.fromkeys(self.local + self.overseas))
+        self.first = first_dual(rows)
 
     def start(self, login):
         self.login(provide=lambda _: login)
-        return [[a.masked(), a in self.local, a in self.overseas] for a in self.all_accounts]
+        return [[a.masked(), a in self.local, a in self.overseas, a == self.first]
+                for a in self.all_accounts]
 
     def action(self, cmd, args):
         if cmd != "query" or args["task"] not in TASKS:

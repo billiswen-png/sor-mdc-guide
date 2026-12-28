@@ -23,11 +23,11 @@ python3 -c "import platform, sys; print(sys.version.split()[0], platform.machine
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl#sha256=d18283dfd4fc26474b016b518984270d6ec5ab107224f44349bc685c9e1d562a"
 sormdc --version
 ```
 
-看到 `sormdc 2.4.0` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
+看到 `sormdc 2.4.1` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl#sha256=d18283dfd4fc26474b016b518984270d6ec5ab107224f44349bc685c9e1d562a)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
 
 ## 3. 配置官方 SDK
 
@@ -73,6 +73,8 @@ with sormdc.Client() as api:
 兩行回傳 `True` 代表離線檢查完成。登入、行情權限與帳務回覆需要另外核對。
 
 ## 5. 依需求連線
+
+要從行情到帳務做一次完整核對，請選[09S　行情與帳務實測](verification.md)。兩項服務各登入一次，合計最多 8 次。下表提供個別練習，無須再逐行重做。
 
 先執行 `sormdc usage`，確認[每日上限與其他裝置用量](usage.md)。下表各行都會重新登入，只選需要的一行即可。請在私人終端機操作，依提示輸入券商提供的主機與埠、登入代號和密碼。SOR 還會要求 `AppName`、`AppVersion` 與 `SysId`。
 

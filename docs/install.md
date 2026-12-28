@@ -8,6 +8,8 @@
 
 ## 1. 準備原廠檔案
 
+已裝好 Rosetta 版並通過 `doctor` 的學員，可直接從[行情與帳務實測](verification.md)開始。
+
 到[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)搜尋下表中的名稱，依帳戶授權下載到使用者的 `Downloads` 資料夾。請保留 ZIP 原檔。工具會比對檔案內容及版本，無須自行把 DLL 放進系統目錄。
 
 | 電腦 | 需要下載的項目 | 安裝前先確認 |
@@ -21,7 +23,7 @@ Mac 使用 Linux 元件。Safari 若自動展開 ZIP，請保留下載的原始�
 
 ## 2. 安裝 Python 工具
 
-本工具由教學專案透過 [GitHub 發行頁](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.0)提供，套件名稱是 `sor-mdc-guide`，安裝後的指令叫 `sormdc`。請使用下方完整網址，避免誤裝其他同名套件。需要 Python 3.11 以上，建議 3.13。
+本工具由教學專案透過 [GitHub 發行頁](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.1)提供，套件名稱是 `sor-mdc-guide`，安裝後的指令叫 `sormdc`。請使用下方完整網址，避免誤裝其他同名套件。需要 Python 3.11 以上，建議 3.13。
 
 **已在虛擬環境中的讀者**，只需執行自己平台的 `python -m pip install` 那一行。第一次使用 Python 的讀者依序執行以下各行，擇一平台即可。網址尾端的 SHA-256 讓 pip 核對下載內容。
 
@@ -32,7 +34,7 @@ Mac 使用 Linux 元件。Safari 若自動展開 ZIP，請保留下載的原始�
 ```powershell
 py -3.13 -m venv "$HOME\.venvs\sormdc"
 $env:Path = "$HOME\.venvs\sormdc\Scripts;$env:Path"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-any.whl#sha256=05ba9f47421e3cdc16e0218f89bfdf2c04a9d799239b0c4790b002fb51512c24"
 sormdc --version
 ```
 
@@ -43,7 +45,7 @@ sormdc --version
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl#sha256=d18283dfd4fc26474b016b518984270d6ec5ab107224f44349bc685c9e1d562a"
 sormdc --version
 ```
 
@@ -54,18 +56,18 @@ sormdc --version
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc"
 source "$HOME/.venvs/sormdc/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-any.whl#sha256=05ba9f47421e3cdc16e0218f89bfdf2c04a9d799239b0c4790b002fb51512c24"
 sormdc --version
 ```
 
-應顯示 `sormdc 2.4.0`。以後開新終端機，只要重做自己平台的**第二行**即可。無須每次安裝、切到教材目錄或重新下載 SDK。
+應顯示 `sormdc 2.4.1`。以後開新終端機，只要重做自己平台的**第二行**即可。無須每次安裝、切到教材目錄或重新下載 SDK。
 
 ### 離線電腦
 
-先下載[Apple Silicon 版](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100) 或[通用版](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a)，核對發行頁摘要後，將檔案帶到目標電腦。在已啟用的虛擬環境內，切換到含有檔案的資料夾。下方以通用版為例，Rosetta 版請換成已下載的檔名。首次設定需先連網準備 Linux 執行檔案。安裝檔 不含券商程式庫，也不需另抓其他 Python 套件。
+先下載[Apple Silicon 版](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl#sha256=d18283dfd4fc26474b016b518984270d6ec5ab107224f44349bc685c9e1d562a) 或[通用版](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-any.whl#sha256=05ba9f47421e3cdc16e0218f89bfdf2c04a9d799239b0c4790b002fb51512c24)，核對發行頁摘要後，將檔案帶到目標電腦。在已啟用的虛擬環境內，切換到含有檔案的資料夾。下方以通用版為例，Rosetta 版請換成已下載的檔名。首次設定需先連網準備 Linux 執行檔案。安裝檔 不含券商程式庫，也不需另抓其他 Python 套件。
 
 ```bash
-python -m pip install --no-index ./sor_mdc_guide-2.4.0-py3-none-any.whl
+python -m pip install --no-index ./sor_mdc_guide-2.4.1-py3-none-any.whl
 ```
 
 若是下載整份[教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)，亦可在解壓後的根目錄把各行的 `sormdc` 換成 `python -m sormdc`。兩種方式共用本機設定。

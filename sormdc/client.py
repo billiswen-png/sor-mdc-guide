@@ -254,6 +254,16 @@ class _Ledger:
     def accounts(self):
         return self._accounts
 
+    @property
+    def first_dual(self):
+        """首個國內期權戶同時具有國外資格時才回傳。資訊不全或遮蔽後重名時停止。"""
+        marked = [a for a in self._accounts if a.first_dual]
+        first = next((a for a in self._accounts if a.domestic), None)
+        if (first is None or marked != [first] or not first.foreign
+                or sum(a.label == first.label for a in self._accounts) != 1):
+            return None
+        return first
+
     def equity(self, account, *, currency=""):
         return self.query("QBalF" if currency else "QBal", account, currency=currency)
 

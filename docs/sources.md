@@ -46,6 +46,8 @@
 
 ## Apple Silicon 與 Rosetta
 
+[行情與帳務實測](verification.md)列出版本、測試範圍及判讀方式。[檢查程式](../sormdc/verify.py)使用 [Python API](pythonapi.md) 的唯讀方法。TXF 交易時間依[期交所臺股期貨契約規格](https://www.taifex.com.tw/cht/2/tX)，實際可選月份以本次登入回傳的主檔為準。
+
 [安裝指南](rosetta.md)說明如何讓兩個服務分別執行官方 Linux x86-64 SDK。[Apple 技術說明](https://developer.apple.com/documentation/virtualization/running-intel-binaries-in-linux-vms)列出 Linux 程式的轉譯條件。[elfuse](https://github.com/sysprog21/elfuse/tree/c57282f786f3310226c6d462be54d2b6b62a205a)提供每個程序使用的執行環境。[啟動程式](../maclab/rosetta.py)核對工具簽章、版本摘要及 [Python 官方映像](https://hub.docker.com/_/python)的檔案層，逐次建立工作目錄。離線驗證涵蓋兩個 SDK 的建立、釋放及歷史介面載入。實際登入、行情與帳務仍須在授權環境另行驗證。
 
 ## Mac 容器版如何核對

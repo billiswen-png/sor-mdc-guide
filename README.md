@@ -8,7 +8,7 @@
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.0)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.1](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.1)
 
 先向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)下載獲授權的 SDK，將 ZIP 原檔留在「下載項目」。兩種安裝方式都使用 Python 3.11 以上。請依電腦選擇其中一種。
 
@@ -19,17 +19,19 @@ M 系列 Mac、macOS 15 以上、arm64 Python 和系統 Rosetta。另備 MDC、S
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-macosx_15_0_arm64.whl#sha256=973094029fe071f52b2a3ac5ea1a06488537edab9cc1b792ed3450fe8310f100"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl#sha256=d18283dfd4fc26474b016b518984270d6ec5ab107224f44349bc685c9e1d562a"
 sormdc setup
 sormdc doctor
 ```
+
+完成試載後，依[Mac 行情與帳務實測](docs/verification.md)逐項核對登入、成交更新、一分 K 和同戶國內外權益。執行 `python -I -m sormdc.verify` 可先離線檢查，正式連線另需指定服務與查詢範圍。
 
 ### Windows 或 Mac 容器環境｜通用版
 
 Windows x64 請準備 PySor。Intel Mac 或已使用容器的 Mac 請準備 MDC 與 SorAPI，並先啟動本機 Docker。在[已啟用的虛擬環境](docs/install.md)中執行。
 
 ```bash
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.0/sor_mdc_guide-2.4.0-py3-none-any.whl#sha256=8848079980048a91723c3084b81a2b044abb4eeeed516c613b08db67cb2d322a"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-any.whl#sha256=05ba9f47421e3cdc16e0218f89bfdf2c04a9d799239b0c4790b002fb51512c24"
 sormdc setup
 sormdc doctor
 ```
