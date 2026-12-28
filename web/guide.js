@@ -73,7 +73,7 @@ const source = document.getElementById("scenarios");
 if (source) replay(JSON.parse(source.textContent));
 
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|history\.|candles\.|follow\.)/.test(current?.getAttribute("href"))) {
+if (/^(mac|history\.|candles\.|follow\.|usage\.|review\.)/.test(current?.getAttribute("href"))) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -110,4 +110,33 @@ for (const table of document.querySelectorAll("article table")) {
     [...row.cells].forEach((cell, i) => { cell.dataset.label = labels[i]; });
   }
   table.classList.add("labeled");
+}
+
+const practice = document.getElementById("usage-practice");
+if (practice) {
+  const fields = [...practice.querySelectorAll("input")];
+  const result = practice.querySelector("output");
+  const limit = Number(practice.dataset.limit);
+  const fmt = n => n.toLocaleString("zh-TW");
+  function recalculate() {
+    if (!fields.every(f => f.validity.valid && Number.isInteger(f.valueAsNumber))) {
+      result.dataset.state = "over";
+      result.textContent = "請在各欄輸入範圍內的整數。";
+      return;
+    }
+    const [used, per, seconds, minutes] = fields.map(f => f.valueAsNumber);
+    const rounds = Math.ceil(minutes * 60 / seconds);
+    const extra = rounds * per, total = used + extra;
+    result.dataset.state = total > limit ? "over" : "ok";
+    const note = total > limit ? "超出 " + fmt(total - limit) + " 次，請縮減練習。" :
+      total === limit ? "已達上限，請停止新增查詢。" : "剩餘 " + fmt(limit - total) + " 次。";
+    result.textContent = fmt(rounds) + " 輪，新增 " + fmt(extra) + " 次。今日合計 " +
+      fmt(total) + " / " + fmt(limit) + " 次。" + note;
+  }
+  practice.addEventListener("input", recalculate);
+  practice.querySelector("button").addEventListener("click", () => {
+    for (const field of fields) field.value = field.defaultValue;
+    recalculate();
+  });
+  recalculate();
 }

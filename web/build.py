@@ -13,6 +13,7 @@ import markdown
 from bars.demo import frames, SYMBOL
 from bars.output import html as chart_html
 from lab.scenarios import TRACKS
+from live.usage import LIMIT
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
@@ -23,6 +24,9 @@ PREVIEW = "assets/sor-mdc-guide.png"
 PAGES = "https://billiswen-png.github.io/sor-mdc-guide/"
 CHAPTERS = {
     "index": "互動導覽",
+    "start": "00　選擇學習路線",
+    "application": "Shioaji 申請與測試",
+    "usage": "每日用量試算",
     "setup": "01　環境建置",
     "mdc": "02　MDC 行情",
     "sor": "03　SOR 帳務",
@@ -37,6 +41,7 @@ CHAPTERS = {
     "history": "12　下載歷史行情",
     "candles": "13　儲存與建置 K 線",
     "follow": "14　即時更新 K 線",
+    "review": "15　研究報告實作",
     "sdk": "SDK 介面對照",
     "troubleshooting": "常見問題",
     "teaching": "教學與驗收",
@@ -48,13 +53,15 @@ def navigation(current):
     links = []
     for slug, name in CHAPTERS.items():
         if slug == "index":
-            links.append("<h2>入門實作</h2>")
+            links.append("<h2>課前準備</h2>")
+        if slug == "setup":
+            links.append("<hr><h2>入門實作</h2>")
         if slug == "connect":
             links.append("<hr><h2>Windows 串接</h2>")
         if slug == "mac":
             links.append("<hr><h2>Mac 串接</h2>")
         if slug == "history":
-            links.append("<hr><h2>歷史與 K 線</h2>")
+            links.append("<hr><h2>歷史、K 線與研究</h2>")
         if slug == "sdk":
             links.append("<hr><h2>技術參考</h2>")
         active = ' aria-current="page"' if current == slug else ""
@@ -71,6 +78,9 @@ def article(slug):
     body = body.replace(f'src="../{PREVIEW}"', f'src="{PREVIEW}"')
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>')
     body = body.replace("</table>", "</table></div>")
+    if slug == "usage":
+        practice = (WEB / "usage.html").read_text(encoding="utf-8").replace("{{limit}}", str(LIMIT))
+        body = body.replace("<!-- usage-practice -->", practice)
     return '<article>' + body + '</article>'
 
 
@@ -79,6 +89,7 @@ def classroom_zip():
     files = [
         "README.md", "CONTRIBUTING.md", "monitor.py", "lab/__init__.py", "lab/__main__.py",
         "lab/mapping.py", "lab/model.py", "lab/scenarios.py", "lab/sdk.py",
+        "lab/review.py", "live/usage.py", "tests/test_usage.py", "tests/test_review.py", "web/usage.html",
         "live/__init__.py", "live/__main__.py", "live/common.py", "live/sdk.py",
         "live/worker.py", "live/mdc.py", "live/sor.py", "live/records.py",
         "maclab/__init__.py", "maclab/__main__.py", "maclab/container.py",

@@ -140,6 +140,15 @@ pre code { padding: 0; background: none; display: block; }
 .commands button:hover { background: #26477f; color: white; }
 blockquote { background: #edf5ff; margin: 1.1em 0; padding: .1em 1em; border-left: 4px solid var(--blue); }
 .scroll { overflow-x: auto; margin: 1.1em 0; }
+.usage { color: white; background: var(--panel); border-radius: .55em; padding: 1.15em; }
+.usage-title { display: flex; align-items: center; justify-content: space-between; }
+.usage-title button { border: 1px solid #667184; padding: .3em .65em; color: white; font-size: .85em; border-radius: .4em; }
+.usage-title button:hover { background: #253451; }
+.usage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(148px,100%), 1fr)); gap: .85em; margin: .9em 0; }
+.usage-fields label { font-size: .86em; color: #d4e5ff; }
+.usage-fields input { width: 100%; display: block; margin-top: .2em; border-radius: .35em; padding: .6em; font: 600 18px var(--mono); color: var(--ink); border: 0; }
+.usage output { display: block; border-top: 1px solid #394355; padding-top: .8em; color: #a3e5d1; font-weight: 600; }
+.usage output[data-state="over"] { color: #ffbc9e; }
 table { text-align: left; width: 100%; min-width: 510px; font-size: .94em; line-height: 1.65; border-collapse: collapse; }
 th, td { vertical-align: top; border-bottom: 1px solid #d8ddea; padding: .7em .9em; }
 th { background: #f0f5fa; }

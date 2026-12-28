@@ -10,6 +10,7 @@ from live.common import Problem
 from live.mdc import Market
 from live.sdk import bindings
 from live.sor import Ledger
+from live.usage import assign
 
 
 def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap):
@@ -48,12 +49,13 @@ def operate(mdc, sor, mode, seconds, task, login_only, show, root, gap):
 
 
 def main():
-    if not sys.flags.isolated or len(sys.argv) != 8:
+    if not sys.flags.isolated or len(sys.argv) != 9:
         print("請從教材根目錄執行 python -m live --help。")
         return 2
-    _, mode, seconds, task, login_only, show, root, gap = sys.argv
+    _, mode, seconds, task, login_only, show, root, gap, ticket = sys.argv
     try:
         with bindings() as (mdc, sor):
+            assign(ticket, mdc, sor)
             return operate(mdc, sor, mode, int(seconds), task, login_only == "1",
                            show == "1", root.encode("ascii"), int(gap))
     except Problem as error:

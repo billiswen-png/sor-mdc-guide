@@ -1,5 +1,7 @@
 # 14　接上即時行情，更新同一根 K 線
 
+> **[每日用量](usage.md)**　課程暫定每天合計最多 1,000 次。每次 follow 含登入、主檔、訂閱，預留 3 次。被動更新與本機重繪不另計。
+
 目標是先由伺服器補上最近的分 K，再持續接收同一合約的新資料。當一分鐘結束，要能同時處理前一根收盤與下一根開棒。先用[合成 K 線圖](https://billiswen-png.github.io/sor-mdc-guide/chart.html)做一次，接著再依平台執行 Python。
 
 ## 1. 看懂四個畫面
@@ -101,4 +103,4 @@ python3 -m bars inspect --out "$DATA"
 - **缺少收盤確認**　`STALE` 不會因為時間經過就自動變成 `CLOSED`。等該分鐘結束後，用同一合約與資料夾重查該段。若有 `CONFLICT`，請保留原始資料庫，另建資料夾重查並核對版本。
 - **換月**　到期後改用新的 `--out`，從更新的主檔重新選約。不同合約的開高低收與量要分開觀察。
 
-[上一課　儲存與建置 K 線](candles.md)　·　[常見問題](troubleshooting.md)　·　[介面與資料來源](sources.md)
+[上一課　儲存與建置 K 線](candles.md)　·　[下一課　研究報告實作](review.md)　·　[常見問題](troubleshooting.md)　·　[介面與資料來源](sources.md)

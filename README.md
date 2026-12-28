@@ -4,6 +4,10 @@
 
 這是永豐期貨 SOR／MDC 的**非官方繁體中文教材**。初學者可以先重播 18 個合成事件。已有 API 權限的學員可以在 Mac 或 Windows 執行完整 Python 範例，登入、訂閱一個合約的即時行情，再查國內權益和未平倉。教材沒有送單功能。
 
+**第一次來，請先看 [第 00 課](docs/start.md)。** 手上只有 API Key 和 Secret Key 的學員，先走 [Shioaji 申請與測試說明](docs/application.md)。原生 SOR／MDC 依平台及服務確認連線資料。課堂不執行官方委託測試。
+
+**課程暫定每天合計最多 1,000 次。** [離線用量試算](https://billiswen-png.github.io/sor-mdc-guide/usage.html)　·　[查看本機計數規則](docs/usage.md)。新版範例在主機先預留，額度不足不連線。此為教材的保守計數，其他裝置、舊版程式、獨立 Shioaji 程式不會自動同步，實際上限和計數以券商規定為準。
+
 | 平台 | 第一步 | 第二步 | 第三步 |
 | --- | --- | --- | --- |
 | Mac 以本機容器執行 Linux x86-64 元件 | [09　環境建置](docs/mac.md) | [10　MDC 登入和行情](docs/macquotes.md) | [11　SOR 登入和帳務](docs/macledger.md) |
@@ -19,6 +23,10 @@
 [查看初版設計原圖](assets/sor-mdc-guide.png)　·　[從第一課開始](docs/setup.md)
 
 下載後請先完整解壓，雙擊 `handbook/index.html` 即可離線閱讀和重播。用 Git clone 或 GitHub 的 Code → Download ZIP 取得的是[原始碼](https://github.com/billiswen-png/sor-mdc-guide/archive/refs/heads/main.zip)，可直接跑 Python 並閱讀 Markdown。
+
+## 第 15 課　從 K 線到研究報告
+
+[研究報告實作](docs/review.md)參考 MDC Quant Lab 的研究流程，完全以合成案例驗收。執行 `python3 -m lab.review` 再執行 `python3 -m lab.review --omit`（Windows 把 `python3` 改為 `py -3.13`）。比較拿掉 09:03 之後還有幾根完整的 5 分 K。成本練習使用獨立虛構數字，不會執行策略或產生委託。
 
 ## Windows 與 Mac 共用的歷史行情實作
 

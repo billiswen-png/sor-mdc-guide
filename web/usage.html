@@ -1,0 +1,10 @@
+<section class="usage" id="usage-practice" data-limit="{{limit}}" aria-label="今日用量試算，離線">
+  <div class="usage-title"><strong>今日用量試算</strong><button type="button">還原範例</button></div>
+  <div class="usage-fields">
+    <label>今日已計（次）<input type="number" min="0" max="{{limit}}" required inputmode="numeric" value="13"></label>
+    <label>每輪次數<input type="number" min="1" max="{{limit}}" required inputmode="numeric" value="6"></label>
+    <label>間隔（秒）<input type="number" min="1" max="86400" required inputmode="numeric" value="300"></label>
+    <label>持續（分鐘）<input type="number" min="1" max="1440" required inputmode="numeric" value="480"></label>
+  </div>
+  <output aria-live="polite">啟用 JavaScript 可試算次數。這裡不會連線。</output>
+</section>

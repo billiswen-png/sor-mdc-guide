@@ -10,6 +10,7 @@ import time
 from lab.mapping import DEAL_BITS, deal_fields
 from lab.model import Feed, SNAPSHOT, REALTIME
 from .common import Events, Problem, Timeout, choose, credentials
+from .usage import Allowance
 
 EXCHANGE = b"TAIFEX"
 DEAL_ONLY = 1
@@ -70,6 +71,7 @@ class Market(Events):
     def __init__(self, module, root):
         super().__init__()
         self.api = module["mdc_api"]
+        self.allowance = module.get("allowance") or Allowance()
         self.linux_version = module.get("linux_version")
         self.root = root
         self.handle = 0
@@ -186,12 +188,16 @@ class Market(Events):
                 print(f"MDC state={event[1]}")
 
     def login(self):
-        self.result(self.api.mdca_connection_start(self.handle, *credentials("MDC")), "登入")
+        login = credentials("MDC")
+        self.allowance.take()
+        self.result(self.api.mdca_connection_start(self.handle, *login), "登入")
+        del login
         self.receive("ready")
         print("MDC Complete (20) | 已就緒")
 
     def watch(self, seconds, show):
         self.expected = ("catalog", 1)
+        self.allowance.take()
         self.result(self.api.mdca_commodity_request(
             self.handle, 1, EXCHANGE, self.root, b""), "查商品檔")
         contracts = self.receive("catalog")[1]
@@ -201,6 +207,7 @@ class Market(Events):
         self.check()
         self.symbol = contracts[selection][1]
         self.expected = ("snapshot", 2)
+        self.allowance.take()
         self.result(self.api.mdca_quotation_request(
             self.handle, 2, EXCHANGE, self.symbol), "查快照")
         values = self.receive("snapshot")[1]
@@ -209,6 +216,7 @@ class Market(Events):
         feed.connection(20)
         feed.subscribe()
         self.check()
+        self.allowance.take()
         self.subscribed = True  # 原生函式返回前就可能有回呼
         rc = self.api.mdca_quotation_subscribe(self.handle, EXCHANGE, self.symbol, DEAL_ONLY)
         if rc < 0:

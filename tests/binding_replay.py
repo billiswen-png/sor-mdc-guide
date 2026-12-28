@@ -16,6 +16,7 @@ if __name__ == "__main__":
 from live.sdk import verified_files
 from live.worker import operate
 from live.common import Problem
+from live.usage import Allowance, assign, today
 from bars.native import History, replay
 
 
@@ -28,6 +29,7 @@ def declarations(files, name):
 
 
 def fake_market(m):
+    m["allowance"] = Allowance(today()+"/4")
     api = m["mdc_api"]
     api.mdca_file_version.return_value = b"0.9.14.8"
     api.mdca_log_flag.return_value = 0
@@ -76,6 +78,7 @@ def fake_market(m):
 
 
 def fake_sor(s):
+    s["allowance"] = Allowance(today()+"/3")
     api = s["sor_api"]
     api.CSorClient_Create.return_value = s["CSorClient"](1)
     api.CSorClient_State.return_value = 3
@@ -154,6 +157,7 @@ class BindingReplay(unittest.TestCase):
 
     def test_flow(self):
         market, sor = self.market, self.sor
+        assign(today() + "/7", self.m, self.s)
         output = StringIO()
         synthetic = (b"demo.invalid:1", b"synthetic", b"example")
         with (patch("live.mdc.credentials", return_value=synthetic),
@@ -161,6 +165,8 @@ class BindingReplay(unittest.TestCase):
               patch("builtins.input", return_value="1"), redirect_stdout(output)):
             result = operate(self.m, self.s, "both", 0.5, "both", False, False, b"TXF", 0)
         self.assertEqual(result, 0)
+        self.assertIs(self.m["allowance"], self.s["allowance"])
+        self.assertEqual(self.s["allowance"].left, 0)
         for label in ("TRADE_UPDATE", "QBal PARSED", "QINV PARSED"):
             self.assertIn(label, output.getvalue())
         for value in ("1234.56", "45.125", "DEMO-00001", "synthetic"):
@@ -197,6 +203,7 @@ class BindingReplay(unittest.TestCase):
         cells = {1: [b"2", b"DEMO-00001"], 2: [b"4567.89", b"NTX", b"00002"]}
         api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: cells[ref._obj.Impl_][j]
         for account, code in [(b"00002", 3), (b"00001", 0)]:
+            self.s["allowance"] = Allowance(today() + "/2")
             cells[2][2] = account
             output = StringIO()
             with (patch("live.sor.credentials", return_value=(b"", b"", b"")),

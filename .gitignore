@@ -27,6 +27,11 @@ private/
 *.7z
 *.tar*
 *.pdf
+*.ppt*
+*.mp4
+*.mov
+*.m4v
+*.keynote
 *.doc*
 *.xlsx
 *.log

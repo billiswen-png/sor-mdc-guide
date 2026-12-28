@@ -13,6 +13,13 @@
 | [永豐期貨 Python SOR API 介紹影片](https://www.youtube.com/watch?v=5zih4d27EDw) | 入門背景。請以個別發行包核對實際方法 |
 | [Python 下載](https://www.python.org/downloads/) 與 [venv 說明](https://docs.python.org/zh-tw/3/library/venv.html) | 安裝及隔離教學環境 |
 
+## 申請、測試與用量如何查證
+
+- [簽署中心](https://www.sinotrade.com.tw/newweb/signCenter/signCenterIndex/)和[期貨 API 簽署頁](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)供本人查閱。期貨類、簽署、測試和聲明欄位依本人畫面為準。公開教材不收集簽署紀錄。
+- [永豐期貨 API 作業調整公告](https://www.spf.com.tw/spfBulletin/15c3486648f00000b9bdb734bebce404_20221109112642217000000000000802.html)為 2022 年的歷史背景。現在適用的條件、所需文件及跨介面測試是否採認，請向券商確認。
+- [Shioaji 條款簽署與測試](https://sinotrade.github.io/zh/tutor/prepare/terms/)、[金鑰與憑證](https://sinotrade.github.io/zh/tutor/prepare/token/)、[環境設定](https://sinotrade.github.io/zh/env_setup/)及[使用限制](https://sinotrade.github.io/zh/tutor/limit/)用於[申請說明](application.md)。只對應該產品，不能據此推定另兩套原生介面的授權或用量。
+- [每日 1,000 次](usage.md)是課程的暫行限制，由[用量程式](../live/usage.py)在主機預留。它不代表券商上限、保證可用額度或實際電文對帳。第 15 課的[研究報告練習](review.md)用合成事件和虛構成本，不採用實際行情截圖、帳務資料或平台實績。
+
 ## 介面查核路線
 
 - **MDC**　官網 `MDC報價1151109` 內的套件標籤為 `0.9.14.10`，隨附《Market Data Center Api 開發技術文件》的封面版本為 `0.9.14.9`。重點章節為第 5 節的服務流程、第 7.2–7.4 節的狀態與回傳值、第 7.17 節的成交欄位旗標、第 8 節的資料結構、第 9.1–9.2 節的 C 函式及回呼。另核對對應 Linux 版 `mdcapi.h`、`mdcs.h` 的介面名稱。

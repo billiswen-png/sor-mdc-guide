@@ -14,6 +14,7 @@ if __name__ == "__main__":
 
 from live.common import Problem
 from live.worker import operate
+from live.usage import assign
 from maclab.abi import check_layout, ledger_api, market_api
 from maclab.sdk import MDC, SOR, SOR_NAMES, validate
 
@@ -58,11 +59,11 @@ def load(folder, mode):
 
 
 def main():
-    if (not sys.flags.isolated or len(sys.argv) != 8 or platform.system() != "Linux"
+    if (not sys.flags.isolated or len(sys.argv) != 9 or platform.system() != "Linux"
             or platform.machine() != "x86_64" or sys.version_info[:2] != (3, 13)):
         print("請用 python3 -m maclab prepare 確認 Linux amd64 和 Python 3.13。")
         return 2
-    _, mode, seconds, task, login_only, show, root, gap = sys.argv
+    _, mode, seconds, task, login_only, show, root, gap, ticket = sys.argv
     try:
         check_layout()
         print("Linux x86_64 | Python", platform.python_version(), "| ABI OK", flush=True)
@@ -70,6 +71,7 @@ def main():
             return 0
         private_console()
         mdc, sor = load(Path("/lesson/sdk"), mode)
+        assign(ticket, mdc, sor)
         return operate(mdc, sor, mode, int(seconds), task, login_only == "1",
                        show == "1", root.encode("ascii"), int(gap))
     except Problem as error:

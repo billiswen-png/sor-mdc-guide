@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from live.common import Problem, choose, credentials
+from live.usage import reserve
 from .model import SYMBOL
 
 
@@ -23,18 +24,19 @@ def launch(args):
                 (Path(directory) / name).write_bytes(data)
             command[0] = sys.executable
             worker = str(Path(__file__).resolve().with_name("worker.py"))
-            yield command + [worker, args.mode], {"cwd": directory}
+            yield command + [worker, args.mode, reserve(args.mode)], {"cwd": directory}
     else:
         from maclab import container, sdk
         libs = sdk.load_mdc(args.mdc_sdk)
         base = container.engine(args.context)
+        ticket = reserve(args.mode)
         with container.session(base, args.mode != "probe") as cid:
             rc = container.call([*base, "exec", "-i", cid, "tar", "-xf", "-", "-C", "/lesson"],
                                 stdin=container.packet(libs), seconds=60)
             if rc:
                 raise Problem("無法傳送行情元件，請重新執行 maclab doctor。")
             yield (["docker", *base, "exec", "-i", "--env", "LD_LIBRARY_PATH=/lesson/sdk", cid,
-                    *command, "/lesson/bars/worker.py", args.mode], {"env": container.docker_env()})
+                    *command, "/lesson/bars/worker.py", args.mode, ticket], {"env": container.docker_env()})
 
 
 class Link:

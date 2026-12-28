@@ -18,6 +18,7 @@ from bars.model import Bar, aggregate, decode, minute, iso
 from bars.native import History, replay, request, stamp
 from bars.store import database
 from live.common import Problem
+from live.usage import Allowance, today
 from maclab import abi
 
 T = demo.BEGIN
@@ -31,6 +32,7 @@ class Types(unittest.TestCase):
     def setUp(self):
         self.api = Mock()
         self.module = abi.market_api(self.api)
+        self.module["allowance"] = Allowance(today()+"/3")
 
     def test_declarations(self):
         self.assertEqual(replay(self.module), (104, 100))
@@ -206,7 +208,7 @@ class Storage(unittest.TestCase):
         output = StringIO()
         for args in (["history", "--from", "2026-01-05 09:00", "--to", "2026-01-05 09:59"],
                      ["follow", "--seconds", "5"]):
-            cmd = [sys.executable, "-I", "-B", "-u", "-X", "utf8", runner, args[0]]
+            cmd = [sys.executable, "-I", "-B", "-u", "-X", "utf8", runner, args[0], today()+"/3"]
             with (patch("bars.link.launch", return_value=nullcontext((cmd, {}))),
                   patch("bars.link.credentials", return_value=fake),
                   patch("bars.link.choose", return_value=0),

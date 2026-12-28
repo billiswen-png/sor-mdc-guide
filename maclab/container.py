@@ -10,13 +10,14 @@ import sys
 import tarfile
 
 from live.common import Problem
+from live.usage import reserve
 
 IMAGE = "python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7"
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
     "lab/__init__.py", "lab/mapping.py", "lab/model.py", "lab/sdk.py",
     "live/__init__.py", "live/common.py", "live/mdc.py", "live/records.py", "live/sdk.py",
-    "live/sor.py", "live/worker.py", "maclab/__init__.py", "maclab/abi.py",
+    "live/sor.py", "live/worker.py", "live/usage.py", "maclab/__init__.py", "maclab/abi.py",
     "maclab/sdk.py", "maclab/worker.py",
     "bars/__init__.py", "bars/native.py", "bars/worker.py",
 )
@@ -119,6 +120,7 @@ def run(args, libs):
             raise Problem("下載 Python 映像失敗，請檢查本機 Docker 服務及網路。")
         mode = "doctor"
     data = packet(libs)
+    ticket = reserve(mode, args.task, args.login_only)
     with session(base, online) as cid:
         rc = call([*base, "exec", "-i", cid, "tar", "-xf", "-", "-C", "/lesson"],
                   stdin=data, seconds=60)
@@ -130,7 +132,7 @@ def run(args, libs):
         cmd.extend(["--env", "LD_LIBRARY_PATH=/lesson/sdk", cid, "python", "-I", "-B", "-u",
                     "-X", "utf8", "/lesson/maclab/worker.py", mode, str(args.seconds),
                     args.task, str(int(args.login_only)), str(int(args.show_values)),
-                    args.root, str(args.gap)])
+                    args.root, str(args.gap), ticket])
         code = call(cmd, seconds=None if online else 60)
     if code not in (0, 1, 2, 3, 130):
         raise Problem("容器異常結束，請先確認 maclab doctor 及 amd64 支援。")

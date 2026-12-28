@@ -9,6 +9,7 @@ import tempfile
 
 from .common import Problem
 from .sdk import require_windows, verified_files
+from .usage import reserve
 
 
 def options():
@@ -49,6 +50,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="sor-mdc-") as folder:
             for name, content in files.items():
                 (Path(folder) / name).write_bytes(content)
+            cmd.append(reserve(args.mode, args.task, args.login_only))
             result = subprocess.run(cmd, cwd=folder, check=False)
         if result.returncode not in (0, 1, 2, 3, 130):
             print("SDK 子程序異常結束，請檢查 Windows 元件及版本。")

@@ -75,9 +75,11 @@ class History(Market):
         self.events.put_nowait(("bars", rows))
 
     def catalog_for(self, login):
+        self.allowance.take()
         self.result(self.api.mdca_connection_start(self.handle, *login), "登入")
         self.receive("ready")
         self.expected = ("catalog", 1)
+        self.allowance.take()
         self.result(self.api.mdca_commodity_request(self.handle, 1, EXCHANGE, self.root, b""), "查商品檔")
         return [(day, code.decode("ascii")) for day, code in self.receive("catalog")[1]]
 
@@ -88,6 +90,7 @@ class History(Market):
         follow = end is None
         accepted = False
         try:
+            self.allowance.take()
             rc = self.api.mdca_history_request(self.handle, c.byref(self.active))
             accepted = rc >= 0
             self.result(rc, "歷史查詢")

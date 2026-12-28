@@ -5,6 +5,7 @@ from ctypes import byref, create_string_buffer
 import time
 
 from .common import Events, Problem, choose, credentials
+from .usage import Allowance
 from .records import project, raw_table, read_account, request
 
 
@@ -56,6 +57,7 @@ class Ledger(Events):
     def __init__(self, module):
         super().__init__()
         self.api = module["sor_api"]
+        self.allowance = module.get("allowance") or Allowance()
         self.application = module.get("application")
         self.handler = module["CSorClientHandler"]()
         self.pending = None
@@ -126,6 +128,7 @@ class Ledger(Events):
         app = self.application() if self.application else (b"PySorTester", b"0.0.1.0", b"SINOPAC")
         host, user, password = credentials("SOR")
         # Windows 使用官網 PySor 應用識別，Linux 依券商核發的設定互動輸入。
+        self.allowance.take()
         accepted = self.api.CSorClient_Connect(
             byref(self.client), host, *app, user, password)
         del host, user, password, app
@@ -143,6 +146,7 @@ class Ledger(Events):
         # SDK 會回寫保留的前五位元組，使用可寫緩衝區，長度排除結尾 NUL。
         buf = create_string_buffer(raw)
         key = str(seq).encode("ascii")
+        self.allowance.take()
         self.pending = (key, task, account)
         if not self.api.CSorClient_SendSorRequest(byref(self.client), 0x80, buf, len(raw)):
             self.pending = None

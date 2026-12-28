@@ -14,6 +14,7 @@ if __name__ == "__main__":
 
 from bars.native import History, replay
 from live.common import Problem
+from live.usage import assign
 
 
 @contextmanager
@@ -64,7 +65,7 @@ def serve(module, mode, emit):
 
 
 def main():
-    if not sys.flags.isolated or len(sys.argv) != 2 or sys.argv[1] not in ("probe", "history", "follow"):
+    if not sys.flags.isolated or len(sys.argv) != 3 or sys.argv[1] not in ("probe", "history", "follow"):
         return 2
     pipe = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
     with open(os.devnull, "wb") as sink:
@@ -76,6 +77,7 @@ def main():
 
     try:
         with bindings() as module:
+            assign(sys.argv[2], module)
             serve(module, sys.argv[1], emit)
         emit("done", None)
         return 0
