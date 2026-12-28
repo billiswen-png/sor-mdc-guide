@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      - name: Install the classroom CLI
+        run: python -m pip install --no-deps .
       - name: Verify container architecture and synthetic callbacks
         run: |
           python3 -m maclab prepare --context default
@@ -28,3 +30,7 @@ jobs:
           python3 -m maclab check --mdc-sdk "$mdc"
           python3 -m maclab probe --context default --mdc-sdk "$mdc"
           python3 -m bars probe --context default --mdc-sdk "$mdc"
+          cd "$RUNNER_TEMP"
+          sormdc setup --mdc-only --offline --context default --downloads "$RUNNER_TEMP"
+          sormdc doctor
+          sormdc bars probe

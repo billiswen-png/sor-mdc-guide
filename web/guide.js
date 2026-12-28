@@ -419,3 +419,37 @@ if (statement) {
   statement.addEventListener("change", editStatement);
   editStatement();
 }
+
+const installer = document.getElementById("setup-picker");
+if (installer) {
+  const os = installer.querySelector("#setup-platform");
+  const service = installer.querySelector("#setup-service");
+  const local = installer.querySelector("#setup-local");
+  const code = installer.querySelector("code");
+  const button = installer.querySelector("button");
+  const refresh = () => {
+    const mac = os.value === "mac";
+    service.disabled = !mac;
+    if (!mac) service.value = "both";
+    local.parentElement.hidden = !mac;
+    const files = {both: "MDC報價1151109 與 SorAPI-20231208", mdc: "MDC報價1151109", sor: "SorAPI-20231208"};
+    installer.querySelector("output").textContent = mac ?
+      "準備 " + files[service.value] + "，先啟動本機 Docker。" : "準備 PySor 原始 ZIP，內含行情和帳務元件。";
+    code.textContent = "sormdc setup" + (service.value === "both" ? "" : " --" + service.value + "-only") +
+      (mac && local.checked ? " --offline" : "");
+    button.textContent = "複製設定指令";
+  };
+  installer.addEventListener("change", refresh);
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = "已複製";
+    } catch {
+      window.getSelection()?.selectAllChildren(code);
+      button.textContent = os.value === "mac" ? "按 ⌘C" : "按 Ctrl+C";
+    }
+    window.setTimeout(() => { button.textContent = "複製設定指令"; }, 1800);
+  });
+  refresh();
+  installer.hidden = false;
+}

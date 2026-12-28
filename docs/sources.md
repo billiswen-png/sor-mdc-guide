@@ -2,6 +2,10 @@
 
 教材核對日為 **2026-12-28**。以下記錄可重查的依據。外部網站可能換版，應先比對手上的發行包，再使用對應的技術文件。
 
+## Python 套件安裝
+
+[指令工具](install.md)使用 [pip 的 wheel 安裝方式](https://pip.pypa.io/en/stable/cli/pip_install/)，在 [pyproject.toml](../pyproject.toml) 定義[命令入口](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)。Mac 端使用 [Docker 固定映像版本](https://docs.docker.com/reference/cli/docker/image/pull/)，搭配本機 [Linux amd64 執行環境](https://docs.docker.com/build/building/multi-platform/)。SDK 取自學員的官方原始 ZIP 或已授權的元件目錄。工具透過 [GitHub Releases](https://github.com/billiswen-png/sor-mdc-guide/releases) 發行。
+
 ## 公開入口
 
 | 來源 | 用來確認什麼 |

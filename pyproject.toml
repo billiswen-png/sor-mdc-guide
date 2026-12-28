@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sor-mdc-guide"
+version = "2.2.0"
+description = "永豐期貨 SOR 與 MDC 非官方教學工具，提供本機 SDK 設定、試載、唯讀查詢與研究指令。"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Documentation = "https://billiswen-png.github.io/sor-mdc-guide/install.html"
+Source = "https://github.com/billiswen-png/sor-mdc-guide"
+
+[project.scripts]
+sormdc = "sormdc:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = [
+    "sormdc", "sormdc._runtime",
+    "sormdc._runtime.lab",
+    "sormdc._runtime.live",
+    "sormdc._runtime.maclab",
+    "sormdc._runtime.bars",
+    "sormdc._runtime.paper",
+    "sormdc._runtime.study",
+    "sormdc._runtime.reconcile",
+    "sormdc._runtime.reference",
+]
+
+[tool.setuptools.package-dir]
+"sormdc._runtime.lab" = "lab"
+"sormdc._runtime.live" = "live"
+"sormdc._runtime.maclab" = "maclab"
+"sormdc._runtime.bars" = "bars"
+"sormdc._runtime.paper" = "paper"
+"sormdc._runtime.study" = "study"
+"sormdc._runtime.reconcile" = "reconcile"
+"sormdc._runtime.reference" = "reference"
+
+[tool.setuptools.package-data]
+"sormdc._runtime.bars" = ["viewer.html"]
+"sormdc._runtime.paper" = ["template.html", "pair.html"]
+"sormdc._runtime.study" = ["template.html"]

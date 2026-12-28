@@ -6,11 +6,25 @@
 
 ![SOR 與 MDC 技術手冊封面設計](assets/sor-mdc-guide.png)
 
+## 用 pip 安裝 sormdc
+
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.2.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.2.0)
+
+先在 Python 3.11 以上的虛擬環境中安裝。Windows x64 請另備 PySor ZIP。Mac 請啟動本機 Docker，並從[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得 MDC 與 SorAPI 原始 ZIP。把下載檔留在 Downloads，依序執行。
+
+```bash
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.2.0/sor_mdc_guide-2.2.0-py3-none-any.whl#sha256=0ba5c0b438a1d602f8d6567d0c52ea16ce5ea005d6a3e10e421f0246655935a9"
+sormdc setup
+sormdc doctor
+```
+
+看到 `DOCTOR OK` 代表元件可以建立並釋放，以上操作不登入。只要執行本機對帳或策略分析，安裝後即可使用 `sormdc reconcile --help` 或 `sormdc paper --help`。
+
 ## 我想完成哪件事
 
 | 目的 | 依序操作 | 驗收重點 |
 | --- | --- | --- |
-| 第一次使用 | [認清介面](docs/start.md) → [環境建置](docs/setup.md) → [核對版本](docs/sdk.md) | 確認主機、權限與套件版本 |
+| 第一次使用 | [認清介面](docs/start.md) → [pip 安裝](docs/install.md) → [核對版本](docs/sdk.md) | 確認主機、權限與套件版本 |
 | Windows | [安裝與登入](docs/connect.md) → [即時行情](docs/quotes.md) → [國內帳務](docs/ledger.md) | Python x64 與原生套件 |
 | Mac | [本機容器](docs/mac.md) → [即時行情](docs/macquotes.md) → [國內帳務](docs/macledger.md) | Intel 或 Apple Silicon 運行 Linux amd64 元件 |
 | 國外帳務 | [七項唯讀查詢](docs/foreign.md) → [排查空表](docs/diagnose.md) → [QHOIF 分段下載](docs/reconcile.md) | 逐段保存、比對成交與平倉日，分商品與幣別核對費稅及淨損益 |

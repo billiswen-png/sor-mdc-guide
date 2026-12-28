@@ -1,5 +1,7 @@
 # 06　準備官方 PySor 與測試登入
 
+已完成 [sormdc setup](install.md) 的讀者可直接執行 [sormdc doctor](terminal.md) 或接續登入。下方步驟供使用原始碼的讀者操作。
+
 在 [Windows 與 Mac 指令選單](commands.md)找出所需動作、先決條件與預留次數。[版本稽核](coverage.md)可用來比對手上的官方檔案。
 
 > **[每日用量](usage.md)**　課程暫定每天合計最多 1,000 次。請先看[第 00 課](start.md)確認使用的是 PySor。單一服務只登入預留 1 次，預設完整的雙服務流程預留 7 次。

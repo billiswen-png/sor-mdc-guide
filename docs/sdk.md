@@ -1,5 +1,7 @@
 # 核對官方套件與唯讀串接流程
 
+[用 pip 安裝指令工具](install.md)後，可以直接從下載目錄辨識官方套件。下方列出程式檢查的檔案及版本。
+
 找一個名稱或代碼請用[指令速查](reference.md)。需要終端機指令請看[兩平台執行選單](commands.md)。從[覆蓋稽核](coverage.md)核對本版的宣告與限制，再按服務深入閱讀 [MDC](mdcapi.md) 和 [SOR](sorapi.md)。
 
 Windows x64 請依序閱讀 [官方套件與登入](connect.md)、[訂閱即時行情](quotes.md)、[查詢帳務](ledger.md)。Mac 請依序閱讀 [本機容器與元件](mac.md)、[MDC 行情](macquotes.md)、[SOR 帳務](macledger.md)。本頁補充版本與介面的對照。

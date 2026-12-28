@@ -1,5 +1,7 @@
 # 01　準備 Python 與私人工作目錄
 
+想直接使用指令工具，請先看 [01A　pip 安裝](install.md)與 [01B　sormdc 使用方式](terminal.md)。本頁說明如何在解壓後的原始碼目錄執行各課 Python 指令。
+
 [下載學員版 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)，完整解壓到 Downloads。請在 `sor-mdc-guide-main` 資料夾執行指令，檢查能看見 `bars`、`live`、`reconcile`、`study` 和 `monitor.py`。`handbook/index.html` 可離線閱讀。Python 3.11 以上可執行本機教材，正式連線另需各平台相符套件。
 
 ## 1. 測試命令列

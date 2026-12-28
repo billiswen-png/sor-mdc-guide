@@ -25,7 +25,9 @@ CHAPTERS = {
     "start": "00　選擇學習路線",
     "application": "Shioaji 申請與測試",
     "usage": "每日用量試算",
-    "setup": "01　環境建置",
+    "setup": "01　Python 與工作目錄",
+    "install": "01A　pip 安裝與環境檢查",
+    "terminal": "01B　使用 sormdc 指令",
     "mdc": "02　MDC 行情",
     "sor": "03　SOR 帳務",
     "reports": "04　委託與回報",
@@ -107,6 +109,8 @@ def article(slug):
         body = body.replace(f'src="../{asset}"', f'src="{asset}"')
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>')
     body = body.replace("</table>", "</table></div>")
+    if slug == "install":
+        body = body.replace("<!-- setup-picker -->", (WEB / "install.html").read_text(encoding="utf-8"))
     if slug == "usage":
         practice = (WEB / "usage.html").read_text(encoding="utf-8").replace("{{limit}}", str(LIMIT))
         body = body.replace("<!-- usage-practice -->", practice)
@@ -132,7 +136,9 @@ def article(slug):
 def classroom_zip():
     """只打包清單中的教學檔，讓學生直接用瀏覽器開啟離線網站。"""
     files = [
-        "README.md", "CONTRIBUTING.md", "monitor.py", "lab/__init__.py", "lab/__main__.py",
+        "pyproject.toml", "sormdc/__init__.py", "sormdc/__main__.py", "sormdc/_run.py",
+        "sormdc/profile.py", "sormdc/configure.py", "sormdc/cli.py", "sormdc/_runtime/__init__.py",
+        "README.md", "CONTRIBUTING.md", "monitor.py", "lab/monitor.py", "lab/__init__.py", "lab/__main__.py",
         "lab/mapping.py", "lab/model.py", "lab/sdk.py",
         "lab/review.py", "live/usage.py",
         "live/__init__.py", "live/__main__.py", "live/common.py", "live/sdk.py",

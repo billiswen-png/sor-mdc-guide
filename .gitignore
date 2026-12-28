@@ -66,3 +66,8 @@ exports/
 research-notes.md
 PySor*.py
 PyMdc*.py
+build/
+dist/
+*.egg-info/
+*.whl
+.pytest_cache/

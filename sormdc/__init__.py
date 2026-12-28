@@ -1,0 +1,19 @@
+"""sormdc 指令入口。匯入時不讀取 SDK、個人設定或帳密。"""
+
+from pathlib import Path
+import subprocess
+import sys
+
+__version__ = "2.2.0"
+
+
+def main():
+    # 既有教材使用 lab、live 等簡短名稱，只在隔離程序內提供這些模組。
+    runner = Path(__file__).with_name("_run.py").resolve()
+    try:
+        return subprocess.call([sys.executable, "-I", "-B", "-X", "utf8", str(runner), *sys.argv[1:]])
+    except KeyboardInterrupt:
+        return 130
+    except OSError:
+        print("無法啟動 sormdc，請在相同 Python 環境重新安裝。", file=sys.stderr)
+        return 2

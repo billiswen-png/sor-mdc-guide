@@ -1,5 +1,7 @@
 # Windows 與 Mac 執行指令
 
+已安裝 [sormdc](install.md) 時，請使用[指令對照表](terminal.md)。可直接沿用原始碼版的資料路徑和研究參數。
+
 **先選目的，再選一行執行。** `reference` 只查技術文件。`live` 是 Windows 連線工具，`maclab` 會在 Mac 主機啟動本機 Linux 容器，`bars` 處理兩平台共用的歷史及即時分 K。`QBal` 是 SOR 作業名稱，`mdca_quotation_request` 是原生函式，兩者都不能直接貼到系統命令列。
 
 [查 API 名稱](reference.md)　·　[環境與權限](start.md)　·　[今日用量](usage.md)　·　[離線錯誤排查](troubleshooting.md)
