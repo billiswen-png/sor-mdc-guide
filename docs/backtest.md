@@ -8,7 +8,7 @@
 $py = ".\.venv\Scripts\python.exe"
 $DATA = "$HOME\MDC-Classroom\txf-study"
 $CAP = Read-Host "研究本金（整數元）"
-$FEE = Read-Host "本人約定單邊每口手續費（整數元）"
+$FEE = Read-Host "與券商約定的單邊每口手續費（整數元）"
 $TAX = Read-Host "適用稅率（小數）"
 $SLIP = Read-Host "單邊滑價假設（整數跳）"
 & $py -m paper backtest --data "$DATA" --product TX --capital "$CAP" --fee "$FEE" --tax-rate "$TAX" --slippage "$SLIP" --fast 2 --slow 5
@@ -20,7 +20,7 @@ $SLIP = Read-Host "單邊滑價假設（整數跳）"
 ```bash
 DATA="$HOME/MDC-Classroom/txf-study"
 printf '研究本金（整數元） ' && read -r CAP
-printf '本人約定單邊每口手續費（整數元） ' && read -r FEE
+printf '與券商約定的單邊每口手續費（整數元） ' && read -r FEE
 printf '適用稅率（小數） ' && read -r TAX
 printf '單邊滑價假設（整數跳） ' && read -r SLIP
 python3 -m paper backtest --data "$DATA" --product TX --capital "$CAP" --fee "$FEE" --tax-rate "$TAX" --slippage "$SLIP" --fast 2 --slow 5
@@ -42,4 +42,4 @@ python3 -m paper replay --data "$DATA" --product TX --capital "$CAP" --fee "$FEE
 
 在同一期間把單邊滑價增加一跳再跑第一行，核對成交數、稅額及淨損益是否改變。交易太少時不能據此推論成本穩定。模型未重建委託簿、排隊、流動性與部分成交。[成交實作](../paper/engine.py)只用本機帳本。
 
-[下一課接正式即時行情](paper.md)　·　[閱讀報告](performance.md)
+[下一課接即時行情](paper.md)　·　[閱讀報告](performance.md)

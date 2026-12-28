@@ -18,6 +18,7 @@ OUT = ROOT / "site"
 REPO = "https://github.com/billiswen-png/sor-mdc-guide"
 ZIP = "sor-mdc-guide.zip"
 PREVIEW = "assets/sor-mdc-guide.png"
+CHECK = "assets/qhoif-review.png"
 PAGES = "https://billiswen-png.github.io/sor-mdc-guide/"
 CHAPTERS = {
     "index": "互動導覽",
@@ -38,6 +39,8 @@ CHAPTERS = {
     "foreign": "11A　國外帳務七項查詢",
     "diagnose": "11B　國外帳務空表排查",
     "reconcile": "11C　歷史沖銷下載與對帳",
+    "statement": "11D　匯入對帳單與逐筆核對",
+    "exceptions": "11E　對帳報告與差異排查",
     "history": "12　下載歷史行情",
     "candles": "13　儲存與建置 K 線",
     "follow": "14　即時更新 K 線",
@@ -100,7 +103,8 @@ def article(slug):
     body = re.sub(r'href="([a-z]+)\.md"', r'href="\1.html"', body)
     body = body.replace('href="../', f'href="{REPO}/blob/main/')
     body = body.replace(f'href="{PAGES}reference.html"', 'href="reference.html"')
-    body = body.replace(f'src="../{PREVIEW}"', f'src="{PREVIEW}"')
+    for asset in (PREVIEW, CHECK):
+        body = body.replace(f'src="../{asset}"', f'src="{asset}"')
     body = body.replace("<table>", '<div class="scroll" tabindex="0"><table>')
     body = body.replace("</table>", "</table></div>")
     if slug == "usage":
@@ -118,6 +122,8 @@ def article(slug):
         form = form.replace("{{tasks}}", "".join(f'<option value="{k}">{k}　{v}</option>' for k, v in FOREIGN.items()))
         form = form.replace("{{currencies}}", "".join(f"<option>{k}</option>" for k in CURRENCIES))
         body = body.replace("<!-- foreign-picker -->", form)
+    if slug == "statement":
+        body = body.replace("<!-- statement-picker -->", (WEB / "statement.html").read_text(encoding="utf-8"))
     if slug == "reconcile":
         body = body.replace("<!-- reconcile-picker -->", (WEB / "reconcile.html").read_text(encoding="utf-8"))
     return '<article>' + body + '</article>'
@@ -144,7 +150,9 @@ def classroom_zip():
         "study/files.py", "study/report.py", "study/template.html",
         "reference/__init__.py", "reference/__main__.py", "reference/catalog.py", "reference/check.py",
         "reference/mdc.py", "reference/sor.py", "reference/signatures.py", "reference/topics.py",
-        PREVIEW,
+        PREVIEW, CHECK,
+        "reconcile/reader.py", "reconcile/statement.py", "reconcile/matching.py",
+        "reconcile/audit.py", "reconcile/audit_output.py",
         "reconcile/__init__.py", "reconcile/__main__.py", "reconcile/worker.py",
         "reconcile/book.py", "reconcile/link.py", "reconcile/report.py",
         *(f"docs/{slug}.md" for slug in CHAPTERS if slug != "index"),
@@ -163,7 +171,8 @@ def classroom_zip():
         for slug in CHAPTERS:
             html = (OUT / f"{slug}.html").read_text(encoding="utf-8")
             html = html.replace(f'href="{REPO}/blob/main/', 'href="../')
-            html = html.replace(f'src="{PREVIEW}"', f'src="../{PREVIEW}"')
+            for asset in (PREVIEW, CHECK):
+                html = html.replace(f'src="{asset}"', f'src="../{asset}"')
             html = html.replace(f'href="{ZIP}"', f'href="{PAGES}{ZIP}"')
             add(f"handbook/{slug}.html", html.encode("utf-8"))
 
@@ -171,7 +180,8 @@ def classroom_zip():
 def build():
     OUT.mkdir(exist_ok=True)
     (OUT / PREVIEW).parent.mkdir(exist_ok=True)
-    (OUT / PREVIEW).write_bytes((ROOT / PREVIEW).read_bytes())
+    for asset in (PREVIEW, CHECK):
+        (OUT / asset).write_bytes((ROOT / asset).read_bytes())
     for old in ("chart.html", "example.html", "risk-example.html", "study-example.html"):
         (OUT / old).unlink(missing_ok=True)
     template = Template((WEB / "page.html").read_text(encoding="utf-8"))

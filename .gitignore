@@ -34,6 +34,14 @@ private/
 *.keynote
 *.doc*
 *.xlsx
+*.xls
+*.xlsm
+*.tsv
+mapping.json
+audits/
+statement*.json
+statement*.html
+!web/statement.html
 *.log
 *.csv
 chart.html

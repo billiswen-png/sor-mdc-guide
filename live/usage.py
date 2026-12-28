@@ -116,7 +116,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         print(summary(*record(args.add_external, external=True)))
-        print("只涵蓋本機使用者的新版教材與自行記入的次數。實際電文依券商紀錄。")
+        print("只涵蓋這個使用者透過教材送出的請求及手動登記的用量。實際電文依券商紀錄。")
     except Problem as error:
         print(error)
         return 2

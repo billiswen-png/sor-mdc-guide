@@ -1,6 +1,6 @@
 # 18　接正式 MDC 行情，在本機模擬成交
 
-先完成[第 12 課](history.md)與[第 14 課](follow.md)。本課要求有本人 MDC 收盤紀錄的 **資料夾**，單一 CSV 不適用即時串接。建議另留一份不再寫入的完整歷史檔給後續樣本外研究。關閉先前的訂閱及其他寫入程序。
+先完成[第 12 課](history.md)與[第 14 課](follow.md)。請使用含有 MDC 收盤紀錄的 **資料夾**，單一 CSV 不適用即時串接。建議另留一份不再寫入的完整歷史檔給後續樣本外研究。關閉先前的訂閱及其他寫入程序。
 
 ## 1. 確認能訂閱
 
@@ -14,7 +14,7 @@
 $py = ".\.venv\Scripts\python.exe"
 $DATA = "$HOME\MDC-Classroom\txf-study"
 $CAP = Read-Host "研究本金（整數元）"
-$FEE = Read-Host "本人約定單邊每口手續費（整數元）"
+$FEE = Read-Host "與券商約定的單邊每口手續費（整數元）"
 $TAX = Read-Host "適用稅率（小數）"
 $SLIP = Read-Host "單邊滑價假設（整數跳）"
 $sdk = "$HOME\Downloads\PySor.zip"
@@ -27,7 +27,7 @@ $sdk = "$HOME\Downloads\PySor.zip"
 ```bash
 DATA="$HOME/MDC-Classroom/txf-study"
 printf '研究本金（整數元） ' && read -r CAP
-printf '本人約定單邊每口手續費（整數元） ' && read -r FEE
+printf '與券商約定的單邊每口手續費（整數元） ' && read -r FEE
 printf '適用稅率（小數） ' && read -r TAX
 printf '單邊滑價假設（整數跳） ' && read -r SLIP
 CTX=desktop-linux
@@ -43,6 +43,6 @@ python3 -m paper live --data "$DATA" --product TX --capital "$CAP" --fee "$FEE" 
 - 歷史只暖機，真正的即時收盤產生新訊號。相同批次中出現下一根開棒時，先記住它的量，禁止同批成交。
 - 首次看到當分鐘量只建立基準。等後續可用的同分鐘累計量增加，才採當時可觀察到的更新價格，再套滑價與費稅。這種資料無法證明逐筆撮合次序。
 - 下一分鐘沒有合格更新，訊號到期。收盤遲到超過 10 秒、開始判斷後缺棒、收盤衝突或連線中止會停止。中斷結果可能標記 `PARTIAL`。沒有收到回覆不要填補成交。
-- 每次由空手起算。停止不會強制平倉，也不會跨次接續模擬部位。訂閱會寫入本人行情庫，不能用更新後的檔冒充先前固定樣本。
+- 每次由空手起算。停止不會強制平倉，也不會跨次接續模擬部位。訂閱會寫入本機行情庫，不能用更新後的檔冒充先前固定樣本。
 
 [即時接收邏輯](../paper/stream.py)　·　[下一課核對績效](performance.md)

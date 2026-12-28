@@ -1,6 +1,6 @@
 # 20　在真實行情回測加入停損、停利與移動停損
 
-本課從[第 17 課](backtest.md)延伸。使用同一份本人資料與同一組成本。數字是可修改的策略研究參數，並非券商設定、建議值或帳戶實績。全程用本機檔案。
+本課從[第 17 課](backtest.md)延伸。使用同一份歷史行情與同一組成本。數字是可修改的策略研究參數，並非券商設定、建議值或帳戶實績。全程用本機檔案。
 
 ## 1. 一次只改一條規則
 
@@ -12,7 +12,7 @@
 $py = ".\.venv\Scripts\python.exe"
 $DATA = "$HOME\MDC-Classroom\txf-study"
 $CAP = Read-Host "研究本金（整數元）"
-$FEE = Read-Host "本人約定單邊每口手續費（整數元）"
+$FEE = Read-Host "與券商約定的單邊每口手續費（整數元）"
 $TAX = Read-Host "適用稅率（小數）"
 $SLIP = Read-Host "單邊滑價假設（整數跳）"
 & $py -m paper backtest --data "$DATA" --product TX --capital "$CAP" --fee "$FEE" --tax-rate "$TAX" --slippage "$SLIP" --compare --stop-loss 8
@@ -25,7 +25,7 @@ $SLIP = Read-Host "單邊滑價假設（整數跳）"
 ```bash
 DATA="$HOME/MDC-Classroom/txf-study"
 printf '研究本金（整數元） ' && read -r CAP
-printf '本人約定單邊每口手續費（整數元） ' && read -r FEE
+printf '與券商約定的單邊每口手續費（整數元） ' && read -r FEE
 printf '適用稅率（小數） ' && read -r TAX
 printf '單邊滑價假設（整數跳） ' && read -r SLIP
 python3 -m paper backtest --data "$DATA" --product TX --capital "$CAP" --fee "$FEE" --tax-rate "$TAX" --slippage "$SLIP" --compare --stop-loss 8

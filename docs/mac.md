@@ -6,7 +6,7 @@
 
 在 Mac 的「終端機」輸入 Python 指令，用本機 Linux 容器載入永豐期貨的 SOR 和 MDC。這一課結束時，你將確認程式庫能建立並釋放連線物件，全程不需要登入券商。只有行情授權的人可以只做 MDC。
 
-> **先選對套件。** 本課使用兩份官方發行包中的 Linux x86-64 程式庫。無須 Windows、PySor、Xcode 或自行編譯。這是非官方教學適配，並未取得供應商對特定 Mac 或虛擬化環境的相容性保證。請先核對[使用同意書](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)與本人授權。
+> **先選對套件。** 本課使用兩份官方發行包中的 Linux x86-64 程式庫。無須 Windows、PySor、Xcode 或自行編譯。這是非官方教學適配，並未取得供應商對特定 Mac 或虛擬化環境的相容性保證。請先核對[使用同意書](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)與帳戶授權。
 
 ```text
 Mac 終端機

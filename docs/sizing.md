@@ -1,6 +1,6 @@
 # 21　用每口估計損失限制持倉
 
-從[本人資料回測](stops.md)取一筆模擬進場。核對商品點值、滑價和帳戶適用費率。保證金依研究時點與本人適用標準填寫，請查[官方來源](sources.md)。本課只支援新臺幣計價的 TX 與 MTX 模型。
+從[停損與停利回測](stops.md)取一筆模擬進場。核對商品點值、滑價和帳戶適用費率。保證金依研究時點與帳戶適用標準填寫，請查[官方來源](sources.md)。本課只支援新臺幣計價的 TX 與 MTX 模型。
 
 ## 1. 先算每口風險
 
@@ -23,7 +23,7 @@
 $py = ".\.venv\Scripts\python.exe"
 $DATA = "$HOME\MDC-Classroom\txf-study"
 $CAP = Read-Host "研究本金（整數元）"
-$FEE = Read-Host "本人約定單邊每口手續費（整數元）"
+$FEE = Read-Host "與券商約定的單邊每口手續費（整數元）"
 $TAX = Read-Host "適用稅率（小數）"
 $SLIP = Read-Host "單邊滑價假設（整數跳）"
 $MARGIN = Read-Host "每口預留保證金（整數元）"
@@ -35,7 +35,7 @@ $MARGIN = Read-Host "每口預留保證金（整數元）"
 ```bash
 DATA="$HOME/MDC-Classroom/txf-study"
 printf '研究本金（整數元） ' && read -r CAP
-printf '本人約定單邊每口手續費（整數元） ' && read -r FEE
+printf '與券商約定的單邊每口手續費（整數元） ' && read -r FEE
 printf '適用稅率（小數） ' && read -r TAX
 printf '單邊滑價假設（整數跳） ' && read -r SLIP
 printf '每口預留保證金（整數元） ' && read -r MARGIN

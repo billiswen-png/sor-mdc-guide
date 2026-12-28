@@ -13,7 +13,7 @@
 | 找不到 `python` | Windows 試 `py -3 --version`，其餘試 `python3 --version` | 依 [第 1 課](setup.md) 使用完整路徑 |
 | 無法匯入 `lab` | 確認已完整解壓 | 在含 `monitor.py` 的根目錄執行 `python -m lab.review --help` |
 | `check-sdk` 顯示 `REVIEW` | 下載包是否有更新、曾被重新壓縮 | 比對官網項目與 [取樣說明](sources.md)，不要自行放寬版本檢查 |
-| 出現 DLL 錯誤 | 離線課程本身完全不載入 DLL | 確認執行的指令。若在私人 SDK 專案，核對作業系統、位元數、相依檔和載入路徑 |
+| 出現 DLL 錯誤 | 本機資料分析不載入 DLL | 確認執行的指令。若在私人 SDK 專案，核對作業系統、位元數、相依檔和載入路徑 |
 
 ## Mac 實際串接
 
@@ -21,7 +21,7 @@
 
 | 狀況 | 檢查方式 |
 | --- | --- |
-| `No module named maclab` | 輸入 `pwd` 與 `ls -d maclab live lab`，確認已解壓新版教材並位於根目錄 |
+| `No module named maclab` | 輸入 `pwd` 與 `ls -d maclab live lab`，確認已解壓教材並位於根目錄 |
 | 找不到 docker 或無法連線 | 啟動 Docker Desktop 或自己的 Colima，查 `docker context ls` 和 `docker --context "$CTX" version`，應有 Server 區塊 |
 | context 空白、指向遠端或不受支援 | 重新設定 `CTX=desktop-linux` 或自己的本機 Colima 名稱。只使用本機 Unix socket，請勿將 SDK 或帳密送到遠端引擎 |
 | `exec format error`、無法啟動 amd64 | 確認引擎能執行 `linux/amd64`。Apple Silicon 檢查虛擬化後端與轉譯設定。切換引擎後重新執行 `prepare` |
@@ -74,6 +74,8 @@
 
 ## 國外歷史沖銷與對帳
 
+使用 [CSV 或 Excel 對帳單](statement.md)時，請先執行 `inspect`。若有多個工作表，使用 `--sheet` 指定。輸出 `REVIEW` 請先查原檔錯誤、查詢範圍，再查[漏列與金額差異](exceptions.md)。
+
 | 本機狀態 | 下一步 |
 | --- | --- |
 | 已有部分分段 | 先看錯誤類別，確認帳戶與查詢期間後才在原命令尾端加 `--resume`。已完成的整批只會顯示 `CACHED` |
@@ -119,7 +121,7 @@
 | 收到即時行情，卻沒有模擬成交 | 看有沒有即時收盤、後續獨立批次、次分基準和新增量。只有開棒、累計量不變、目標沒變都可能零成交 |
 | 連線顯示 `WARMUP` 或 `PARTIAL` | 前者表示沒有足夠判斷，後者先查時鐘、權限、資料狀態及連線。不要自動重試 |
 | 平倉淨額和總損益不一樣 | 核對未平倉價差及未平倉已付進場費稅，請勿再扣滑價。用[第 19 課](performance.md)重算 |
-| 檢查輸入 | 先做[第 15 課品質檢查](review.md)，只用本人下載的完整連續段 |
+| 檢查輸入 | 先做[第 15 課品質檢查](review.md)，只用已下載的完整連續段 |
 
 ## 風控練習
 
@@ -139,7 +141,7 @@
 | 只有 60 根，預設需要 240 根 | 先照[第 25 課](split.md)的短窗練習，一次調整訓練、測試、隔離、最終段和慢線。不要循環下載相同分鐘 |
 | `plan` 回報缺口或暖機不足 | 檢查終點不含、狀態為 CLOSED、分鐘連續且有量。多日選 `--day-window`，每個時段都須有足夠收盤棒。用[切窗練習](walk.md)先檢查數量 |
 | `CASH` 或 `NO_TRADE` | 查 `grid.csv` 的 `natural` 與 `eligible`、每口風險和保證金。無部位也要留在總表，避免事後改門檻 |
-| `verify` 提示資料或程式改動 | 使用當時同一版教材與行情快照。內建範例略過 `--data`，其他情況帶原資料路徑。保留 `study.json` 與 `study.sha256` |
+| `verify` 提示資料或程式改動 | 使用當時同一版教材與行情快照。`--data` 帶入原資料路徑。保留 `study.json` 與 `study.sha256` |
 | `final` 已存在 | 直接開 `final/report.html`。若寫入被中斷，保留現況，註明該次驗證未完成且最終樣本已開啟。不要刪檔挑成績 |
 
 ## 如何回報問題

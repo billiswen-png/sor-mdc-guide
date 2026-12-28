@@ -12,7 +12,7 @@ from .engine import PRODUCTS
 
 def check_product(source, symbol, product):
     if source != "mdc" or product not in ("TX", "MTX") or not SYMBOL.fullmatch(symbol):
-        raise Problem("正式資料須指定 --product TX 或 MTX。")
+        raise Problem("請指定商品代碼 --product TX 或 MTX。")
     # 舊檔只保存完整代碼，部分代碼未包含商品根。已能辨識的錯配不能放行。
     root = PRODUCTS[product][0]
     if symbol.startswith(("TXF", "MXF")) and not symbol.startswith(root):

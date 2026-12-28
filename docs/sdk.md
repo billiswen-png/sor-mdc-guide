@@ -12,7 +12,7 @@ Windows x64 請依序閱讀 [官方套件與登入](connect.md)、[訂閱即時�
 
 從 [永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 搜尋下列名稱。請向 [永豐期貨](https://www.spf.com.tw/contactUs/list.html) 確認適用的測試環境、帳戶權限、版本、憑證、頻率與測試程序。若只有正式環境，不要用委託來測試連線。
 
-| 網站項目 | 這次核對到的內容 | 用途 |
+| 網站項目 | 套件內容 | 用途 |
 | --- | --- | --- |
 | PySor | Python 範例、`SorApi.dll`、`libMDCApi.dll` 等 Windows x64 元件 | 讀懂 Python 與原生介面的交界 |
 | SorAPI-20231208 | 原始 ZIP 目錄包含 C# 文件、Windows 元件、Linux 範例 | 選擇符合平台的 SOR 版本。加密檔案依官方授權取得開啟方式 |
@@ -88,9 +88,9 @@ python -c "import platform,struct,sys; print(sys.version.split()[0],platform.sys
 
 Python 範例接收同一交易所的商品清單。此版 C 介面以 TAB 分隔商品代碼。第一次只用一個有效合約，從主檔選擇，不要照抄舊月份。對 `Mdca_Result`，負值表示失敗，非負值仍需另外看事件。初始化回傳布林值、建立連線回傳 handle，不能混用這套判斷。
 
-### 從回呼到本人終端機
+### 從回呼到本機終端機
 
-在原生回呼內先驗證指標及傳入資料的生命週期，從該商品的 `Deal` 群組複製旗標與有效欄位。依[Windows](quotes.md)或 [Mac](macquotes.md)啟動正式訂閱，對照[接收程式](../live/mdc.py)如何篩選正確合約與基準。
+在原生回呼內先驗證指標及傳入資料的生命週期，從該商品的 `Deal` 群組複製旗標與有效欄位。依[Windows](quotes.md)或 [Mac](macquotes.md)啟動即時訂閱，對照[接收程式](../live/mdc.py)如何篩選正確合約與基準。
 
 ### 若授權包含歷史行情
 

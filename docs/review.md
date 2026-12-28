@@ -17,7 +17,7 @@ DATA="$HOME/MDC-Classroom/txf-study"
 python3 -m lab.review --data "$DATA" --product TX --save "$DATA/research-notes.md"
 ```
 
-`--save` 只接受新檔名。再次查看可移除該參數和路徑。這份 Markdown 含本人研究時段，請保留在私人目錄。
+`--save` 只接受新檔名。再次查看可移除該參數和路徑。這份 Markdown 含研究時段，請保留在私人目錄。
 
 ## 如何讀結果
 

@@ -1,13 +1,13 @@
 <h1>SOR / MDC 技術手冊</h1>
-<p class="lede">用本人的永豐期貨正式帳戶，從 Python 登入到行情研究與帳務核對。<br>支援 Windows 與 Mac，所有查詢在自己的電腦執行。</p>
+<p class="lede">在 Windows 或 Mac 上用 Python 連接永豐期貨，從訂閱行情、建立 K 線，到核對國外期貨帳務與驗證策略。</p>
 <section class="focus-course">
-  <div><b>11C　/　SOR　·　QHOIF</b><h2>一筆沖銷，如何核對損益？</h2>
-    <p>先規劃查詢區間，下載成交與平倉明細。按商品和原幣別核算，再用自己的對帳單確認差額。</p>
-    <a href="reconcile.html">開始分段下載與對帳　→</a>
+  <div><b>11D　/　SOR　·　QHOIF</b><h2>跨月平倉，怎麼對帳？</h2>
+    <p>匯入 CSV 或 Excel，逐筆核對成交日、平倉日與費稅。從差額報告追到原始列，找出缺漏或重複紀錄。</p>
+    <a href="statement.html">匯入對帳單與逐筆核對　→</a>
   </div>
-  <ol><li><span>01</span>查詢分段<small>segments.csv</small></li><li><span>02</span>逐筆核算<small>details.csv</small></li><li><span>03</span>對帳差額<small>comparison.csv</small></li></ol>
+  <ol><li><span>01</span>檢查表頭與日期<small>inspect</small></li><li><span>02</span>確認跨月範圍<small>preflight</small></li><li><span>03</span>查看對帳報告<small>report.html</small></li></ol>
 </section>
-<p class="quick-links"><a href="foreign.html">七項國外帳務</a><a href="diagnose.html">空表排查</a><a href="reference.html">API 指令索引</a><a href="usage.html">每日用量</a></p>
+<p class="quick-links"><a href="foreign.html">國外帳務</a><a href="diagnose.html">空表排查</a><a href="reconcile.html">下載沖銷明細</a><a href="reference.html">API 指令索引</a><a href="usage.html">每日用量</a></p>
 <section class="start">
   <h2>開始建置</h2>
   <a href="start.html"><b>00</b><strong>選擇學習路線</strong><span>辨認介面與申請進度</span>
@@ -28,7 +28,7 @@
   <a href="history.html"><b>05</b><strong>歷史行情與 K 線</strong><span>下載、儲存與即時更新 · 雙平台</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </a>
-  <a href="review.html"><b>06</b><strong>完成研究報告</strong><span>本人下載檔 · 核對缺口與週期</span>
+  <a href="review.html"><b>06</b><strong>完成研究報告</strong><span>核對分 K 缺口與彙整週期</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </a>
   <a href="strategy.html"><b>07</b><strong>策略回測與模擬交易</strong><span>寫策略、算成本、接行情、核對績效</span>

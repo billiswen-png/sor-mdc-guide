@@ -15,10 +15,10 @@
 
 ## 申請、測試與用量如何查證
 
-- [簽署中心](https://www.sinotrade.com.tw/newweb/signCenter/signCenterIndex/)和[期貨 API 簽署頁](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)供本人查閱。期貨類、簽署、測試和聲明欄位依本人畫面為準。公開教材不收集簽署紀錄。
+- [簽署中心](https://www.sinotrade.com.tw/newweb/signCenter/signCenterIndex/)和[期貨 API 簽署頁](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)供查閱。期貨類、簽署、測試和聲明欄位依登入後的畫面為準。公開教材不收集簽署紀錄。
 - [永豐期貨 API 作業調整公告](https://www.spf.com.tw/spfBulletin/15c3486648f00000b9bdb734bebce404_20221109112642217000000000000802.html)為 2022 年的歷史背景。現在適用的條件、所需文件及跨介面測試是否採認，請向券商確認。
 - [Shioaji 條款簽署與測試](https://sinotrade.github.io/zh/tutor/prepare/terms/)、[金鑰與憑證](https://sinotrade.github.io/zh/tutor/prepare/token/)、[環境設定](https://sinotrade.github.io/zh/env_setup/)及[使用限制](https://sinotrade.github.io/zh/tutor/limit/)用於[申請說明](application.md)。只對應該產品，不能據此推定另兩套原生介面的授權或用量。
-- [每日 1,000 次](usage.md)是課程的暫行限制，由[用量程式](../live/usage.py)在主機預留。它不代表券商上限、保證可用額度或實際電文對帳。第 15 課從本人下載的 MDC 資料產出品質報告。
+- [每日 1,000 次](usage.md)是課程的暫行限制，由[用量程式](../live/usage.py)在主機預留。它不代表券商上限、保證可用額度或實際電文對帳。第 15 課從已下載的 MDC 資料產出品質報告。
 
 ## 國外期權帳務查核
 
@@ -32,7 +32,7 @@
 
 在[指令速查](reference.md)可查看每一項的依據。以[官方下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)的三份公開套件核對目錄與 SHA-256。SOR 另以相符的已授權參考文件與 C 標頭對照 ZIP 該檔案大小及 CRC，未解開加密發行包。大小、CRC 與 ZIP 指紋都不能替代供應商授權或簽章。核對方法和限制見[版本稽核](coverage.md)。
 
-- **SOR**　以 `SorApi.h` 的 `SorApi_DECL`、`CSorClientHandler` 和 `CSorFlowCtrlHandler` 列出函式與事件。C# V1R6 查「指定作業」「台期權」「外期權」與各查詢輸入和結果表。`QINV` 結果表的 `MSG` 可能提示筆數上限，教材保守拒絕有訊息的整批結果。`QmgCommInfo` 僅列查到的結果格式。動態表只公開通用名稱與欄位示例，實際內容須在本人授權環境核對。
+- **SOR**　以 `SorApi.h` 的 `SorApi_DECL`、`CSorClientHandler` 和 `CSorFlowCtrlHandler` 列出函式與事件。C# V1R6 查「指定作業」「台期權」「外期權」與各查詢輸入和結果表。`QINV` 結果表的 `MSG` 可能提示筆數上限，教材保守拒絕有訊息的整批結果。`QmgCommInfo` 僅列查到的結果格式。動態表只公開通用名稱與欄位示例，實際內容須在已授權的環境核對。
 - **MDC**　依 [MDC 平台介紹](https://www.x-uc.com/mdc/)區分原生支援平台與 Mac 容器方案。以 `mdcapi.h` 的 `libmdca_*` 函式型別和 `mdcal_*` 回呼對照手冊 9.1、9.2 節。函式回傳、連線狀態與回覆內錯誤屬不同欄位。價格、記憶體管理與日誌設定另看 9.1.8 起的說明和相符標頭。
 
 - **MDC**　官網 `MDC報價1151109` 內的套件標籤為 `0.9.14.10`，隨附《Market Data Center Api 開發技術文件》的封面版本為 `0.9.14.9`。重點章節為第 5 節的服務流程、第 7.2–7.4 節的狀態與回傳值、第 7.17 節的成交欄位旗標、第 8 節的資料結構、第 9.1–9.2 節的 C 函式及回呼。另核對對應 Linux 版 `mdcapi.h`、`mdcs.h` 的介面名稱。
@@ -59,7 +59,7 @@
 1. 依期交所[臺股期貨 TX](https://www.taifex.com.tw/cht/2/tX)與[小型臺指期貨 MTX](https://www.taifex.com.tw/cht/2/mTX)的契約規格核對乘數與最小升降單位。交易所的商品代號、MDC 商品根與完整月份合約分別核對。
 2. [期交所費率表](https://www.taifex.com.tw/cht/4/feeSchedules?menuid1=05)、[期貨交易問答](https://www.taifex.com.tw/cht/9/futuresQA)與[永豐期貨說明](https://www.spf.com.tw/question/list15e269252dc00000799fdd68c83f3890.html)用於核對股價類期貨的估稅基礎及手續費約定。示範手續費、滑價、逐腿取整與本金均為本課的設定。
 3. 參考 Backtrader 的[訂單執行時序](https://www.backtrader.com/docu/order-creation-execution/order-creation-execution/)及[滑價選項](https://www.backtrader.com/docu/slippage/slippage/)比較次棒執行、固定滑價與價位邊界。本課使用自寫的[模擬帳本](../paper/engine.py)，沒有安裝該套件，也未逐一複製其設定。
-4. [即時模擬](../paper/stream.py)使用上列 MDC `history_response` 旗標、時間與累計量。同批不成交、等待量增、逾時 10 秒和一分鐘有效期為教學規則，不能推定交易所撮合結果。私人行情和衍生明細的使用與散布應遵守本人授權。
+4. [即時模擬](../paper/stream.py)使用上列 MDC `history_response` 旗標、時間與累計量。同批不成交、等待量增、逾時 10 秒和一分鐘有效期為教學規則，不能推定交易所撮合結果。私人行情和衍生明細的使用與散布應遵守授權條款。
 
 ## 風控與資金管理的依據
 
@@ -87,7 +87,7 @@
 | 原生程式庫 | [Windows 測試紀錄](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/sdk-smoke.yml) 的 `probe` 只建立和釋放未登入的元件。核對對應提交的執行結果 | 學員電腦上的載入結果與實際登入 |
 | Mac 容器 | [第 9 課](mac.md) 的 Apple Silicon 與 Colima 雙元件禁網試載、[Linux MDC 工作流程](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/linux-smoke.yml)及開發端介面檢查 | 不同 Intel Mac、Docker Desktop 與個別帳戶的連線授權。公開流程不取得 SOR 解壓密碼 |
 | 介面 | 文件、函式宣告和範例程式的對照 | 實際連線時的動態欄位、限流與回應 |
-| 教學行為 | 本人正式查詢和下載檔、本機計算 | 即時行情完整度、真實帳務數值及正式交易 |
+| 教學行為 | 帳務查詢、行情下載與本機計算 | 即時行情完整度、真實帳務數值及正式交易 |
 
 本站沒有提供登入服務，也未把第三方程式庫、手冊原檔、服務端點、實際帳戶或真實行情放入教材。請勿將個人授權元件或回覆上傳到公開專案。
 
@@ -95,6 +95,12 @@
 
 ## 歷史沖銷與對帳依據
 
-[第 11C 課](reconcile.md)依前述授權文件 SOR API V1R6 國外歷史沖銷 `QHOIF` 輸入與輸出表、相符版本的 `SorApi.h` 及本機唯讀驗證，將欄位定義、實際服務行為與課程自訂檢查分開。官方元件和完整表格請向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得。本版驗證曾用相同期間的整段與分段結果核對記錄次數，觀察到平倉日可跨出查詢段。這無法證明所有帳戶的篩選語意或外部對帳結果。
+[第 11C 課](reconcile.md)依前述授權文件 SOR API V1R6 國外歷史沖銷 `QHOIF` 輸入與輸出表、相符版本的 `SorApi.h` 及本機唯讀驗證，將欄位定義、實際服務行為與課程自訂檢查分開。官方元件和完整表格請向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得。分段與整月結果可依相同欄位及出現次數交叉核對。平倉日可能跨出查詢段。這無法證明所有帳戶的篩選語意或外部對帳結果。
 
 參照[永豐期貨國外期貨交易說明](https://www.spf.com.tw/sinopacSPF/transaction/page.do?id=20170526220625924000000000000193)核對原幣和換匯。教材不設定換匯價，`Decimal` 及 UTF-8 CSV 處理見 [Python 十進位數](https://docs.python.org/3/library/decimal.html)與 [CSV](https://docs.python.org/3/library/csv.html)。分段上限、批次保護、重複列暫停合計、差額欄位和本機 CSV 欄序均為教材設計。
+
+## 對帳單與逐筆核對
+
+- 永豐期貨[電子對帳單約定說明](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/17db266b7e500000254e.pdf)與[服務窗口](https://www.spf.com.tw/contactUs/list.html)可用來確認收件方式與可取得的帳務明細。各系統的欄名、工作表與版本須對照手上的原件。
+- [Microsoft Excel 日期系統](https://support.microsoft.com/zh-tw/excel/change-the-date-system-format-or-two-digit-year-interpretation)說明 1900 與 1904 日期序號差異。[檔案讀取程式](../reconcile/reader.py)直接讀取本機純值與日期設定，不執行試算表公式。
+- [逐筆配對程式](../reconcile/matching.py)將日期、商品、成交條件與金額分開檢查，差額方向與審核標記由教材定義。所有金額逐幣別計算。公開檢查畫面取自登入後的 QHOIF 核算狀態，沒有使用獨立帳單，亦不代表所有帳單版型都經過驗證。

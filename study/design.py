@@ -1,4 +1,4 @@
-"""參數網格、正式資料檢查與按時間排序的固定長度窗口。"""
+"""參數網格、行情完整性檢查與按時間排序的固定長度窗口。"""
 
 from dataclasses import dataclass, replace
 from decimal import Decimal

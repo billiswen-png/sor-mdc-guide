@@ -12,7 +12,7 @@
 $py = ".\.venv\Scripts\python.exe"
 $DATA = "$HOME\MDC-Classroom\txf-study"
 $CAP = Read-Host "研究本金（整數元）"
-$FEE = Read-Host "本人約定單邊每口手續費（整數元）"
+$FEE = Read-Host "與券商約定的單邊每口手續費（整數元）"
 $TAX = Read-Host "適用稅率（小數）"
 $SLIP = Read-Host "單邊滑價假設（整數跳）"
 $MARGIN = Read-Host "每口預留保證金（整數元）"
@@ -25,7 +25,7 @@ $MARGIN = Read-Host "每口預留保證金（整數元）"
 ```bash
 DATA="$HOME/MDC-Classroom/txf-study"
 printf '研究本金（整數元） ' && read -r CAP
-printf '本人約定單邊每口手續費（整數元） ' && read -r FEE
+printf '與券商約定的單邊每口手續費（整數元） ' && read -r FEE
 printf '適用稅率（小數） ' && read -r TAX
 printf '單邊滑價假設（整數跳） ' && read -r SLIP
 printf '每口預留保證金（整數元） ' && read -r MARGIN
@@ -35,9 +35,9 @@ python3 -m paper replay --data "$DATA" --product TX --capital "$CAP" --fee "$FEE
 
 查看 `managed/summary.json` 的 `day_pnl`、`prior_day_pnl`、`worst_day_pnl`、`locks`、`waiting` 和 `rejected`。本機權益到達損失界線後鎖住新進場。尚有持倉而沒有可用更新時，待退出不代表已成交。
 
-## 2. 使用正式即時行情
+## 2. 使用即時行情
 
-先完成[第 18 課](paper.md)。同一終端機保留上面輸入的參數。確認 `DATA` 仍是本人已下載行情的資料夾。先停掉其他連線。Mac 使用 Colima 請更換 context。下方只開一條 MDC 訂閱，同時更新兩組本機帳本，預留 3 次。
+先完成[第 18 課](paper.md)。同一終端機保留上面輸入的參數。確認 `DATA` 仍指向已下載的行情資料夾。先停掉其他連線。Mac 使用 Colima 請更換 context。下方只開一條 MDC 訂閱，同時更新兩組本機帳本，預留 3 次。
 
 ### Windows PowerShell
 

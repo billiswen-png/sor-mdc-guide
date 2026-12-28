@@ -360,3 +360,62 @@ if (planner) {
   planner.addEventListener("change", update);
   update();
 }
+
+const statement = document.getElementById("statement-picker");
+if (statement) {
+  const field = key => statement.querySelector("#audit-" + key);
+  const buttons = [...statement.querySelectorAll(".foreign-action")];
+  const notice = statement.querySelector("output");
+  function editStatement() {
+    const head = field("head"), tail = field("tail");
+    const prefix = (field("os").value === "win" ? "& $py" : "python3") + " -m reconcile ";
+    const basis = field("basis").value;
+    for (const action of buttons) {
+      action.firstElementChild.textContent = "";
+      action.hidden = true;
+    }
+    if (!head.validity.valid || !tail.validity.valid ||
+        (head.value && tail.value && head.valueAsNumber >= tail.valueAsNumber)) {
+      notice.textContent = "請輸入有效的列號，末筆明細須在表頭之後。";
+      return;
+    }
+    const src = ' --statement "$BILL"' +
+      (head.value ? " --header-row " + head.valueAsNumber : "") +
+      (tail.value ? " --last-row " + tail.valueAsNumber : "") +
+      (field("sheet").checked ? ' --sheet "$SHEET"' : "") +
+      (field("map").checked ? ' --mapping "$MAP"' : "");
+    buttons[0].hidden = false;
+    buttons[0].firstElementChild.textContent = prefix + "inspect" + src;
+    if (!field("check").checked) {
+      notice.textContent = "可先檢查欄位。請在本機核對帳戶與子帳後，再產生對帳指令。";
+      return;
+    }
+    buttons[1].hidden = false;
+    buttons[1].firstElementChild.textContent = prefix + 'audit --out "$OUT"' +
+      (field("also").checked ? ' --also "$OTHER"' : "") + src + " --basis " + basis +
+      ' --start-date "$FIRST" --end-date "$LAST" --confirm-account' +
+      (field("range").checked ? " --confirm-coverage" : "");
+    notice.textContent = "在終端機先設定變數。按" + (basis === "close" ? "平倉" : "成交") +
+      "日選取。" + (field("range").checked ? "程式仍會檢查每一筆差異。" : "範圍未確認時，報告會保留待查狀態。");
+  }
+  for (const action of buttons) {
+    const [code, button] = action.children;
+    const label = button.textContent;
+    button.addEventListener("click", async () => {
+      editStatement();
+      if (action.hidden) return;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "已複製";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        button.textContent = "請手動複製";
+      }
+      window.setTimeout(() => { button.textContent = label; }, 1800);
+    });
+  }
+  statement.hidden = false;
+  statement.addEventListener("input", editStatement);
+  statement.addEventListener("change", editStatement);
+  editStatement();
+}

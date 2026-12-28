@@ -1,6 +1,6 @@
 # 13　保存 MDC 分 K，核對 5 分與 15 分
 
-先依[第 12 課](history.md)完成正式下載。以下只讀自己的 SQLite 並重新匯出，不向券商發電文。關閉正在開啟的試算表，停止其他寫入程序。若之前用了其他資料夾，請改 `DATA`。
+先依[第 12 課](history.md)下載歷史行情。以下只讀自己的 SQLite 並重新匯出，不向券商發電文。關閉正在開啟的試算表，停止其他寫入程序。若之前用了其他資料夾，請改 `DATA`。
 
 ### Windows PowerShell
 
@@ -19,7 +19,7 @@ python3 -m bars inspect --out "$DATA"
 python3 -m bars export --out "$DATA"
 ```
 
-## 1. 開啟本人圖表
+## 1. 開啟K 線圖
 
 ### Windows PowerShell
 

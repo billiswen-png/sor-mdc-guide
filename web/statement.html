@@ -1,0 +1,17 @@
+<section id="statement-picker" class="api-filter" hidden aria-label="逐筆對帳指令工具">
+  <div class="api-search"><strong>組合本機對帳指令</strong><span>不讀取檔案 · 0 次</span></div>
+  <div class="foreign-grid">
+    <label>平台<select id="audit-os"><option value="win">Windows PowerShell</option><option value="mac">Mac 終端機</option></select></label>
+    <label>選取基準<select id="audit-basis"><option value="close">平倉日 OSTRDDT</option><option value="trade">成交日 TRDDT</option></select></label>
+    <label>表頭列號，可留白<input type="number" min="1" max="50000" id="audit-head"></label>
+    <label>末筆明細列號，可留白<input type="number" min="2" max="50000" id="audit-tail"></label>
+  </div>
+  <label class="foreign-option"><input type="checkbox" id="audit-sheet">指定 Excel 工作表名稱</label>
+  <label class="foreign-option"><input type="checkbox" id="audit-map">使用欄位對應檔</label>
+  <label class="foreign-option"><input type="checkbox" id="audit-also">合併另一份日期不重疊的 QHOIF 批次</label>
+  <label class="foreign-option"><input type="checkbox" id="audit-check">已確認獨立帳單與 QHOIF 是同一帳戶及子帳</label>
+  <label class="foreign-option"><input type="checkbox" id="audit-range">已核對期初部位、跨月範圍及報表日期基準</label>
+  <output aria-live="polite"></output>
+  <div class="foreign-action" hidden><code dir="ltr"></code><button type="button">複製檢查</button></div>
+  <div class="foreign-action" hidden><code dir="ltr"></code><button type="button">複製對帳</button></div>
+</section>

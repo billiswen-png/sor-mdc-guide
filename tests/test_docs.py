@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import unittest
@@ -22,6 +23,21 @@ class DocumentationTest(unittest.TestCase):
                 if not link.startswith("https://"):
                     target = (page.parent / link).resolve()
                     self.assertTrue(target.is_relative_to(ROOT) and target.is_file(), link)
+
+    def test_statement_commands(self):
+        from reconcile.__main__ import options
+        guide = (DOCS / "statement.md").read_text(encoding="utf-8")
+        examples = {}
+        for platform, command in re.findall(r"^(& \$py|python3) -m reconcile (.*)$", guide, re.M):
+            args = [{"$H": "2", "$L": "8"}.get(v, v) for v in shlex.split(command)]
+            parsed = options(args)
+            if parsed.mode == "audit":
+                self.assertTrue(parsed.confirm_account)
+                self.assertFalse(parsed.confirm_coverage)
+            examples.setdefault(platform, []).append(args)
+        self.assertEqual(examples["& $py"], examples["python3"])
+        self.assertEqual([cmd[0] for cmd in examples["python3"]],
+                         ["preflight", "inspect", "inspect", "inspect", "audit", "audit"])
 
     def test_cli(self):
         for name in ("reconcile", "live", "maclab", "bars", "paper", "study", "lab.review"):

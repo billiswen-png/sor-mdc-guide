@@ -135,7 +135,7 @@ def run(args, observer=None):
             raise Problem("請指定含 mdc.sqlite3 的課程資料夾。")
         source, symbol = identity(path / "mdc.sqlite3")
         if source != "mdc":
-            raise Problem("只接受本人由 MDC 下載的資料。")
+            raise Problem("請選擇由 MDC 下載的行情資料。")
         if args.mode == "inspect":
             print(source, "TAIFEX", symbol)
             inspect_data(path / "mdc.sqlite3")

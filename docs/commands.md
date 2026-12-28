@@ -26,7 +26,7 @@ python3 -m bars --help
 python3 -m live.usage
 ```
 
-`reconcile --help` 會列出分段與對帳工具。先讀[第 11C 課](reconcile.md)設定日期與私人目錄，`plan`、`report`、`compare` 都是 0 次，`download` 預留一次登入加上未完成段數。
+`reconcile --help` 會列出分段與對帳工具。[第 11D 課](statement.md)的 `inspect` 檢查帳單欄位、`preflight` 檢查快照、`audit` 逐筆核對，三步都不登入。先讀[第 11C 課](reconcile.md)設定日期與私人目錄，`plan`、`report`、`compare` 都是 0 次，`download` 預留一次登入加上未完成段數。
 
 ## 2. 合法取得套件後，核對檔案與載入
 
@@ -65,7 +65,7 @@ python3 -m bars probe --mdc-sdk "$MDC" --context "$CTX"
 
 國外期權請改用[第 11A 課的雙平台指令產生器](foreign.md)。七項作業各自登入並查詢一次，預留 2 次。下表中的帳務選項屬於國內期權。
 
-以下各行**分別啟動新工作階段**。只有本人確認授權、環境、可儲存範圍、查詢間隔和可用次數後，才挑需要的一行。主機、帳密只透過程式提示輸入。課程版本不讀取個人 App 鑰匙圈，也不代管憑證。`--login-only` 會自動離開，並不替下一行保持登入。
+以下各行**分別啟動新工作階段**。確認授權、環境、可儲存範圍、查詢間隔和可用次數後，才挑需要的一行。主機、帳密只透過程式提示輸入。`--login-only` 會自動離開，並不替下一行保持登入。
 
 | 行次 | 工作 | 預留 | 觀察重點 |
 | --- | --- | ---: | --- |
@@ -118,7 +118,7 @@ python3 -m bars follow --mdc-sdk "$MDC" --context "$CTX" --root TXF --seconds 12
 | `--diagnose` | [國外單項查詢的空表與日期診斷](diagnose.md)，同一次回覆，不能同時使用 `--login-only` 或 `--show-values` |
 | `--start-date`、`--end-date` | `QHOIF` 成對指定 YYYY-MM-DD |
 | `--gap` | SOR 雙查詢的等待秒數，3–300，預設 3。`study` 的同名參數代表隔離區間長度 |
-| `--show-values` | 只在私人終端機解除部分金額與價格遮罩。請勿投影。`bars` 的正式歷史檔本身就含行情 |
+| `--show-values` | 只在私人終端機解除部分金額與價格遮罩。請勿投影。`bars` 的歷史檔本身就含行情 |
 | `--minutes` | 最近 1–1,440 個鐘錶分鐘。`history` 也可成對用 `--from`、`--to` 取代，使用台北時間，右端不含 |
 | `--out` | 每一份 `bars` 目錄只放一個實際合約。用 `bars inspect --out` 查狀態，`bars export --out` 從既有檔案重建圖與 CSV，兩者不計次 |
 

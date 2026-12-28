@@ -1,6 +1,6 @@
 # 24　用已下載的 MDC 資料搜尋策略與風控參數
 
-本課到第 27 課僅使用本人下載檔，電文 0 次。行情不變，成交和成本依本機模型估算。準備一份停止寫入的 `mdc.sqlite3` 或 `bars-1m.csv`。使用[第 15 課](review.md)確認連續、合約一致，並保留一段先前沒有拿來改策略的資料。
+本課到第 27 課僅使用已下載的歷史行情，電文 0 次。行情不變，成交和成本依本機模型估算。準備一份停止寫入的 `mdc.sqlite3` 或 `bars-1m.csv`。使用[第 15 課](review.md)確認連續、合約一致，並保留一段先前沒有拿來改策略的資料。
 
 ## 1. 先記下研究計畫
 
@@ -18,7 +18,7 @@
 $py = ".\.venv\Scripts\python.exe"
 $DATA = "$HOME\MDC-Classroom\txf-study"
 $CAP = Read-Host "研究本金（整數元）"
-$FEE = Read-Host "本人約定單邊每口手續費（整數元）"
+$FEE = Read-Host "與券商約定的單邊每口手續費（整數元）"
 $TAX = Read-Host "適用稅率（小數）"
 $SLIP = Read-Host "單邊滑價假設（整數跳）"
 $RUN = "$HOME\MDC-Classroom\research-txf"
@@ -31,7 +31,7 @@ $RUN = "$HOME\MDC-Classroom\research-txf"
 ```bash
 DATA="$HOME/MDC-Classroom/txf-study"
 printf '研究本金（整數元） ' && read -r CAP
-printf '本人約定單邊每口手續費（整數元） ' && read -r FEE
+printf '與券商約定的單邊每口手續費（整數元） ' && read -r FEE
 printf '適用稅率（小數） ' && read -r TAX
 printf '單邊滑價假設（整數跳） ' && read -r SLIP
 RUN="$HOME/MDC-Classroom/research-txf"
@@ -47,4 +47,4 @@ python3 -m study fit --data "$DATA" --product TX --capital "$CAP" --fee "$FEE" -
 
 ## 4. 保留研究版本
 
-`parameters.csv` 將候選編號對回參數，`grid.csv` 記錄各輪訓練結果。將 `report.html` 與本人行情檔一起保存在私人目錄。暫時不要執行 `verify`。先讀[樣本內外切分](split.md)與[滾動驗證](walk.md)。
+`parameters.csv` 將候選編號對回參數，`grid.csv` 記錄各輪訓練結果。將 `report.html` 與原始行情檔一起保存在私人目錄。暫時不要執行 `verify`。先讀[樣本內外切分](split.md)與[滾動驗證](walk.md)。

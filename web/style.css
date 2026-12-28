@@ -310,3 +310,9 @@ th { background: #f0f5fa; }
   .focus-course li { grid-template-columns: 27px 1fr; }
   #history-plan ol { font-size: 12px; }
 }
+
+#statement-picker [hidden] { display: none; }
+#statement-picker input[type=number] { min-width: 0; width: 100%; }
+#statement-picker .foreign-action { margin: 12px 0 0; }
+#statement-picker .foreign-option { align-items: flex-start; line-height: 1.5; }
+#statement-picker input[type=checkbox] { flex-shrink: 0; margin-top: .18em; }

@@ -1,4 +1,4 @@
-"""python -m reconcile plan / download / report / compare"""
+"""python -m reconcile plan / download / report / compare / inspect / preflight / audit"""
 
 import argparse
 from collections import Counter
@@ -13,12 +13,13 @@ import sys
 from live.common import Problem
 from live.usage import record, summary, LIMIT
 from .book import windows, snapshot
+from .audit import add_commands, run_local
 from .link import download
 from .report import export, identify
 
 
 def options(argv=None):
-    cli = argparse.ArgumentParser(description="SOR QHOIF 正式分段下載與已實現損益核對。不傳送委託。")
+    cli = argparse.ArgumentParser(description="SOR QHOIF 分段下載與已實現損益核對。不傳送委託。")
     actions = cli.add_subparsers(dest="mode", required=True)
     for name in ("plan", "download", "report", "compare"):
         p = actions.add_parser(name, allow_abbrev=False)
@@ -39,6 +40,7 @@ def options(argv=None):
             platform.add_argument("--sor-sdk", type=Path, help="Mac Linux SOR 元件目錄或 ZIP")
             p.add_argument("--context", help="本機 Docker context")
             p.add_argument("--resume", action="store_true", help="核對帳戶後只補未完成段落")
+    add_commands(actions)
     args = cli.parse_args(argv)
     if args.mode == "download" and args.sdk and args.context:
         cli.error("Windows 不使用 Docker context。")
@@ -46,6 +48,8 @@ def options(argv=None):
 
 
 def run(args):
+    if args.mode in {"inspect", "preflight", "audit"}:
+        return run_local(args)
     if args.mode == "compare":
         if args.out.expanduser().resolve() == args.other.expanduser().resolve():
             raise Problem("請提供兩份不同的批次。")
