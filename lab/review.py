@@ -1,88 +1,76 @@
-"""第 15 課。只讀合成案例，輸出可重現的資料品質與成本練習。"""
+"""第 15 課。從個人 MDC 分 K 檔案檢查完整性。不連線、不填補缺口。"""
 
 import argparse
-from contextlib import closing
+from collections import Counter
+import csv
 from pathlib import Path
 import sqlite3
 
-from bars import demo
 from bars.model import aggregate, iso
-from bars.store import Book, DDL
-
-# 各情境的毛額、費用、滑價是虛構練習數字，未從 K 線推算損益。
-COSTS = (("原案", 220, 140, 120), ("調整", 180, 110, 90),
-         ("原案加倍滑價", 220, 140, 240), ("調整加倍滑價", 180, 110, 180))
+from live.common import Problem
+from paper.data import check_bar, dataset
+from paper.strategy import target
 
 
-def net(gross, fees, slippage):
-    return gross - fees - slippage
-
-
-def review(omit=False):
-    with closing(sqlite3.connect(":memory:")) as db:
-        db.executescript(DDL)
-        book = Book(None, "demo", demo.SYMBOL, db)
-        for _ in demo.simulate(book):
-            pass
-        rows = book.rows()
-    if omit:
-        rows = [bar for bar in rows if bar.start != demo.BEGIN + 180]
-    # 只驗收 09:00 到 10:00，不把 10:00 仍在形成的棒納入已結束區間。
-    end = demo.BEGIN + 3600
-    eligible = [bar for bar in rows if demo.BEGIN <= bar.start < end]
-    missing = sorted(set(range(demo.BEGIN, end, 60)) - {bar.start for bar in eligible})
-    complete = {period: sum(bar.state == "CLOSED" for bar in aggregate(eligible, period))
-                for period in (1, 5, 15)}
-    return {
-        "count": len(rows), "pending": sum(bar.state == "STALE" for bar in rows),
-        "closed": complete, "missing": [iso(ts) for ts in missing],
-        "coverage": "COMPLETE" if complete[1] == 60 and not missing else "PARTIAL",
-    }
-
-
-def report(omit=False):
-    result = review(omit)
-    n = result["closed"]
-    lines = [
-        "# 合成研究報告",
-        "",
-        "離線案例 SIM.01。沒有下單、行情連線或實際交易績效。",
-        "",
-        "## 資料覆蓋",
-        "",
-        f"- 台北時間 2026-01-05 09:00 至 10:00（不含終點）　{result['coverage']}",
-        f"- 全部分鐘 {result['count']} 根，區間外待核對 {result['pending']} 根。",
-        f"- 區間內已完成的一分 K {n[1]} 根、五分 K {n[5]} 根、十五分 K {n[15]} 根。",
-        "- 指定時段缺少的分鐘　" + ("、".join(result["missing"]) or "無"),
-        "",
-        "## 成本試算",
-        "",
-        "下表使用獨立的虛構金額，單位為美元。未依上述行情回測。淨額只扣一次成本。",
-        "",
-        "| 情境 | 毛額 | 費用 | 滑價 | 淨額 |",
-        "| --- | --- | --- | --- | --- |",
-    ]
-    for name, gross, fee, slip in COSTS:
-        lines.append(f"| {name} | {gross} | {fee} | {slip} | {net(gross, fee, slip)} |")
-    lines += ["", "四個情境扣除成本後均為負。單憑原案和調整版的差異無法推論未來表現。"]
+def review(path, product):
+    _, rows = dataset(path, product)
+    if not rows:
+        raise Problem("沒有分 K。請先完成歷史下載。")
+    states = Counter(b.state for b in rows)
+    runs, run, previous = [], [], None
+    for bar in rows:
+        check_bar(bar)
+        if previous is not None and bar.start <= previous:
+            raise Problem("資料重複或逆序。")
+        if bar.state != "CLOSED" or previous is None or bar.start - previous != 60:
+            run = []
+        if bar.state == "CLOSED":
+            if not run:
+                runs.append(run)
+            run.append(bar)
+        previous = bar.start
+    if not runs:
+        raise Problem("沒有可用的連續收盤資料。")
+    best = max(runs, key=len)
+    lines = ["# MDC 本機資料檢查", "", f"商品規格 {product}，共 {len(rows)} 根。",
+             "　".join(f"{k} {v}" for k, v in sorted(states.items())),
+             f"可用連續段共 {len(runs)} 段，最長 {len(best)} 根。請核對休市和未成交分鐘。",
+             "最長段的開盤時間範圍（右端不含）",
+             '--from "' + iso(best[0].start)[:16].replace("T", " ") + '" --to "'
+             + iso(best[-1].start + 60)[:16].replace("T", " ") + '"']
+    index = {b.start: i for i, b in enumerate(best)}
+    for period in (5, 15):
+        complete = [b for b in aggregate(best, period) if b.state == "CLOSED"]
+        for b in complete:
+            i = index[b.start]
+            part = best[i:i + period]
+            if (len(part) != period or b.ohlcv() != (part[0].open, max(x.high for x in part),
+                    min(x.low for x in part), part[-1].close, sum(x.volume for x in part))):
+                raise Problem("分 K 彙整未通過驗算。")
+        lines.append(f"最長段可核對的完整 {period} 分 K 共 {len(complete)} 根。")
+    lines.append("策略暖機完成" if target([b.close for b in best[-5:]], 2, 5) is not None else "不足五根，尚未暖機。")
     return "\n".join(lines) + "\n"
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="第 15 課合成資料報告，完全離線。")
-    p.add_argument("--omit", action="store_true", help="在分析用的副本中略過 09:03")
-    p.add_argument("--save", type=Path, help="另存新 Markdown 檔，不覆寫既有檔案")
+    p = argparse.ArgumentParser(description="檢查自己下載的 MDC 一分 K 並產生私人品質報告")
+    p.add_argument("--data", required=True, type=Path)
+    p.add_argument("--product", required=True, choices=("TX", "MTX"))
+    p.add_argument("--save", type=Path)
     args = p.parse_args(argv)
-    output = report(args.omit)
-    if args.save:
-        try:
-            with args.save.expanduser().open("x", encoding="utf-8") as file:
-                file.write(output)
-        except OSError:
-            p.error("無法新增報告，請選擇可寫入的目錄與未使用的檔名。")
-    print(output, end="")
-    return 0
+    try:
+        report = review(args.data, args.product)
+        if args.save:
+            with args.save.expanduser().open("x", encoding="utf-8") as f:
+                f.write(report)
+        print(report, end="")
+        return 0
+    except Problem as exc:
+        print(exc)
+    except (OSError, ValueError, sqlite3.Error, csv.Error) as exc:
+        print(f"未完成（{type(exc).__name__}），請確認來源檔及新報告路徑。")
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

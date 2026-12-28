@@ -4,26 +4,15 @@ from contextlib import closing
 import csv
 import sqlite3
 
-from bars import demo
 from bars.model import Bar, SYMBOL, iso, minute
-from bars.store import Book, DDL, identity
+from bars.store import Book, identity
 from live.common import Problem
 from .engine import PRODUCTS
 
 
-def example():
-    with closing(sqlite3.connect(":memory:")) as db:
-        db.executescript(DDL)
-        book = Book(None, "demo", demo.SYMBOL, db)
-        list(demo.simulate(book))
-        return book.rows()
-
-
 def check_product(source, symbol, product):
-    if source == "demo" and symbol == demo.SYMBOL and product == "DEMO":
-        return
     if source != "mdc" or product not in ("TX", "MTX") or not SYMBOL.fullmatch(symbol):
-        raise Problem("正式資料須指定 --product TX 或 MTX，合成練習請用 DEMO。")
+        raise Problem("正式資料須指定 --product TX 或 MTX。")
     # 舊檔只保存完整代碼，部分代碼未包含商品根。已能辨識的錯配不能放行。
     root = PRODUCTS[product][0]
     if symbol.startswith(("TXF", "MXF")) and not symbol.startswith(root):

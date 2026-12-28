@@ -51,5 +51,10 @@ final.json
 *.db
 *.jsonl
 *.ndjson
+qhoif.local
+SOR-Classroom/
+MDC-Classroom/
+exports/
+research-notes.md
 PySor*.py
 PyMdc*.py

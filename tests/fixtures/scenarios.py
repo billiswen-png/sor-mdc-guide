@@ -1,6 +1,6 @@
 """網頁逐步示範與命令列共用的三段合成事件。"""
 
-from .model import Feed, Inquiry, Order, LAST_RECORD, REALTIME, SNAPSHOT
+from lab.model import Feed, Inquiry, Order, LAST_RECORD, REALTIME, SNAPSHOT
 
 PRODUCT = ("DEMO", "FUT.TEST")
 

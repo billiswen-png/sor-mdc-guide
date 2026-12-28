@@ -9,11 +9,7 @@ from pathlib import Path
 from string import Template
 
 from bars.model import TZ
-from .data import example
-from .engine import Model, Portfolio
 from .report import MODES, REASONS, fmt, rules_text, save
-from .risk import Managed, demo_rules
-from .stream import simulate
 
 
 METRICS = {
@@ -73,7 +69,7 @@ def render_pair(base, managed, result, public=False):
     return page.substitute(
         icon='<link rel="icon" href="mark.svg" type="image/svg+xml">' if public else "",
         title=MODES[base.mode], symbol=escape(base.symbol), status=status, state=b["status"],
-        source="合成資料" if base.model.product == "DEMO" else "私人資料，請勿散布",
+        source="私人資料，請勿散布",
         before=fmt(a["net"]), after=fmt(b["net"]), change=fmt(delta["net"]), dd=fmt(delta["max_drawdown"]),
         plot=curves(base, managed), rows=rows, counts=counts, rules=rules_text(managed.rules),
         blocked=b["rejected"], locks=b["locks"], both=b["ambiguous"], prior=fmt(b["prior_day_pnl"]),
@@ -83,13 +79,6 @@ def render_pair(base, managed, result, public=False):
         fee=a["fee"], slip=a["slippage"], tax=a["tax_rate"], point=a["point"],
         side="只做多" if a["long_only"] else "多空",
     )
-
-
-def sample_pair():
-    rows, m = example(), Model()
-    a = simulate(Portfolio(m, "SIM.01", "backtest"), rows)
-    b = simulate(Managed(m, "SIM.01", "backtest", demo_rules()), rows)
-    return render_pair(a, b, results(a, b), public=True)
 
 
 def save_pair(base, managed, parent, partial=False):

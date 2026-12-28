@@ -38,21 +38,7 @@
 2. **這是哪一種事件**。`Snapshot=0x1`、`Realtime=0x2`、`LastRecord=0x10000` 是位元，可能組合。LastRecord 是一組變更的末筆，無法表示行情中止或整段歷史下載完成。
 3. **哪些欄位可用、本次改了什麼**。Deal 的 `Exist` 和 `Update` 分開檢查。Date、Time、LastPrice、Volume、TotalVolume 對應位元分別為 `0x1`、`0x2`、`0x4`、`0x200`、`0x400`。其他群組有不同定義。
 
-```python
-from lab.mapping import deal_fields
-from lab.model import Feed, SNAPSHOT, REALTIME, LAST_RECORD
-
-feed = Feed("TAIFEX", "SIM.01")
-feed.connection(20)
-feed.subscribe()
-print(feed.change("TAIFEX", "SIM.01", SNAPSHOT, {"TotalVolume": 100}, set()))
-values = dict(Date="D1", Time="09:01:03", LastPrice=101, Volume=2, TotalVolume=102)
-data, changed = deal_fields(0x607, 0x400, values)
-for _ in range(2):
-    print(feed.change("TAIFEX", "SIM.01", REALTIME | LAST_RECORD, data, changed))
-```
-
-執行應得到 `BASELINE`、`TRADE_UPDATE`、`DUPLICATE`。把總量降成 90 再跑一次，會看到 `UNKNOWN`，需要重建基準。這個教學模型判斷成交更新，不保證還原每筆撮合。
+在[Windows](quotes.md)或 [Mac](macquotes.md)開啟本人正式訂閱，從[回呼程式](../live/mdc.py)核對首次基準、後續累計量變動和重複事件。缺欄時記錄狀態，不用固定量或固定價測算。
 
 ## 3. 歷史行情是另一組回呼
 

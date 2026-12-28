@@ -1,4 +1,4 @@
-"""python -m study demo | plan | fit | verify。所有子命令均不連線。"""
+"""python -m study plan | fit | verify。所有子命令均不連線。"""
 
 import argparse
 import csv
@@ -10,24 +10,22 @@ import sys
 
 from bars.model import TZ
 from live.common import Problem
-from .design import DEMO, Plan, experiment, source
+from .design import Plan, experiment, source
 from .files import final, train
 
 
 def options(argv=None):
     parser = argparse.ArgumentParser(description="一分 K 參數搜尋與樣本外驗證，離線、零查詢、無委託")
     actions = parser.add_subparsers(dest="mode", required=True)
-    for mode in ("demo", "plan", "fit", "verify"):
+    for mode in ("plan", "fit", "verify"):
         p = actions.add_parser(mode, allow_abbrev=False)
-        if mode in ("demo", "fit"):
+        if mode == "fit":
             p.add_argument("--out", type=Path, help="新實驗目錄，預設以台北時間命名")
-        if mode == "demo":
-            continue
-        p.add_argument("--data", type=Path, help="第 12 課資料夾、資料庫或一分 K CSV，省略則用合成資料")
+        p.add_argument("--data", type=Path, required=True, help="第 12 課資料夾、資料庫或一分 K CSV")
         if mode == "verify":
             p.add_argument("--run", type=Path, required=True, help="已完成 fit 的原目錄")
             continue
-        p.add_argument("--product", choices=["DEMO", "TX", "MTX"], default="DEMO")
+        p.add_argument("--product", choices=["TX", "MTX"], required=True)
         p.add_argument("--from", dest="since", help="台北起始分鐘")
         p.add_argument("--to", dest="until", help="台北終止分鐘，不含")
         p.add_argument("--day-window", help="例如 09:00-10:00，改用每日固定時段為單位")
@@ -53,7 +51,7 @@ def run(args):
     if args.mode == "verify":
         folder = args.run.expanduser()
     else:
-        plan = DEMO if args.mode == "demo" else Plan(**{
+        plan = Plan(**{
             k: v for k, v in vars(args).items() if k not in ("data", "mode", "out")})
         if args.mode == "plan":
             symbol, rows = source(plan, data)

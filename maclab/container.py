@@ -22,6 +22,7 @@ SOURCES = (
     "maclab/__init__.py", "maclab/abi.py",
     "maclab/sdk.py", "maclab/worker.py",
     "bars/__init__.py", "bars/native.py", "bars/worker.py",
+    "reconcile/__init__.py", "reconcile/worker.py",
 )
 
 

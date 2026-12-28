@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from lab import review
+from tests.fixtures import review
 
 
 class Report(unittest.TestCase):

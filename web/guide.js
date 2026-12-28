@@ -28,52 +28,8 @@ document.addEventListener("focusin", e => {
   if (!nav.contains(e.target) && !menu.contains(e.target)) setOpen(false);
 });
 
-function replay(data) {
-  const controls = [...document.querySelectorAll("[data-track]")];
-  const previous = document.querySelector("#back");
-  const next = document.querySelector("#forward");
-  const pad = n => String(n).padStart(2, "0");
-  let current = "mdc";
-  let index = 0;
-
-  function display() {
-    const steps = data[current];
-    const [label, note] = steps[index];
-    for (const button of controls) {
-      button.setAttribute("aria-pressed", String(button.dataset.track === current));
-    }
-    document.querySelector("#tag").textContent = current.toUpperCase();
-    document.querySelector("#position").textContent = pad(index + 1) + " / " + pad(steps.length);
-    document.querySelector("#event").textContent = label;
-    document.querySelector("#note").textContent = note;
-    document.querySelector(".meter").replaceChildren(...steps.map((_, i) => {
-      const segment = document.createElement("span");
-      segment.classList.toggle("on", i <= index);
-      return segment;
-    }));
-    previous.disabled = index === 0;
-    next.disabled = index === steps.length - 1;
-  }
-
-  for (const button of controls) {
-    button.addEventListener("click", () => {
-      if (button.dataset.track === current) return;
-      current = button.dataset.track;
-      index = 0;
-      display();
-    });
-  }
-  previous.addEventListener("click", () => { index -= 1; display(); });
-  next.addEventListener("click", () => { index += 1; display(); });
-  document.querySelector("#restart").addEventListener("click", () => { index = 0; display(); });
-  display();
-}
-
-const source = document.getElementById("scenarios");
-if (source) replay(JSON.parse(source.textContent));
-
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
-if (/^(mac|foreign\.|diagnose\.|history\.|candles\.|follow\.|usage\.|review\.|strategy\.|backtest\.|paper\.|performance\.|stops\.|sizing\.|daily\.|compare\.|optimize\.|split\.|walk\.|audit\.|commands\.|reference\.|sorapi\.|mdcapi\.|coverage\.)/.test(current?.getAttribute("href"))) {
+if (current) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {
     const group = document.createElement("div");
     group.className = "commands";
@@ -161,21 +117,6 @@ if (foreign) {
   updateForeign();
 }
 
-const diagnostic = document.getElementById("diagnostic");
-if (diagnostic) {
-  const select = diagnostic.querySelector("select");
-  function updateReply() {
-    const choice = select.selectedOptions[0];
-    const status = choice.value === "PARSED" ? "" : "UNKNOWN | ";
-    diagnostic.querySelector("strong").textContent = status + choice.value;
-    diagnostic.querySelector("code").textContent = choice.dataset.fields;
-    diagnostic.querySelector("span").textContent = choice.dataset.guide;
-  }
-  select.addEventListener("change", updateReply);
-  diagnostic.hidden = false;
-  updateReply();
-}
-
 const practice = document.getElementById("usage-practice");
 if (practice) {
   const fields = [...practice.querySelectorAll("input")];
@@ -216,9 +157,8 @@ if (sizing) {
       output.textContent = "請檢查範圍。風險百分比可填到小數兩位，其他欄位填整數。";
       return;
     }
-    const [capital, percent, stop, room, margin, cap] = fields.map(f => f.valueAsNumber);
+    const [capital, percent, unit, room, margin, cap] = fields.map(f => f.valueAsNumber);
     const budget = Math.min(room, Math.floor(capital * Math.round(percent * 100) / 10000));
-    const unit = (stop + 1) * 50 + 40;
     const lots = Math.min(Math.floor(budget / unit), Math.floor(capital / margin), cap);
     output.dataset.state = lots > 0 ? "ok" : "over";
     output.textContent = "可用預算 " + fmt(budget) + " 元，每口估計風險 " + fmt(unit) + " 元。" +
@@ -348,4 +288,75 @@ if (apiIndex) {
   window.addEventListener("hashchange", fragment);
   filter();
   fragment();
+}
+
+// Only dates and a request count are used. No account fields, storage or requests.
+const planner = document.getElementById("history-plan");
+if (planner) {
+  const [days, first, last, used] = planner.querySelectorAll("input");
+  const platform = planner.querySelector("select");
+  const list = planner.querySelector("ol");
+  const status = planner.querySelector("output");
+  const actions = [...planner.querySelectorAll(".foreign-action")];
+  const day = 86400000;
+  const iso = t => new Date(t).toISOString().slice(0, 10);
+  function update() {
+    first.max = last.max = iso(Date.now() + day / 3);
+    list.replaceChildren();
+    list.hidden = true;
+    for (const action of actions) {
+      action.hidden = true;
+      action.firstElementChild.textContent = "";
+    }
+    if (![days, first, last, used].every(f => f.validity.valid)) {
+      status.textContent = "請填寫台北今天以前或當日的起迄日、每段 1 至 31 天及今日已用次數。";
+      return;
+    }
+    const size = days.valueAsNumber * day;
+    const a = first.valueAsNumber, b = last.valueAsNumber;
+    const n = Math.floor((b - a) / size) + 1;
+    if (a > b || n > 62) {
+      status.textContent = a > b ? "起日不可晚於迄日。" : "超過 62 段，請縮短期間或增加每段天數。";
+      return;
+    }
+    for (let t = a; t <= b; t += size) {
+      const item = document.createElement("li");
+      item.textContent = iso(t) + " → " + iso(Math.min(b, t + size - day));
+      list.append(item);
+    }
+    list.hidden = false;
+    const left = 1000 - n - 1 - used.valueAsNumber;
+    status.textContent = n + " 段 ＋ 登入 1 次，預留 " + (n + 1) + " 次。" +
+      (left >= 0 ? "完成後預計剩 " + left + " 次。" : "超出 " + (-left) + " 次，停止下載。");
+    const win = platform.value === "win";
+    const base = (win ? "& $py" : "python3") + " -m reconcile ";
+    const range = " --start-date " + first.value + " --end-date " + last.value + " --days " + days.valueAsNumber;
+    const sdk = win ? ' --sdk "$sdk"' : ' --sor-sdk "$SOR" --context "$CTX"';
+    actions[0].hidden = false;
+    actions[0].firstElementChild.textContent = base + "plan" + range;
+    if (left >= 0) {
+      actions[1].hidden = false;
+      actions[1].firstElementChild.textContent = base + "download" + sdk + range + ' --out "$OUT"';
+    }
+  }
+  for (const action of actions) {
+    const [code, button] = action.children;
+    const label = button.textContent;
+    button.addEventListener("click", async () => {
+      update();
+      if (action.hidden) return;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = "已複製";
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        button.textContent = "請手動複製";
+      }
+      window.setTimeout(() => { button.textContent = label; }, 1800);
+    });
+  }
+  planner.hidden = false;
+  planner.addEventListener("input", update);
+  planner.addEventListener("change", update);
+  update();
 }

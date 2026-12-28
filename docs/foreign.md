@@ -20,53 +20,12 @@
 
 「昨日」和「當日」以券商報表的交易日為準。海外市場有時差、假日與跨夜時段。`TDATE` 和 `TRDDT` 是成交日期，可能早於報表基準日。不要把台北日曆的昨天直接當成昨日部位日。
 
-## 2. 不用帳戶先跑一遍
+## 2. 認清帳務範圍
 
-下載後完整解壓，在能看見 `live`、`maclab` 的資料夾開終端機。使用 [Python 3.11 以上](setup.md)。下列各行只處理本機資料，合計 0 次。
+先準備本人同一帳戶的國外帳務報表，確認交易日、幣別與子帳。對照昨日部位、今日未平倉與沖銷的粒度。別把昨日與今日存量相加。`QOIF` 和 `QHOIF` 可能涵蓋同一筆沖銷，計算歷史已實現損益只取後者。
 
-### Windows PowerShell
+需要批次匯出請直接使用[第 11C 課](reconcile.md)。單筆試查和批次下載各自計次，不需要依次執行七項。
 
-```powershell
-py -3.13 -m live.foreign_demo
-py -3.13 -m reference QYINVF
-py -3.13 -m live.usage
-```
-
-### Mac 終端機
-
-```bash
-python3 -m live.foreign_demo
-python3 -m reference QYINVF
-python3 -m live.usage
-```
-
-[合成範例](../live/foreign_demo.py)會逐項產生查詢鍵名，使用相同的解析器讀取七組虛構回覆。最後一筆故意帶有 `MSG`，應顯示 `UNKNOWN`。先核對下列三件事。
-
-- 昨日買留 3，今日買留 2，示例沖銷 1。這組特意沒有新開倉、換月或其他調整。實際交易不能只用兩天餘額相減推算成交。
-- 平倉損益 14.50，手續費 2.00，稅額 0，合成淨損益 12.50。讀取 `NETRTLOS` 後不要再扣一次手續費。實際項目及匯率以本人對帳單為準。
-- `QOIF` 和 `QHOIF` 可涵蓋同一筆平倉。範例刻意讓兩者重疊，不能加總成 25.00。
-
-可把這段存成教材根目錄的 `check_example.py`。Windows 用 `py -3.13 check_example.py`，Mac 用 `python3 check_example.py`。預期輸出 `3 2 12.50`。
-
-```python
-from decimal import Decimal
-from live.foreign_demo import ACCOUNT, sample
-from live.records import project
-
-def synthetic(task):
-    row, = project([sample(task)], task, ACCOUNT)
-    return row
-
-before = synthetic("QYINVF")
-now = synthetic("QINVF")
-close = synthetic("QOIF")
-assert before["CURRENCY"] == now["CURRENCY"] == close["CURRENCY"] == "USD"
-assert before["COMNO"] == now["COMNO"] == close["COMNO"]
-assert before["COMYM"] == now["COMYM"] == close["COMYM"]
-net = Decimal(close["OSPRTLOS"]) - Decimal(close["FEE"]) - Decimal(close["TAX"])
-assert net == Decimal(close["NETRTLOS"])
-print(before["BSOPTQTY"], now["BCOPTQTY"], net)
-```
 
 ## 3. 取得套件，先測載入
 
@@ -123,7 +82,7 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QINVF --login-onl
 
 **請在私人終端機操作，先關閉投影、錄影和轉錄。** 預設遮蔽金額與部位，選單仍會顯示帳號末三碼、子帳末兩碼和結果筆數。查詢時輸入當次清單的編號。即使只有一個也必須選。若無法辨識或尾碼相同，按 Ctrl+C 停止。
 
-每行都是一次新登入和一項查詢，預留 2 次。七行各跑一次共 14 次，加上第 4 節為 15 次。不要整段貼上。`QBalF` 的 `USD` 可改 `NTD`、`JPY`、`HKD` 或 `ALL`。`QHOIF` 日期是語法範例，請改成本人可查的短區間。歷史保留期、允許跨度及適用日期須向券商確認。
+每行含 `--task` 的查詢都是一次新登入和一項查詢，預留 2 次。七行各跑一次共 14 次，加上第 4 節為 15 次。不要整段貼上。`QBalF` 的 `USD` 可改 `NTD`、`JPY`、`HKD` 或 `ALL`。做 `QHOIF` 時先執行兩行日期輸入，再查詢本人可查的短區間。歷史保留期、允許跨度及適用日期須向券商確認。
 
 ### Windows PowerShell
 
@@ -134,7 +93,9 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QINVF --login-onl
 & $py -m live sor --sdk $sdk --task QYINVF
 & $py -m live sor --sdk $sdk --task QYOpnPosF
 & $py -m live sor --sdk $sdk --task QOIF
-& $py -m live sor --sdk $sdk --task QHOIF --start-date 2026-12-21 --end-date 2026-12-24
+$FIRST = Read-Host "起日 YYYY-MM-DD"
+$LAST = Read-Host "迄日 YYYY-MM-DD"
+& $py -m live sor --sdk $sdk --task QHOIF --start-date "$FIRST" --end-date "$LAST"
 ```
 
 ### Mac 終端機
@@ -146,7 +107,9 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QOpnPosF
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QYINVF
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QYOpnPosF
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QOIF
-python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-date 2026-12-21 --end-date 2026-12-24
+printf '起日 YYYY-MM-DD ' && read -r FIRST
+printf '迄日 YYYY-MM-DD ' && read -r LAST
+python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-date "$FIRST" --end-date "$LAST"
 ```
 
 若要先查空表原因，可在同一行加 ` --diagnose`，不額外發送請求。見[第 11B 課](diagnose.md)。此模式不能與 `--show-values`、`--login-only` 同用。
@@ -179,6 +142,6 @@ Windows 查 `$LASTEXITCODE`，Mac 查 `echo $?`。退出碼 0 代表所選步驟
 2. [要求組裝](../live/records.py)保留券商及帳號前導零。前三項使用 `bkno/ivac/subac`，後四項依 V1R6 使用 `Bkno/Ivac/Subac`。無子帳省略，有子帳使用七碼數字，位數不足向左補零。只使用登入清單的帳戶。
 3. [接收器](../live/sor.py)先配對同一工作階段及 `WorkID`。驗證 `BKNO` 和帳號、非空子帳的對應證據、出現時的 `TASKID` 與錯誤欄。任何一列不符就拒絕整批。若版本無法回傳足夠的身分資料，請先向券商核對。
 4. 權益限明選幣別。`ALL` 可含約當台幣，不可把約當列和原幣列重複相加。留倉報表使用 `EXG`，V1R6 沖銷表為 `EXH`。對帳時以實際欄位和合約定義為準。原始委託序號、營業員與操盤員等欄位不列印。
-5. 可讀[合成測試](../tests/test_foreign.py)與[原生回呼重播](../tests/binding_replay.py)。兩平台用相同的解析條件。合成測試通過仍需在自己的授權環境核對實際回覆，尤其零筆、選擇權、子帳、多幣別及歷史區間。
+5. 需要長期保存時，使用[完整批次與損益核對](reconcile.md)，不要把終端機輸出當成完整 CSV。
 
 [核對 SOR 作業與動態表格](sorapi.md)　·　[核對版本與限制](coverage.md)　·　[下一步練習空表排查](diagnose.md)

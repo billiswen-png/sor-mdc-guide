@@ -35,7 +35,6 @@ p{margin:.65em 0 0}footer,.hint{font-size:.88em;color:#566278}
 <nav aria-label="逐根查閱"><button id="first">最早</button><button id="prev">上一根</button><button id="next">下一根</button><button id="last">最新</button></nav>
 <span class="hint"><b class="rise">紅漲</b>　<b class="fall">綠跌</b>　橘框未確認　虛線為時間間隔</span></div>
 </section>
-<nav id="steps" aria-label="合成案例步驟"></nav>
 <p id="note"></p>
 <footer><p>台北時間 · 以開盤分鐘標示 · 每個週期最多顯示最近 120 根。點圖或用鍵盤 ← → 查看單根。缺少的分鐘不補價。</p></footer>
 </main>
@@ -48,11 +47,11 @@ const canvas=document.querySelector('canvas');
 const ctx=canvas.getContext('2d');
 const labels={CLOSED:'已收盤',OPEN:'形成中',PARTIAL:'分鐘未齊',CONFLICT:'資料衝突',STALE:'待核對'};
 const periods=[1,5,15];
-let period=1, step=data.demo?0:data.frames.length-1, selected=-1, start=0, bars=[], xstep=1;
-if(!data.demo&&periods.includes(+location.hash.slice(1)))period=+location.hash.slice(1);
+let period=1, step=data.frames.length-1, selected=-1, start=0, bars=[], xstep=1;
+if(periods.includes(+location.hash.slice(1)))period=+location.hash.slice(1);
 const active=data.watching&&Math.abs(Date.now()/1000-data.generated)<12;
-el('title').textContent=(data.demo?'模擬  ':'TAIFEX  ')+data.symbol;
-el('tag').textContent=data.demo?'合成重播 · 無連線':active?'本機快照 · 定時重讀':'本機快照 · 已停止更新';
+el('title').textContent='TAIFEX  '+data.symbol;
+el('tag').textContent=active?'本機快照 · 定時重讀':'本機快照 · 已停止更新';
 function buttons(id,names,callback){
   names.forEach((name,i)=>{
     const button=document.createElement('button');
@@ -63,9 +62,8 @@ function buttons(id,names,callback){
 }
 buttons('period',periods.map(p=>p+' 分 K'),i=>{
   period=periods[i];
-  if(!data.demo)location.hash=String(period);
+  location.hash=String(period);
 });
-if(data.demo)buttons('steps',data.frames.map((f,i)=>(i+1)+' '+f.title),i=>{step=i});
 function line(x,y,x2,y2,color,width=1){
   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
   ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
@@ -118,13 +116,12 @@ function draw(){
     label.textContent=name;span.append(label, i===0?r[0].slice(0,16).replace('T',' '):String(r[i]));
     el('quote').append(span);
   });
-  const status=r[6]==='OPEN'&&!active&&!data.demo?'STALE':r[6];
+  const status=r[6]==='OPEN'&&!active?'STALE':r[6];
   el('state').textContent=labels[status]+' · '+r[7]+' / '+period+' 分鐘';
   el('first').disabled=el('prev').disabled=selected===0;
   el('last').disabled=el('next').disabled=selected===all.length-1;
   el('note').textContent=f.note;
   [...el('period').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(periods[i]===period)));
-  [...el('steps').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
 }
 el('first').onclick=()=>{selected=0;draw()};
 el('prev').onclick=()=>{selected=Math.max(0,selected-1);draw()};

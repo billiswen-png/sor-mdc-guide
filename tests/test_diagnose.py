@@ -5,9 +5,10 @@ from io import StringIO
 import unittest
 from unittest.mock import patch
 
-from live.diagnose import GUIDE, assess, examples, main
+from live.diagnose import GUIDE, assess
+from tests.fixtures.diagnose import examples, main
 from live.foreign import FOREIGN, Filters
-from live.foreign_demo import ACCOUNT, OPTIONS, sample
+from tests.fixtures.foreign import ACCOUNT, OPTIONS, sample
 
 
 ZERO = b"big5\n\x02records\x04RowCount=0\n"

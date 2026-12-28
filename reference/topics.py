@@ -24,7 +24,7 @@ TASKS = {
 MESSAGES = {
     "0x80": ("指定作業", "OnSorTaskResultEvent", "依 WorkID 關聯單筆作業。教材只送國內兩項與國外七項唯讀查詢，仍須檢查資料列與錯誤。"),
     "0x81": ("委託要求", "OnSorRequestAckEvent / OnSorReportEvent", "含確認回覆的委託類別，ACK 不能當成交。僅辨識。"),
-    "0x83": ("回補要求", "OnSorReportEvent", "回補及後續回報可能涉及帳戶資料。教材不發送，用合成事件練習去重。"),
+    "0x83": ("回補要求", "OnSorReportEvent", "回補及後續回報可能涉及帳戶資料。教材不發送，請比對本人既有的正式回報。"),
     "0x84": ("無 ACK 委託要求", "OnSorReportEvent", "依 V1R6 此類別沒有一般委託確認回覆，不能因沒有 ACK 就重送。僅辨識。"),
 }
 

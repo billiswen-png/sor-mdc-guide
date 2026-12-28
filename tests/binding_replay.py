@@ -17,9 +17,10 @@ from live.sdk import verified_files
 from live.worker import operate
 from live.common import Problem
 from live.foreign import FOREIGN, Filters
-from live.foreign_demo import OPTIONS, sample
+from tests.fixtures.foreign import OPTIONS, sample
 from live.usage import Allowance, assign, today
-from bars.native import History, replay
+from tests.fixtures.native import replay
+from bars.native import History
 
 
 def declarations(files, name):
@@ -296,6 +297,30 @@ class BindingReplay(unittest.TestCase):
                     self.assertEqual("UNKNOWN" in output.getvalue(), expected != 0)
                     self.assertNotRegex(output.getvalue(), "private|DEMO|00001|00002")
         self.assertEqual(api.CSorTaskResult_OrigResult.call_count, 2 * len(FOREIGN))
+
+    def test_download_only_history_in_order(self):
+        from reconcile.worker import serve
+        api = self.sor
+        api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: (b"10", b"DEMO-00001")[j]
+        api.CSorTable_Fields.side_effect = lambda tab: self.s["CSorFields"](tab._obj.Impl_)
+        api.CSorFields_Count.side_effect = lambda ref: 2 if ref._obj.Impl_ == 1 else 0
+        api.CSorProperties_ToString.return_value = b"\x01RowCount=0"
+        self.s["raw_override"] = b"big5\n\x02records\x04RowCount=0\n"
+        periods = [["2026-01-02", "2026-01-03"], ["2026-01-04", "2026-01-05"]]
+        stream = iter([[["a", "b", "c"], ["x", "x", "x"], "ab"*32, periods, ""], 0,
+                       ["next", 1], ["next", 2]])
+        events = []
+        assign(today() + "/3", self.s)
+        with patch("reconcile.worker.time.sleep") as sleep:
+            serve(self.s, stream.__next__, lambda a, b: events.append((a, b)))
+            self.assertIn(((5,), {}), sleep.call_args_list)
+        self.assertEqual([v for k, v in events if k == "end"], [1, 2])
+        self.assertEqual([v[3] for k, v in events if k == "segment"], ["ZERO_ROWS"]*2)
+        self.assertEqual(api.CSorClient_SendSorRequest.call_count, 2)
+        for call in api.CSorClient_SendSorRequest.call_args_list:
+            _, code, buf, size = call.args
+            self.assertEqual((code, buf.raw[:size].split(b"\x01")[1]), (0x80, b"QHOIF"))
+        self.assertEqual(self.s["allowance"].left, 0)
 
     def test_foreign_empty_untyped_table_is_unknown(self):
         api = self.sor

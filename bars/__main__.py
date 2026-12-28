@@ -1,4 +1,4 @@
-"""python -m bars demo | probe | history | inspect | follow | export"""
+"""python -m bars probe | history | inspect | follow | export"""
 
 import argparse
 from pathlib import Path
@@ -9,7 +9,6 @@ import sys
 import time
 
 from live.common import Problem
-from . import demo
 from .link import connected
 from .model import SYMBOL, iso, minute
 from .output import chart, export
@@ -19,11 +18,11 @@ from .store import database, identity, inspect_data
 def options(argv=None):
     parser = argparse.ArgumentParser(description="TAIFEX 歷史下載、即時更新與 1 / 5 / 15 分 K")
     actions = parser.add_subparsers(dest="mode", required=True)
-    for name in ("demo", "inspect", "export", "probe", "history", "follow"):
+    for name in ("inspect", "export", "probe", "history", "follow"):
         p = actions.add_parser(name)
         if name != "probe":
             p.add_argument("--out", type=Path, required=name in ("inspect", "export"), help="獨立的本機資料夾")
-        if name in ("demo", "inspect", "export"):
+        if name in ("inspect", "export"):
             continue
         platform = p.add_mutually_exclusive_group(required=True)
         platform.add_argument("--sdk", type=Path, help="Windows 官網 PySor ZIP")
@@ -61,6 +60,9 @@ def window(a, now, latest=None):
     if a.mode == "history":
         if a.since:
             left, right = minute(a.since), minute(a.until)
+        else:
+            # 留給服務一個完整分鐘確認收盤，不把未收盤尾列強制改成收盤。
+            left, right = left - 60, right - 60
         if not 0 < right - left <= 86400 or right > now or left < 0:
             raise Problem("請選已結束的台北時間，單次大於 0 且至多 24 小時。")
         return left, right
@@ -127,24 +129,19 @@ def download(pipe, book, args, observer=None):
 
 def run(args, observer=None):
     home = Path.home() / "MDC-Classroom"
-    if args.mode == "demo":
-        path = args.out or home / "demo"
-        with database(path, "demo", demo.SYMBOL) as book:
-            for title, note in demo.simulate(book):
-                print(title, "|", note)
-            export(book, demo.frames())
-        return 0
     if args.mode in ("inspect", "export"):
         path = args.out.expanduser()
         if not (path / "mdc.sqlite3").is_file():
             raise Problem("請指定含 mdc.sqlite3 的課程資料夾。")
         source, symbol = identity(path / "mdc.sqlite3")
+        if source != "mdc":
+            raise Problem("只接受本人由 MDC 下載的資料。")
         if args.mode == "inspect":
             print(source, "TAIFEX", symbol)
             inspect_data(path / "mdc.sqlite3")
             return 0
         with database(path, source, symbol) as book:
-            export(book, demo.frames() if source == "demo" else None)
+            export(book)
         return 0
     if args.mode != "probe":
         window(args, int(time.time()))
@@ -161,7 +158,7 @@ def run(args, observer=None):
     with connected(args) as pipe:
         symbol = pipe.select(args)
         if args.mode == "probe":
-            print("PROBE OK | 歷史元件與合成測試通過，未登入或查詢。")
+            print("PROBE OK | 歷史元件載入與結構檢查通過，未登入或查詢。")
             return 0
         folder = args.out or home / ("TAIFEX-" + symbol)
         with database(folder, "mdc", symbol) as book:

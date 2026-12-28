@@ -1,8 +1,8 @@
-"""七項國外帳務合成練習。直接執行 python -m live.foreign_demo，不讀憑證或 SDK。"""
+"""開發用帳務解析測試資料，不加入學員版。"""
 
-from .common import Problem
-from .foreign import FOREIGN, Filters
-from .records import project, read_account, request
+from live.common import Problem
+from live.foreign import FOREIGN, Filters
+from live.records import project, read_account, request
 
 ACCOUNT = read_account("DEMO-00001")
 DATES = Filters(start="2026-01-02", end="2026-01-05")

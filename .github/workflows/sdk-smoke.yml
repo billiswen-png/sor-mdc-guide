@@ -33,7 +33,7 @@ jobs:
         run: |
           $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'
           python -m live probe --sdk $file
-      - name: Validate MDC history types and replay candles without sign-in
+      - name: Validate MDC history types without sign-in
         shell: pwsh
         run: |
           $file = Join-Path $env:RUNNER_TEMP 'PySor.zip'

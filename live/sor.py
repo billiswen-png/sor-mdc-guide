@@ -50,7 +50,7 @@ def read_table(api, table, wanted=None, *, with_columns=False):
     return (tuple(indexes), rows) if with_columns else rows
 
 
-def inspect_foreign(api, reply, table, task, account, filters):
+def inspect_foreign(api, reply, table, task, account, filters, row_tag=None):
     """只在已配對的回呼內讀原生指標。回到主執行緒的僅有結果分類和允許的欄位。"""
     tables = api.CSorTaskResult_TableCount(reply)
     if tables not in (0, 1) or bool(table.Impl_) != (tables == 1):
@@ -64,7 +64,7 @@ def inspect_foreign(api, reply, table, task, account, filters):
         names, records = read_table(api, table, with_columns=True)
     raw = api.CSorTaskResult_OrigResult(reply)
     return assess(task, account, filters, tables=tables, attributes=attributes,
-                  columns=len(names), records=records, raw=raw, names=names)
+                  columns=len(names), records=records, raw=raw, names=names, row_tag=row_tag)
 
 
 def accounts(rows, foreign=False):
@@ -94,6 +94,7 @@ class Ledger(Events):
         self.client = None
         self.foreign = foreign
         self.diagnose = diagnose
+        self.row_tag = None
         self.market = "國外" if foreign else "國內"
         self.eligible = ()
         self.sent = set()
@@ -136,7 +137,7 @@ class Ledger(Events):
         try:
             table = self.api.CSorTaskResult_NameTable(reply, b"records")
             if self.foreign:
-                values = inspect_foreign(self.api, reply, table, task, account, filters)
+                values = inspect_foreign(self.api, reply, table, task, account, filters, self.row_tag)
             else:
                 rows = read_table(self.api, table)
                 if not rows:
@@ -166,9 +167,9 @@ class Ledger(Events):
             finally:
                 self.api.CSorClient_Delete(byref(self.client))
 
-    def login(self):
+    def login(self, *, provide=None):
         app = self.application() if self.application else (b"PySorTester", b"0.0.1.0", b"SINOPAC")
-        host, user, password = credentials("SOR")
+        host, user, password = (provide or credentials)("SOR")
         # Windows 使用官網 PySor 應用識別，Linux 依券商核發的設定互動輸入。
         self.allowance.take()
         accepted = self.api.CSorClient_Connect(
@@ -180,10 +181,8 @@ class Ledger(Events):
         print(f"SOR ApReady | 可選{self.market}期權帳戶 {len(items)} 個")
         return items
 
-    def query(self, account, task, seq, show, filters=Filters()):
+    def fetch(self, account, task, seq, filters=Filters()):
         self.check()
-        if self.diagnose and show:
-            raise Problem("診斷模式不得解除遮蔽。")
         if not self.ready or self.pending or self.api.CSorClient_State(byref(self.client)) != 3:
             raise Problem("SOR 尚未就緒或仍有未完成的查詢。")
         if (task in FOREIGN) != self.foreign or account not in self.eligible or seq in self.sent:
@@ -199,7 +198,15 @@ class Ledger(Events):
             self.pending = None
             raise Problem("SOR 查詢未受理，請檢查權限與流量限制。")
         work_id, rows = self.wait(time.monotonic() + 20, task)
-        if work_id == key and isinstance(rows, Outcome):
+        if work_id != key:
+            raise Problem("SOR 查詢序號不符。")
+        return rows
+
+    def query(self, account, task, seq, show, filters=Filters()):
+        if self.diagnose and show:
+            raise Problem("診斷模式不得解除遮蔽。")
+        rows = self.fetch(account, task, seq, filters)
+        if isinstance(rows, Outcome):
             if self.diagnose:
                 print(f"DIAG {task} | WorkID=matched | {rows.summary()}")
             if rows.code != "PARSED":
@@ -208,10 +215,10 @@ class Ledger(Events):
             if rows.review_dates:
                 print(f"DATE_REVIEW | {rows.date_summary()}，成交日和平倉成交日範圍不同，請先逐筆核對。")
             rows = rows.values
-        if work_id == key and rows == []:
+        if rows == []:
             print(f"{task} UNKNOWN | EMPTY_TABLE，回覆沒有欄位和資料列。請核對資格、報表日期及資料範圍。")
             return False
-        if work_id != key or not rows:
+        if not rows:
             print(f"{task} UNKNOWN | 無法確認資料，請核對權限、回覆與欄位。")
             return False
         print(f"{task} PARSED | {len(rows)} 筆" + ("" if show else "，數值已遮蔽"))

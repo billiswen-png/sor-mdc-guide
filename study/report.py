@@ -1,11 +1,10 @@
-"""可離線閱讀的樣本外比較。公開報告只使用內建合成行情。"""
+"""可離線閱讀的樣本外比較。"""
 
 from html import escape
 from itertools import accumulate
 from pathlib import Path
 from string import Template
 
-from .design import DEMO, synthetic
 from .research import ARMS, fit, verify
 
 LABELS = {"base": "原策略", "fixed": "固定首輪", "rolling": "逐輪重選"}
@@ -106,8 +105,8 @@ def render(report, final=None, public=False):
     risk = "" if not plan["risk_pct"] else f'每筆 {escape(plan["risk_pct"])}%　'
     units = "每日 " + escape(plan["day_window"]) + " 完整時段" if plan["day_window"] else "分鐘"
     side = "只做多" if plan["long_only"] else "多空"
-    tax = plan["tax_rate"] if plan["tax_rate"] is not None else ("0" if plan["product"] == "DEMO" else "0.00002")
-    work = "合成練習" if plan["product"] == "DEMO" else "私人行情，請勿散布"
+    tax = plan["tax_rate"] if plan["tax_rate"] is not None else "0.00002"
+    work = "私人行情，請勿散布"
     title = "已開啟最終段" if final is not None else "最終段未評分"
     guide = '<a href="audit.html">第 27 課　如何解讀與查錯 →</a>' if public else "完整設定與候選排名請見實驗目錄。"
     template = Template(Path(__file__).with_name("template.html").read_text(encoding="utf-8"))
@@ -128,10 +127,3 @@ def render(report, final=None, public=False):
         objective="淨損益減最大回撤" if plan["objective"] == "net-dd" else "淨損益",
         guide=guide,
     )
-
-
-def sample():
-    rows = synthetic()
-    report, _ = fit("SIM.01", rows, DEMO)
-    test, _ = verify("SIM.01", rows, DEMO, report)
-    return render(report, test, public=True)

@@ -1,28 +1,13 @@
-<h1>SOR 與 MDC 串接實作</h1>
-<p class="lede">先<a href="start.html">選擇學習路線</a>，用 <a href="connect.html">Windows</a> 或 <a href="mac.html">Mac</a> 串接行情與帳務。也可以練習<a href="foreign.html">國外帳務七項查詢</a>、<a href="diagnose.html">排查空表</a>、<a href="reference.html">查 API 指令</a>或<a href="chart.html">看 K 線重播</a>。</p>
-<div class="tracks" role="group" aria-label="選擇示範">
-  <button type="button" data-track="mdc" aria-pressed="true">MDC 行情</button>
-  <button type="button" data-track="sor" aria-pressed="false">SOR 帳務</button>
-  <button type="button" data-track="reports" aria-pressed="false">委託回報</button>
-</div>
-<section class="demo" aria-label="合成事件重播">
-  <div aria-live="polite" aria-atomic="true">
-    <div class="meta"><span id="tag">MDC</span><span id="position">01 / 06</span></div>
-    <h2 id="event">Connected (3)</h2>
-    <p id="note">連線已建立，等待登入與資源同步。</p>
-    <div class="meter" aria-hidden="true"></div>
+<h1>SOR / MDC 技術手冊</h1>
+<p class="lede">用本人的永豐期貨正式帳戶，從 Python 登入到行情研究與帳務核對。<br>支援 Windows 與 Mac，所有查詢在自己的電腦執行。</p>
+<section class="focus-course">
+  <div><b>11C　/　SOR　·　QHOIF</b><h2>一筆沖銷，如何核對損益？</h2>
+    <p>先規劃查詢區間，下載成交與平倉明細。按商品和原幣別核算，再用自己的對帳單確認差額。</p>
+    <a href="reconcile.html">開始分段下載與對帳　→</a>
   </div>
-  <div class="controls">
-    <button type="button" id="restart">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.3 10A8.5 8.5 0 1 1 5 17"/></svg>重播
-    </button>
-    <button type="button" id="back" disabled>上一步</button>
-    <button type="button" id="forward">下一步
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-    </button>
-  </div>
+  <ol><li><span>01</span>查詢分段<small>segments.csv</small></li><li><span>02</span>逐筆核算<small>details.csv</small></li><li><span>03</span>對帳差額<small>comparison.csv</small></li></ol>
 </section>
-<noscript>互動重播需要 JavaScript，所有課程也可從 <a href="setup.html">第 1 課</a> 閱讀。</noscript>
+<p class="quick-links"><a href="foreign.html">七項國外帳務</a><a href="diagnose.html">空表排查</a><a href="reference.html">API 指令索引</a><a href="usage.html">每日用量</a></p>
 <section class="start">
   <h2>開始建置</h2>
   <a href="start.html"><b>00</b><strong>選擇學習路線</strong><span>辨認介面與申請進度</span>
@@ -43,7 +28,7 @@
   <a href="history.html"><b>05</b><strong>歷史行情與 K 線</strong><span>下載、儲存與即時更新 · 雙平台</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </a>
-  <a href="review.html"><b>06</b><strong>完成研究報告</strong><span>檢查缺口和成本 · 合成資料</span>
+  <a href="review.html"><b>06</b><strong>完成研究報告</strong><span>本人下載檔 · 核對缺口與週期</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </a>
   <a href="strategy.html"><b>07</b><strong>策略回測與模擬交易</strong><span>寫策略、算成本、接行情、核對績效</span>
@@ -56,6 +41,4 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
   </a>
 </section>
-<p class="lede">合成報告　<a href="example.html">基礎回測</a>　·　<a href="risk-example.html">風控前後</a>　·　<a href="study-example.html">樣本外驗證</a></p>
-<p class="lede">實際連線前請<a href="usage.html">試算今日用量</a>。課程暫定每日最多 1,000 次。</p>
-<script type="application/json" id="scenarios">{{events}}</script>
+<p class="lede">教學用量每日上限 1,000 次。操作前請核對同帳戶其他程式的用量。策略成交只在本機模擬，程式不送委託。</p>

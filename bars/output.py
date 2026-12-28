@@ -33,8 +33,8 @@ def frame(rows, title, note):
     return {"title": title, "note": note, "series": series}
 
 
-def html(symbol, demo, frames, watching=False):
-    payload = {"symbol": symbol, "demo": demo, "frames": frames, "watching": watching,
+def html(symbol, frames, watching=False):
+    payload = {"symbol": symbol, "frames": frames, "watching": watching,
                "generated": int(time.time()) if watching else 0}
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
     return template.replace("__BARS_DATA__", json.dumps(payload, ensure_ascii=False,
@@ -47,7 +47,7 @@ def chart(book, active=False, frames=None):
                 "這是已儲存的本機快照。最後一根未確認收盤時會標記待核對。")
         frames = [frame(book.rows(1815), "觀察中" if active else "已停止", note)]
     with replace(book.folder / "chart.html") as f:
-        f.write(html(book.symbol, book.source == "demo", frames, active))
+        f.write(html(book.symbol, frames, active))
 
 
 def export(book, frames=None):

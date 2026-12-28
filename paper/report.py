@@ -1,4 +1,4 @@
-"""完全本機的 HTML、CSV 和 JSON。公開範例只從記憶體中的合成棒產生。"""
+"""完全本機的 HTML、CSV 和 JSON。"""
 
 import csv
 from datetime import datetime
@@ -8,9 +8,6 @@ from pathlib import Path
 from string import Template
 
 from bars.model import TZ
-from .data import example
-from .engine import Model, Portfolio
-from .stream import simulate
 
 REASONS = {"STOP_LOSS": "停損", "TAKE_PROFIT": "停利", "TRAIL": "移動停損",
            "DAILY_LOSS": "日損出場", "STRATEGY": "策略"}
@@ -22,10 +19,10 @@ TABLES = {
     "trades": "entry exit position entry_price exit_price gross fees tax net reason",
     "equity": "minute event mark position floating equity drawdown drawdown_pct",
 }
-MODES = {"backtest": "歷史回測", "replay": "離線事件重播", "live": "即時行情模擬"}
+MODES = {"backtest": "歷史回測", "replay": "收盤重播", "live": "即時行情模擬"}
 METHODS = {
     "backtest": "收盤後判斷，以下一分鐘的開盤價加計不利滑價。",
-    "replay": "從歷史棒人工安排更新，使用下一分鐘的模擬末價加計滑價，無法還原逐筆成交。",
+    "replay": "只使用下一根正式收盤價加計滑價，不推測分鐘內的路徑。",
     "live": "只採次分後續批次中累計量增加的即時更新，模擬成交價另計不利滑價。",
 }
 STATUS = {"COMPLETE": "已跑完所選區間", "OBSERVED": "已結束觀察，僅涵蓋收到的事件",
@@ -120,18 +117,13 @@ def render(p, partial=False, public=False):
         note=STATUS[s["status"]], fees=listing(info), stats=listing(stats), plot=chart(p),
         start=local(s["start"]), end=local(s["end"]), net=fmt(s["net"]), rate=fmt(s["return_pct"], "%"),
         dd=fmt(s["max_drawdown"]), dd_pct=fmt(s["max_drawdown_pct"], "%"), position=p.position,
-        label="合成案例" if config.product == "DEMO" else "私人行情 · 請勿散布",
+        label="私人行情 · 請勿散布",
         fast=config.fast, slow=config.slow, rule=rule,
         fee=config.fee, slip=config.slippage, tax=config.tax_rate, point=config.point,
         rows="".join(map(row, p.trades[-100:])) or '<tr><td colspan="9">尚無已平倉交易</td></tr>',
         guide='<a href="performance.html">第 19 課　逐項核對報告 →</a>' if public else
               "完整明細請見同目錄的 CSV 與 summary.json。",
     )
-
-
-def sample():
-    account = simulate(Portfolio(Model(), "SIM.01", "backtest"), example())
-    return render(account, public=True)
 
 
 def save(p, parent, partial=False, name=None):

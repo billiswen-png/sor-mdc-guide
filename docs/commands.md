@@ -12,8 +12,8 @@
 
 ```powershell
 py -3.13 -m reference QBal
-py -3.13 -m lab all
-py -3.13 -m bars demo
+py -3.13 -m reconcile --help
+py -3.13 -m bars --help
 py -3.13 -m live.usage
 ```
 
@@ -21,12 +21,12 @@ py -3.13 -m live.usage
 
 ```bash
 python3 -m reference QBal
-python3 -m lab all
-python3 -m bars demo
+python3 -m reconcile --help
+python3 -m bars --help
 python3 -m live.usage
 ```
 
-`lab all` 重播合成事件。`bars demo` 匯出合成 K 線，之後可用 `paper demo --compare` 與 `study demo` 練習[風控比較](compare.md)和[樣本外驗證](optimize.md)。`live.usage` 只讀取或初始化本機的台北日期計數。
+`reconcile --help` 會列出分段與對帳工具。先讀[第 11C 課](reconcile.md)設定日期與私人目錄，`plan`、`report`、`compare` 都是 0 次，`download` 預留一次登入加上未完成段數。
 
 ## 2. 合法取得套件後，核對檔案與載入
 
@@ -115,7 +115,7 @@ python3 -m bars follow --mdc-sdk "$MDC" --context "$CTX" --root TXF --seconds 12
 | `--seconds` | `live / maclab` 報價 5–300 秒，預設 30。`bars follow` 5–900 秒，預設 120 |
 | `--task` | `QBal`、`QINV`、`both` 和[國外七項](foreign.md)。大小寫要相符。預設只查國內兩項，國外限 `sor` 模式 |
 | `--currency` | `QBalF` 明選 USD、NTD、JPY、HKD 或 ALL |
-| `--diagnose` | [國外單項查詢的空表與日期診斷](diagnose.md)，同一次回覆，不能同時使用 `--login-only` 或 `--show-values`。離線重播用 `python -m live.diagnose` |
+| `--diagnose` | [國外單項查詢的空表與日期診斷](diagnose.md)，同一次回覆，不能同時使用 `--login-only` 或 `--show-values` |
 | `--start-date`、`--end-date` | `QHOIF` 成對指定 YYYY-MM-DD |
 | `--gap` | SOR 雙查詢的等待秒數，3–300，預設 3。`study` 的同名參數代表隔離區間長度 |
 | `--show-values` | 只在私人終端機解除部分金額與價格遮罩。請勿投影。`bars` 的正式歷史檔本身就含行情 |

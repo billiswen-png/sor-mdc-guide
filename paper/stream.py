@@ -1,6 +1,5 @@
 """第 17、18 課。分 K 回測、離線事件重播與即時行情共用同一個帳本。"""
 
-from dataclasses import replace
 
 from bars.model import Bar, REALTIME, OPEN, UPDATE, CLOSE, iso
 from live.common import Problem
@@ -85,21 +84,9 @@ def simulate(account, rows, since=None, until=None):
         for bar in selected:
             account.on_bar(bar)
     elif account.mode == "replay":
-        # 人工排出事件順序：開盤首筆作基準，有第二筆才以該分末價模擬最後一次更新。
-        # 策略在這一分的 CLOSE 以前看不到這一分的收盤價。
-        feed = Forward(account)
-        def open_event(b):
-            first = replace(b, high=b.open, low=b.open, close=b.open, volume=1, state="OPEN")
-            return first, REALTIME | OPEN, "WRITE"
-
-        feed(None, [open_event(selected[0])], selected[0].start)
-        for i, bar in enumerate(selected):
-            if bar.volume > 1:
-                feed(None, [(replace(bar, state="OPEN"), REALTIME | UPDATE, "WRITE")], bar.start + 59)
-            batch = [(bar, REALTIME | CLOSE, "WRITE")]
-            if i + 1 < len(selected):
-                batch.append(open_event(selected[i + 1]))
-            feed(None, batch, bar.start + 60)
+        # 只重播已收到的收盤棒，不補開盤事件、時間點或成交量增量。
+        for bar in selected:
+            account.on_replay(bar)
     else:
         raise Problem("未指定離線模式。")
     return account

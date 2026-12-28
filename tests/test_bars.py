@@ -12,10 +12,11 @@ from threading import Event
 import unittest
 from unittest.mock import Mock, patch
 
-from bars import demo
+from tests.fixtures import demo
 from bars.__main__ import download, options, run, window
 from bars.model import Bar, aggregate, decode, minute, iso
-from bars.native import History, replay, request, stamp
+from tests.fixtures.native import replay
+from bars.native import History, request, stamp
 from bars.store import database
 from live.common import Problem
 from live.usage import Allowance, today
@@ -84,7 +85,7 @@ class Types(unittest.TestCase):
         self.api.mdca_history_unsubscribe.assert_not_called()
 
     def test_no_order_or_sor_calls(self):
-        for file in Path(demo.__file__).parent.glob("*.py"):
+        for file in (Path(__file__).resolve().parents[1]/"bars").glob("*.py"):
             for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Attribute):
                     self.assertFalse(node.attr.lower().startswith(("csor", "send_order", "mdca_quotation_")))
@@ -136,7 +137,7 @@ class Storage(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name) / "行情 練習"
-        self.book = self.enterContext(database(self.root, "demo", "SIM.01"))
+        self.book = self.enterContext(database(self.root, "mdc", "SIM.01"))
         self.book.start("follow", T, None)
 
     def test_cumulative_duplicate_stale_and_conflict(self):
@@ -161,15 +162,17 @@ class Storage(unittest.TestCase):
         self.book.put([wire()], T + 61)
         self.book.put([], T + 61)
         self.assertEqual(len(self.book.rows()), 1)
-        for key in [("mdc", "SIM.01"), ("demo", "OTHER")]:
+        for key in [("demo", "SIM.01"), ("mdc", "OTHER")]:
             with self.assertRaises(Problem), database(self.root, *key):
                 pass
 
     def test_demo_and_export(self):
         target = self.root.parent / "示意"
         with redirect_stdout(StringIO()):
-            for mode in ("demo", "demo", "export"):
-                run(options([mode, "--out", str(target)]))
+            with database(target, "mdc", demo.SYMBOL) as book:
+                list(demo.simulate(book))
+            for _ in range(2):
+                run(options(["export", "--out", str(target)]))
         with (target / "bars-1m.csv").open(encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
         self.assertEqual(len(rows), 61)
@@ -227,7 +230,7 @@ class Storage(unittest.TestCase):
         with patch("bars.__main__.connected") as connect:
             for target in (self.root, self.root.parent):
                 with self.assertRaises(Problem):
-                    run(options(["history", "--sdk", "example", "--out", str(target)]))
+                    run(options(["history", "--sdk", "example", "--symbol", "OTHER", "--out", str(target)]))
             connect.assert_not_called()
 
     def test_history_missing(self):

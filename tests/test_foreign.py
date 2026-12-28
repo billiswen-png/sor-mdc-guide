@@ -12,7 +12,7 @@ from unittest.mock import patch
 from live import __main__ as win, usage
 from live.common import Problem
 from live.foreign import CURRENCIES, FOREIGN, REQUIRED, Filters
-from live.foreign_demo import ACCOUNT, DATES, OPTIONS, main, sample
+from tests.fixtures.foreign import ACCOUNT, DATES, OPTIONS, main, sample
 from live.records import project, raw_table, read_account, request
 from live.sor import accounts
 from maclab import __main__ as mac, container
@@ -201,7 +201,7 @@ class ForeignTest(unittest.TestCase):
         for prefix, module, flag in (("& $py -m live sor ", "live", "--sdk"),
                                      ("python3 -m maclab sor ", "maclab", "--sor-sdk")):
             names = []
-            for line in lesson.splitlines():
+            for line in lesson.replace("$FIRST", "2026-01-02").replace("$LAST", "2026-01-05").splitlines():
                 if not line.startswith(prefix):
                     continue
                 opt = parse(module, ["sor", *shlex.split(line[len(prefix):])])
@@ -218,7 +218,7 @@ class ForeignTest(unittest.TestCase):
         lesson = (ROOT / "docs/foreign.md").read_text(encoding="utf-8")
         for prefix, module in (("& $py -m live sor ", "live"), ("python3 -m maclab sor ", "maclab")):
             names = []
-            for line in lesson.splitlines():
+            for line in lesson.replace("$FIRST", "2026-01-02").replace("$LAST", "2026-01-05").splitlines():
                 if not line.startswith(prefix):
                     continue
                 opt = parse(module, ["sor", *shlex.split(line[len(prefix):])])

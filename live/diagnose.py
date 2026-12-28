@@ -1,10 +1,9 @@
-"""國外帳務回覆的結構檢查。python -m live.diagnose 只跑合成範例，不讀取 SDK 或帳戶。"""
+"""國外帳務回覆的結構檢查。"""
 
 from dataclasses import dataclass, field
 import re
 
 from .common import Problem
-from .foreign import Filters
 from .records import project, raw_table
 
 
@@ -158,7 +157,7 @@ def date_scope(values, filters):
     return tuple(classify(key) for key in DATES)
 
 
-def assess(task, account, filters, *, tables, attributes, columns, records, raw, names=None):
+def assess(task, account, filters, *, tables, attributes, columns, records, raw, names=None, row_tag=None):
     """SDK 缺表時才允許由單表原文取得資料。明示空表和有資料的原文衝突時停止。"""
     sdk_n = raw_n = raw_rows = None
     sdk_rows = None if records is None else len(records)
@@ -203,52 +202,11 @@ def assess(task, account, filters, *, tables, attributes, columns, records, raw,
             scope = date_scope(values, filters)
             if "in" not in scope[:2]:
                 return result("DATE_MISMATCH")
+            if row_tag:
+                for record, value in zip(records, values, strict=True):
+                    value["REF"] = row_tag(record)
         return result("PARSED", values)
     except Reject as issue:
         return result(issue.args[0])
     except (Problem, UnicodeError):
         return result("ROW_REJECTED")
-
-
-def examples():
-    from .foreign_demo import ACCOUNT, DATES as PERIOD, sample
-
-    def case(props, *, declared=None):
-        original = props if declared is None else declared
-        return assess("QINVF", ACCOUNT, Filters(), tables=1, attributes=props,
-                      columns=0, records=[],
-                      raw=b"big5\n\x02records\x04" + original.replace(b"\x01", b"\x04") + b"\n")
-
-    yield case(b"RowCount=0")
-    yield case(b"")
-    yield case(b"RowCount=0\x01ErrMsg=" + "未授權".encode("cp950"))
-    yield case(b"RowCount=0\x01MSG=Invalid date")
-    yield case(b"RowCount=0\x01ErrCode=17")
-    yield case(b"RowCount=0", declared=b"RowCount=1")
-    yield case(b"RowCount=0\x01ROWCOUNT=0")
-    for label in ("missing", "outside", "split"):
-        task = "QINVF" if label == "missing" else "QHOIF"
-        row = sample(task)
-        if label == "missing":
-            row.pop("ACNO")
-        else:
-            row.update(OSTRDDT=b"2025/12/31", ORDDT=b"2026/01/08")
-            if label == "outside":
-                row.update(TRDDT=b"2026/01/01")
-        raw = (b"big5\n\x02records\x04RowCount=1\n\x03" + b"\x01".join(k.encode() for k in row)
-               + b"\n" + b"\x01".join(row.values()) + b"\n")
-        yield assess(task, ACCOUNT, PERIOD if task == "QHOIF" else Filters(), tables=1,
-                     attributes=b"\x01RowCount=1", columns=len(row), records=[row], raw=raw)
-
-
-def main():
-    print("OFFLINE | 十組合成回覆。未登入，電文 0 次。")
-    for case in examples():
-        print(case.summary())
-        print("  " + GUIDE[case.code])
-        if case.review_dates:
-            print("  DATE_REVIEW | 成交日期和平倉成交日範圍不同。")
-
-
-if __name__ == "__main__":
-    main()

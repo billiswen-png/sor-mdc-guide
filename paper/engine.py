@@ -8,13 +8,13 @@ from live.common import Problem
 from . import strategy
 
 
-# MDC 商品根、每點金額、每跳點數。DEMO 只用於合成棒。
-PRODUCTS = {"TX": ("TXF", 200, 1), "MTX": ("MXF", 50, 1), "DEMO": ("SIM", 50, 1)}
+# MDC 商品根、每點金額、每跳點數。
+PRODUCTS = {"TX": ("TXF", 200, 1), "MTX": ("MXF", 50, 1)}
 
 
 @dataclass(frozen=True)
 class Model:
-    product: str = "DEMO"
+    product: str = "MTX"
     fast: int = 2
     slow: int = 5
     capital: int = 1_000_000
@@ -110,6 +110,10 @@ class Portfolio:
     def on_update(self, start, price, volumes, ready):
         if ready is not None and self.pending is ready:
             self.match(start, price, "UPDATE", volumes)
+
+    def on_replay(self, bar):
+        self.match(bar.start, int(bar.close), "NEXT_CLOSE")
+        self.close(bar)
 
     def on_bar(self, bar):
         self.match(bar.start, int(bar.open), "OPEN")

@@ -20,7 +20,7 @@ py -3.13 -m live.usage
 python3 -m live.usage
 ```
 
-例如已計 994 次，今天還有 6 次。此時預設 `both` 一次需要 7 次，整個工作會在登入前停止。本機仍保留 6 次，離線練習可繼續進行。
+若今天餘額不足以完成整個工作，會在登入前停止。可繼續使用本機報表。
 
 ## 2. 查一次會預留多少
 
@@ -31,14 +31,15 @@ python3 -m live.usage
 | `live mdc` 或 `maclab mdc` | 登入、商品主檔、快照、訂閱 | 4 |
 | `live sor` 或 `maclab sor` | 登入、權益、未平倉 | 3 |
 | `sor --task QBal` 或 `sor --task QINV` | 登入、單一帳務查詢 | 2 |
-| [國外空表排查](diagnose.md) | `live.diagnose` 離線重播。實際查詢的 `--diagnose` 僅分析同一回覆，不主動查另一期間 | 離線 0，連線每行含登入 2 |
-| [國外帳務七項](foreign.md) | 單選一項含 SOR 登入。七行各執行一次合計 14 次。`live.foreign_demo` 只用合成回覆 | 每行 2，合成 0 |
+| [國外空表排查](diagnose.md) | `--diagnose` 僅分析同一回覆 | 含登入 2 |
+| [國外帳務七項](foreign.md) | 單選一項含 SOR 登入。七行各執行一次合計 14 次 | 每行 2 |
+| [QHOIF 批次](reconcile.md) | `download` 或 `--resume` 預留新登入與未完成段落，最多 62 段。完全快取或 `plan`、`report`、`compare` 不送電文 | 1 ＋ 未完成段數，純本機 0 |
 | `both` | 上述兩個服務完整執行，若只選一種帳務則減一次 | 7 或 6 |
 | `--login-only` | 每一個選取的服務各一次 | 1 或 2 |
 | `bars history` 或 `bars follow` | 登入、商品主檔、一次歷史請求或即時歷史訂閱 | 3 |
 | `paper live`，含 `--compare` | 共用一次 `follow`，兩份帳本使用同一條訂閱，不另開輪詢 | 3 |
-| [`study` 的 demo、plan、fit、verify](optimize.md) | 只用合成棒或已保存的本機資料。160 次訓練也不重查歷史 | 0 |
-| `paper demo`、`paper backtest`、`paper replay` | 在本機產生報告，重跑不請求行情 | 0 |
+| [`study` 的 plan、fit、verify](optimize.md) | 本人已下載行情，本機訓練不重查 | 0 |
+| `paper backtest`、`paper replay` | 在本機產生報告，重跑不請求行情 | 0 |
 | 離線模擬、`check`、`probe`、`bars inspect`、匯出、研究報告 | 不提出券商查詢 | 0 |
 
 每次主動登入也保守計一次。同一訂閱持續收到的回呼、本機重算 K 線與重新整理圖表不另扣。即使額度用完，程式仍會解除訂閱和釋放連線。原生元件內部通訊與伺服器實際計數可能不同。
@@ -64,4 +65,4 @@ python3 -m live.usage
 
 若另一部裝置今天已使用 80 次，而本機尚未計入，可在原指令後加 `--add-external 80`。這個指令會**在既有總數上加計一次**。再次執行會再加 80，最多記到 1,000。只能增加，沒有調低或清零指令。無法確定其他用量時，先暫停連線，改做離線課程。
 
-[申請與測試](application.md)　·　[第 00 課](start.md)　·　[第 15 課合成研究報告](review.md)
+[申請與測試](application.md)　·　[第 00 課](start.md)　·　[第 15 課本機研究報告](review.md)

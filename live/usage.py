@@ -11,6 +11,7 @@ from .common import Problem
 from .foreign import FOREIGN
 
 LIMIT = 1000
+MAX_SEGMENTS = 62
 TAIPEI = timezone(timedelta(hours=8))
 
 
@@ -71,6 +72,12 @@ def reserve(mode, task="both", login_only=False):
     count = planned(mode, task, login_only)
     if not count:
         return "-"
+    return reserve_count(count)
+
+
+def reserve_count(count):
+    if type(count) is not int or not 1 <= count <= MAX_SEGMENTS + 1:
+        raise Problem("預留批次大小異常。")
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise Problem("請在本機互動終端機執行。")
     day, used = record(count)
@@ -85,7 +92,7 @@ class Allowance:
         self.day, self.left = "", 0
         if ticket != "-":
             day, _, count = ticket.partition("/")
-            if day != today() or count not in tuple(map(str, range(1, 8))):
+            if day != today() or count not in tuple(map(str, range(1, MAX_SEGMENTS + 2))):
                 raise Problem("預留日期或次數無效，請從教材主程式重新啟動。")
             self.day, self.left = day, int(count)
 

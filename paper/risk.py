@@ -9,10 +9,6 @@ from live.common import Problem
 from .engine import Portfolio
 
 
-def demo_rules():
-    return Rules(4, 4, 5, Decimal("0.07"), 3, 100000, 1500)
-
-
 def day_key(start):
     """本課以台北 15:00 為分界，標示區間起始的日曆日，不推算交易所營業日。"""
     return (datetime.fromtimestamp(start, TZ) - timedelta(hours=15)).date().isoformat()
@@ -41,7 +37,7 @@ class Rules:
         if any(x is not None and x <= model.slip for x in (self.stop_loss, self.trailing_stop)):
             raise Problem("停損及移動距離須大於單邊滑價點數，避免進場當下已碰線。")
         if self == Rules():
-            raise Problem("請至少選擇一條風控規則。合成練習可執行 paper demo --compare。")
+            raise Problem("請至少選擇一條風控規則。")
 
     def settings(self):
         return {k: str(v) if isinstance(v, Decimal) else v for k, v in asdict(self).items()}
@@ -203,6 +199,10 @@ class Managed(Portfolio):
 
     def on_update(self, start, price, volumes, ready):
         self.observe(start, price, "UPDATE", volumes, ready)
+
+    def on_replay(self, bar):
+        self.observe(bar.start, int(bar.close), "NEXT_CLOSE", (None, None), self.pending)
+        self.close(bar)
 
     def on_bar(self, bar):
         # 開盤跳空先處理已有部位，才考慮上根的策略訊號。

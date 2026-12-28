@@ -47,22 +47,9 @@
 
 `QmgCommInfo` 在此版查到商品資訊**結果欄**，如 `EXG`、`COMNO` 與 `COMMNAME`，沒有足夠的請求定義。單列為結果格式，不能由此推定第十個可執行作業。若要使用未實作的作業，請先取得當期核准規格與帳戶資格。公開程式的 `--task` 接受表列九項。`both` 僅查國內兩項。請到[第 11A 課](foreign.md)選一項國外作業，確認帳戶市場位元、幣別及歷史日期。
 
-### 用合成資料驗證截斷保護
+### 核對截斷與筆數
 
-```python
-from live.common import Problem
-from live.records import read_account, project
-
-account = read_account("DEMO-00001")
-row = {"TASKID": b"QINV", "SYMB": b"SIM.01", "SIDE": b"B", "OQTY": b"3"}
-print(project([row], "QINV", account)[0]["OQTY"])
-try:
-    project([row, dict(row, MSG=b"incomplete")], "QINV", account)
-except Problem:
-    print("UNKNOWN")
-```
-
-應先印出 3，再印出 `UNKNOWN`。V1R6 的 `QINV` 結果表提到筆數限制可能透過 `MSG` 告知。教材採保守處理，任何非空 `MSG` 都不顯示該批帳務。這不表示所有訊息都是錯誤，請由本人核對。禁止把 `DQTY` 代替 `OQTY`、將錯誤文字當數字，或因為只看到部分列就自行推算剩餘部位。
+`MSG` 有內容、筆數不一致或必要欄位不全時停止採計。請用[單次診斷](diagnose.md)核對同一正式回覆。需要分段下載、保留兩個日期並驗算原幣金額，請讀[QHOIF 批次](reconcile.md)。
 
 ## 4. 讀懂登入表和事件分工
 

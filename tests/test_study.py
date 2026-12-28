@@ -14,14 +14,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bars import demo
+from tests.fixtures import demo
 from bars.model import iso
 from bars.output import export
 from bars.store import database
 from live.common import Problem
 from study import __main__ as cli
 from study import research
-from study.design import DEMO, Plan, experiment, grid, prepare, synthetic, windows
+from study.design import Plan, experiment, grid, prepare, windows
+from tests.fixtures.research import DEMO, synthetic
 from study.files import final, train
 from study.research import ARMS, evaluate, fit, search, verify
 
@@ -180,14 +181,17 @@ class FilesAndCommands(unittest.TestCase):
         with (patch("live.usage.record", side_effect=AssertionError),
               patch("bars.__main__.connected", side_effect=AssertionError),
               patch("socket.socket.connect", side_effect=AssertionError)):
+            cmd = ["--data", str(self.src), "--product", "TX", "--train", "20", "--test", "10",
+                   "--gap", "1", "--holdout", "8", "--fast", "2,3", "--slow", "5,6", "--min-trades", "1"]
             with patch.object(research, "search", side_effect=AssertionError):
-                self.assertEqual(cli.run(cli.options(["plan"])), 0)
-            self.assertEqual(cli.run(cli.options(["demo", "--out", str(self.run_dir)])), 0)
+                self.assertEqual(cli.run(cli.options(["plan", *cmd])), 0)
+            self.assertEqual(cli.run(cli.options(["fit", *cmd, "--out", str(self.run_dir)])), 0)
+            self.assertEqual(cli.run(cli.options(["verify", "--data", str(self.src), "--run", str(self.run_dir)])), 0)
         self.assertFalse((self.home / ".sor-mdc-guide").exists())
         self.assertIn("最終段未評分", (self.run_dir / "report.html").read_text(encoding="utf-8"))
         self.assertIn("已開啟最終段", (self.run_dir / "final/report.html").read_text(encoding="utf-8"))
         with (self.run_dir / "grid.csv").open(encoding="utf-8-sig", newline="") as f:
-            self.assertEqual(len(list(csv.DictReader(f))), 160)
+            self.assertEqual(len(list(csv.DictReader(f))), 16)
         with self.assertRaises(Problem):
             train(DEMO, None, self.run_dir)
         with self.assertRaises(Problem):

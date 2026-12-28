@@ -10,7 +10,8 @@ root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / "tests")]
 
 from binding_replay import fake_market
-from bars import demo, worker
+from bars import worker
+from tests.fixtures import demo
 from maclab.abi import market_api
 
 

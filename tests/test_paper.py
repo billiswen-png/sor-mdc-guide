@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bars import demo
+from tests.fixtures import demo
 from bars.model import Bar, iso
 from bars.output import export
 from bars.store import database
@@ -21,9 +21,11 @@ from live.common import Problem
 from live import usage
 from paper import __main__ as cli
 from paper import strategy
-from paper.data import example, select, dataset, check_product
+from tests.fixtures.research import example
+from paper.data import select, dataset, check_product
 from paper.engine import Model, Portfolio
-from paper.report import render, sample
+from paper.report import render
+from tests.fixtures.research import sample
 from paper.stream import Forward, simulate
 
 T = demo.BEGIN
@@ -77,7 +79,7 @@ class Simulation(unittest.TestCase):
         self.assertEqual(p.summary()["max_drawdown"], 70)
         self.assertFalse(simulate(portfolio(long_only=True), rows).fills)
 
-    def test_demo_matches_materials(self):
+    def test_next_close_consistency(self):
         for mode, net, first in (("backtest", -1880, 10), ("replay", -1930, -90)):
             p = simulate(Portfolio(Model(), demo.SYMBOL, mode), example())
             s = p.summary()
@@ -88,7 +90,9 @@ class Simulation(unittest.TestCase):
         self.assertIn("998,120", sample())
         self.assertIn('href="mark.svg"', sample())
         self.assertNotIn('href=', render(p))
-        self.assertIn("人工安排更新", render(p))
+        self.assertIn("下一根正式收盤價", render(p))
+        self.assertTrue(all(f["event"] == "NEXT_CLOSE" for f in p.fills))
+        self.assertNotIn("人工安排更新", render(p))
 
     def test_input_quality_and_range(self):
         a, b, c = [bar(i, 100) for i in range(3)]
@@ -176,13 +180,13 @@ class Pipeline(unittest.TestCase):
         return json.loads(next(self.dst.glob("*/summary.json")).read_text(encoding="utf-8"))
 
     def test_csv_db_and_new_reports(self):
-        with database(self.src, "demo", demo.SYMBOL) as book:
+        with database(self.src, "mdc", demo.SYMBOL) as book:
             list(demo.simulate(book))
             export(book)
         other = self.src / "bars-1m.csv"
         with patch("bars.__main__.connected") as connect, patch("live.usage.record") as record:
             for path in (self.src, other):
-                self.assertEqual(cli.run(cli.options(["backtest", "--data", str(path), "--product", "DEMO",
+                self.assertEqual(cli.run(cli.options(["backtest", "--data", str(path), "--product", "MTX", "--tax-rate", "0",
                                                       "--out", str(self.dst)])), 0)
             connect.assert_not_called()
             record.assert_not_called()
@@ -195,7 +199,7 @@ class Pipeline(unittest.TestCase):
         with self.assertRaises(Problem):
             dataset(self.src / "bars-5m.csv", "DEMO")
         with self.assertRaises(Problem):
-            dataset(self.src, "TX", live=True)
+            dataset(other, "TX", live=True)
 
     def test_real_process_fake_feed_warms_then_fills(self):
         self.seed()

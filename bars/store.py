@@ -57,7 +57,7 @@ def inspect_data(path):
 
 @contextmanager
 def database(folder, source, symbol):
-    if not SYMBOL.fullmatch(symbol) or source not in ("demo", "mdc"):
+    if not SYMBOL.fullmatch(symbol) or source != "mdc":
         raise Problem("來源或合約代碼無效。")
     folder = Path(folder).expanduser().resolve()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)

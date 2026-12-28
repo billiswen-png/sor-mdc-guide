@@ -12,7 +12,7 @@
 
 ## 1. 準備三樣東西
 
-1. [完整教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)。完整解壓，在能看見 `live`、`lab`、`tests`、`monitor.py` 的資料夾內開啟 **Windows PowerShell**。請勿只複製單一 Python 檔案。
+1. [完整教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)。完整解壓，在能看見 `live`、`lab`、`reconcile`、`monitor.py` 的資料夾內開啟 **Windows PowerShell**。請勿只複製單一 Python 檔案。
 2. [永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html) 的原始 ZIP。在網頁搜尋 `PySor`。檔名可能是一串數字，下載後可改名為 `PySor.zip`，請勿解壓後重新壓縮。
 3. 取得券商提供的 **MDC 與 SOR 各自的主機、埠、登入代號與密碼**。先依[期貨 API 使用約定](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)核對資格與測試程序。缺少端點、權限或不確定是正式或測試環境時，請由[永豐期貨窗口](https://www.spf.com.tw/contactUs/list.html)確認。教材沒有預設主機，不會替你判定環境。
 
@@ -48,14 +48,13 @@ Test-Path -LiteralPath $sdk
 & $py -m lab check-sdk "$HOME\Downloads\1a1bf41478b000008247.zip"
 ```
 
-## 3. 核對檔案並重播一次回呼
+## 3. 核對官方套件
 
 ```powershell
 & $py -m live check --sdk $sdk
-& $py -I tests\binding_replay.py $sdk
 ```
 
-第一行應看到 `MATCH PySor`。第二行會以官方 Python 宣告和模擬函式完成一次合成行情與帳務回覆，最後應看到 `OK`。這一步不用登入，也不會載入 DLL。
+應看到 `MATCH PySor`。這一步只核對官方檔案，尚未登入或載入 DLL。
 
 | 核對檔案 | 用途 |
 | --- | --- |
@@ -65,11 +64,10 @@ Test-Path -LiteralPath $sdk
 
 指定 ZIP 會先比對整份下載包，再核對七個檔案。指定解壓資料夾時直接比對七個檔案。`REVIEW` 表示版本或內容不符，程式會在載入前停止。[版本依據](sources.md) 與 [檢查程式](../live/sdk.py) 可供比對。指紋只用來辨認取樣版本，請一律從官方網站取得套件。
 
-macOS 或 Linux 學員也可在教材根目錄執行以下兩行。第 4 步以後的 Windows DLL 實作需移到符合條件的 Windows 環境。
+macOS 或 Linux 學員也可在教材根目錄執行以下指令。第 4 步以後的 Windows DLL 實作需移到符合條件的 Windows 環境。
 
 ```bash
 python3 -m live check --sdk "$HOME/Downloads/PySor.zip"
-python3 -I tests/binding_replay.py "$HOME/Downloads/PySor.zip"
 ```
 
 ## 4. 載入原生元件，還不登入

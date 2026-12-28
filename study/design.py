@@ -1,4 +1,4 @@
-"""參數網格、可重現的資料範例與按時間排序的固定長度窗口。"""
+"""參數網格、正式資料檢查與按時間排序的固定長度窗口。"""
 
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -12,26 +12,9 @@ from paper.engine import Model
 from paper.risk import Rules
 
 
-def synthetic():
-    """300 根合成棒。行情先有方向，接著來回變動，最後方向再改變。"""
-    start = minute("2026-01-05 08:45")
-    price, seed = 1000, 275
-    rows = []
-    for i in range(300):
-        seed = (seed * 16807) % 2147483647
-        noise = seed % 7 - 3
-        trend = (2, -2, 1, -1, 2, -2)[i // 50]
-        move = trend + noise if i < 150 or i >= 240 else (4 if i % 2 else -4) + noise
-        end = price + move
-        rows.append(Bar(start + 60 * i, price, max(price, end) + seed % 3,
-                        min(price, end) - (seed // 3) % 3, end, 5 + seed % 21, "CLOSED"))
-        price = end
-    return rows
-
-
 @dataclass(frozen=True)
 class Plan:
-    product: str = "DEMO"
+    product: str = "MTX"
     train: int = 120
     test: int = 30
     gap: int = 5
@@ -55,9 +38,6 @@ class Plan:
     since: str | None = None
     until: str | None = None
     day_window: str | None = None
-
-
-DEMO = Plan(stop_loss="4,8", take_profit="6,12", trailing_stop="off,5")
 
 
 @dataclass(frozen=True)
@@ -87,7 +67,7 @@ def values(text, optional=False):
 def grid(plan):
     if plan.min_trades < 1 or plan.objective not in ("net", "net-dd"):
         raise Problem("至少需要 1 筆自然平倉，請核對評分方式。")
-    tax = plan.tax_rate if plan.tax_rate is not None else ("0" if plan.product == "DEMO" else "0.00002")
+    tax = plan.tax_rate if plan.tax_rate is not None else "0.00002"
     base = Model(product=plan.product, capital=plan.capital, fee=plan.fee, slippage=plan.slippage,
                  tax_rate=Decimal(tax), long_only=plan.long_only)
     pct = Decimal(plan.risk_pct) if plan.risk_pct is not None else None
@@ -114,9 +94,7 @@ def grid(plan):
 
 def source(plan, data):
     if data is None:
-        if plan.product != "DEMO":
-            raise Problem("請指定已下載的資料夾、SQLite 或一分 K CSV。")
-        return "SIM.01", synthetic()
+        raise Problem("請指定已下載的資料夾、SQLite 或一分 K CSV。")
     return dataset(data, plan.product)
 
 

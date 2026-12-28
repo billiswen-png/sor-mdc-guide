@@ -5,9 +5,9 @@ from zipfile import ZipFile
 
 from lab.mapping import deal_fields, task_rows
 from lab.model import Feed, Inquiry, Order, SNAPSHOT, REALTIME, LAST_RECORD
-from lab.scenarios import PRODUCT, TRACKS
+from tests.fixtures.scenarios import PRODUCT, TRACKS
 from lab.sdk import inspect_zip
-from monitor import simulate
+from tests.fixtures.monitor import simulate
 
 
 class MarketTest(unittest.TestCase):

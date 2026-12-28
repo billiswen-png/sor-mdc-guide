@@ -66,7 +66,7 @@ class Link:
         if args.mode != "probe":
             self.send(args.root)
         sizes = self.expect("ready")
-        print(f"ABI OK | request={sizes[0]} candle={sizes[1]} | 合成回呼 OK")
+        print(f"ABI OK | request={sizes[0]} candle={sizes[1]}")
         if args.mode == "probe":
             self.expect("done")
             return None
@@ -86,8 +86,8 @@ class Link:
 
 
 @contextmanager
-def connected(args):
-    with launch(args) as (cmd, options):
+def connected(args, launcher=None):
+    with (launcher or launch)(args) as (cmd, options):
         process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.DEVNULL, **options)
         try:

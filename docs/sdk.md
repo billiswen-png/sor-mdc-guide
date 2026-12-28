@@ -88,20 +88,9 @@ python -c "import platform,struct,sys; print(sys.version.split()[0],platform.sys
 
 Python 範例接收同一交易所的商品清單。此版 C 介面以 TAB 分隔商品代碼。第一次只用一個有效合約，從主檔選擇，不要照抄舊月份。對 `Mdca_Result`，負值表示失敗，非負值仍需另外看事件。初始化回傳布林值、建立連線回傳 handle，不能混用這套判斷。
 
-### 把欄位轉換接到離線模型
+### 從回呼到本人終端機
 
-在原生回呼內先驗證指標及傳入資料的生命週期，從該商品的 `Deal` 群組複製旗標與有效欄位。以下用合成數字示範轉換，無需匯入 DLL。
-
-```python
-from lab.mapping import deal_fields
-
-values = {"Date": "D1", "Time": "09:00:02", "LastPrice": 52,
-          "Volume": 2, "TotalVolume": 102}
-data, updated = deal_fields(0x607, 0x400, values)
-print(data["TotalVolume"], sorted(updated))
-```
-
-輸出應為 `102 ['TotalVolume']`。若資料缺欄，請保留無效狀態，後續處理見 [行情實作](mdc.md)。
+在原生回呼內先驗證指標及傳入資料的生命週期，從該商品的 `Deal` 群組複製旗標與有效欄位。依[Windows](quotes.md)或 [Mac](macquotes.md)啟動正式訂閱，對照[接收程式](../live/mdc.py)如何篩選正確合約與基準。
 
 ### 若授權包含歷史行情
 

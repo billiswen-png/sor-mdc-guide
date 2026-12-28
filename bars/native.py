@@ -86,8 +86,13 @@ class History(Market):
     def stream(self, symbol, left, end, seconds, emit, stopped):
         self.check()
         self.symbol = symbol
-        self.active = request(self.argument, symbol, left, end)
         follow = end is None
+        # 有些版本把最後一列標為 History|Open。只在右側還有已過去的一分鐘
+        # 時多取一個標籤；同一請求完成，額外標籤與未收盤尾列不交給資料庫。
+        edge = end
+        if not follow and end + 60 < time.time() and end - left < 86400:
+            edge = end + 60
+        self.active = request(self.argument, symbol, left, edge)
         accepted = False
         try:
             self.allowance.take()
@@ -113,7 +118,8 @@ class History(Market):
                     continue
                 if event[0] != "bars":
                     continue
-                emit("rows", event[1])
+                rows = event[1] if follow else closed_window(event[1], end, edge)
+                emit("rows", rows)
                 last_send = time.monotonic()
                 received = True
                 if not follow:
@@ -129,20 +135,15 @@ class History(Market):
                 emit("unsubscribe", RID)
 
 
-def replay(module):
-    """以未註冊的測試 listener 驗證當前平台宣告。沒有連線或原生查詢。"""
-    market = History(module, b"TXF")
-    market.handle, market.symbol = 9, b"SIM.01"
-    market.active = request(market.argument, market.symbol, 1767225600, None)
-    data = (market.candle * 2)()
-    for i, item in enumerate(data):
-        item.Date, item.Time = 20260101, 80100000 + i * 100000
-        item.OpenPrice, item.HighestPrice, item.LowestPrice, item.ClosePrice = 100, 103, 98, 102
-        item.TotalVolume, item.Status = 5 + i, (0x25, 0x21)[i]
-    reply = market.reply(RespDataType=CANDLE, pData=c.addressof(data), Count=2)
-    market.listener.history_response(9, c.byref(market.active), c.byref(reply))
-    data[1].TotalVolume = 99
-    event = market.wait(time.monotonic() + 1, "合成分 K")
-    if event[0] != "bars" or event[1][1] != [20260101, 80200000, 100, 103, 98, 102, 6, 0x21]:
-        raise Problem("合成分 K 與預期不符。")
-    return c.sizeof(market.argument), c.sizeof(market.candle)
+def closed_window(rows, end, edge):
+    """只排除有明確依據的歷史尾端。中間未收盤、混入即時或越界仍由 decode 拒絕。"""
+    result = []
+    last, extra = stamp(end), stamp(edge) if edge != end else None
+    for row in rows:
+        label = tuple(row[:2])
+        if label == extra and row[-1] in (0x21, 0x22, 0x24, 0x25, 0x26, 0x27):
+            continue
+        if label == last and row[-1] in (0x21, 0x22):
+            continue
+        result.append(row)
+    return result

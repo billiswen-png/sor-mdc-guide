@@ -3,10 +3,10 @@
 import sqlite3
 from contextlib import closing
 
-from .model import minute
-from .native import stamp
-from .output import frame
-from .store import Book, DDL
+from bars.model import minute
+from bars.native import stamp
+from bars.output import frame
+from bars.store import Book, DDL
 
 BEGIN = minute("2026-01-05 09:00")
 SYMBOL = "SIM.01"

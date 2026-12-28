@@ -4,11 +4,11 @@
 
 [完整教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)　·　[七項指令產生器](foreign.md)　·　[診斷程式](../live/diagnose.py)　·　[每日用量](usage.md)
 
-<!-- reply-example -->
+[需要匯出本人沖銷明細與核對費稅，請前往第 11C 課](reconcile.md)
 
 ## 1. 先辨認手上這張表
 
-假設一筆海外期貨上週開倉，今天才平倉。同一個商品可能出現在昨日部位和當日沖銷，卻不再出現在目前未平倉。若只看到成交紀錄，還要確認開平倉、對應數量與券商報表日期。
+請先核對本人實際成交與沖銷紀錄。同一個商品可能出現在昨日部位和當日沖銷，卻不再出現在目前未平倉。若只看到成交紀錄，還要確認開平倉、對應數量與券商報表日期。
 
 | 你的問題 | 只選這一項 | 私下如何比對 |
 | --- | --- | --- |
@@ -19,58 +19,15 @@
 
 `QYINVF` 與 `QYOpnPosF` 是昨日報表。既有結果若能讀出資料，表示那次連線可取得特定國外資料，仍不能證明今天有部位、已發生沖銷，或其他作業全數開放。海外跨夜、假日、結算與入帳可能使日期不同，先確認券商定義。
 
-## 2. 不用帳密，重播十種回覆
+## 2. 同一次正式回覆可以檢查什麼
 
-解壓 ZIP，在看得到 `live` 和 `maclab` 的教材根目錄開啟終端機。安裝 [Python 3.11 以上](setup.md)，只用標準函式庫。以下指令都不連線，電文 0 次。
+先讀第 4 節，確認環境與用量，再在第 5 節選一行。`--diagnose` 同時比較 SDK 表與原始回覆的結構，沒有額外查詢。觀察表數、欄名列、明示筆數與實際讀取筆數。沒有欄名時先看是否有明確零列，沒有可辨認結構就保留未知。兩個讀法來自同一回呼，不能獨立證明券商資料庫內容。
 
-### Windows PowerShell
-
-```powershell
-py -3.13 -m live.diagnose
-py -3.13 -m unittest discover -s tests -p test_diagnose.py
-py -3.13 -m live.usage
-```
-
-### Mac 終端機
-
-```bash
-python3 -m live.diagnose
-python3 -m unittest discover -s tests -p test_diagnose.py
-python3 -m live.usage
-```
-
-第一個合成案例應顯示下列結構。把 SDK 欄位和原始回覆分開讀，兩者都來自**同一次回呼**。這能檢查解析過程，無法獨立證實券商資料庫的內容。
-
-```text
-ZERO_ROWS | SDK.RowCount=0 RAW.RowCount=0 SDK.rows=0 RAW.rows=0 RAW.header=no
-```
-
-- `RowCount` 是表格屬性宣告的筆數，`rows` 是實際讀到的資料列數。`SDK` 來自原生表格，`RAW` 來自 `OrigResult`。`RAW.header` 專指欄名列。
-- `0` 代表明確零筆，`present` 代表有筆數，`NA` 代表缺少證據或檢查已中止。程式用確切筆數比對後才遮蔽。遇到警告時不繼續猜其餘欄位。
-- 第六個案例故意讓兩個筆數不一致。最後一個案例可解析，但兩個成交日期分屬不同區間。
-
-試把下列內容存為根目錄的 `check_reply.py`。Windows 用 `py -3.13 check_reply.py`，Mac 用 `python3 check_reply.py`。你應該看到前兩項都是 `UNKNOWN`，最後一項 `PARSED CHECK` 表示可以進入對帳步驟。
-
-```python
-from live.diagnose import examples
-
-for reply in examples():
-    if reply.code in {"ZERO_ROWS", "COUNT_MISMATCH", "PARSED"}:
-        action = "CHECK" if reply.code == "PARSED" else "UNKNOWN"
-        print(reply.code, action)
-```
+以本人帳單確定有平倉的期間做對照。有正常非空結果，能縮小通用解析器完全失效的可能性。空表本身不足以排除未開放個別作業、查詢範圍或帳戶沒有符合資料。先對照日期與子帳，不要輪詢所有帳戶。
 
 ## 3. 先分清歷史沖銷的三種日期
 
-V1R6 列出 `SDATE`、`EDATE` 作為起訖日期。只憑欄位名稱，無法確定某一環境按哪個回覆欄位篩選。以下為合成練習，查詢期間設為 1 月 2 日至 5 日。
-
-| 日期欄位 | 規格名稱 | 合成值 | 診斷結果 |
-| --- | --- | --- | --- |
-| `TRDDT` | 成交日期 | 2026-01-02 | `in` |
-| `OSTRDDT` | 平倉成交日 | 2025-12-31 | `out` |
-| `ORDDT` | 資料日期 | 2026-01-08 | `out` |
-
-這組日期故意讓平倉欄較早，練習遇見和直覺不同的欄位排列。請保留原欄名，不要對調日期，也不要用 `ORDDT` 補成交日期。`in` 表示整批該欄都在含首尾的區間內，`out` 表示都在區間外，`mixed` 表示部分落在區間內，`NA` 表示該欄有缺值。
+依 SOR API V1R6，`SDATE`、`EDATE` 是起訖日。看自己的正式診斷摘要，依序讀 `TRDDT` 成交日、`OSTRDDT` 平倉日、`ORDDT` 資料日。`in` 為該欄全部落在查詢範圍，`out` 為全部落在外面，`mixed` 表示部分符合。保留原欄名，不因先後順序而對調。若出現 `DATE_REVIEW`，請在[本機明細](reconcile.md)核對跨期。
 
 **如何驗證篩選依據**　先使用已有的私人結果，不必重查。若已經有同一期間的整段和兩份分段報表，核對分段合併後的列與重複筆數。再找一筆兩個成交日期不同的沖銷，核對它出現在哪張單日表。兩天都可能有其他紀錄，只看「是否空表」會得出錯誤結論。
 
@@ -117,6 +74,8 @@ python3 -m maclab probe --context "$CTX" --sor-sdk "$SOR"
 
 ## 5. 單項診斷指令
 
+選擇 `QHOIF` 時先執行兩行日期輸入，再執行該項查詢。其他作業不需要日期。
+
 兩個平台共用[接收器](../live/sor.py)、[查詢鍵名](../live/foreign.py)與[診斷規則](../live/diagnose.py)。只允許唯讀帳務，使用 `0x80` 及限定作業。`--diagnose` 適用七項國外查詢，不能和 `--show-values` 或 `--login-only` 合用。可回[指令產生器](foreign.md)勾「加印空表診斷」。
 
 ### Windows PowerShell，四選一
@@ -125,7 +84,9 @@ python3 -m maclab probe --context "$CTX" --sor-sdk "$SOR"
 & $py -m live sor --sdk $sdk --task QINVF --diagnose
 & $py -m live sor --sdk $sdk --task QOpnPosF --diagnose
 & $py -m live sor --sdk $sdk --task QOIF --diagnose
-& $py -m live sor --sdk $sdk --task QHOIF --start-date 2026-01-02 --end-date 2026-01-05 --diagnose
+$FIRST = Read-Host "起日 YYYY-MM-DD"
+$LAST = Read-Host "迄日 YYYY-MM-DD"
+& $py -m live sor --sdk $sdk --task QHOIF --start-date "$FIRST" --end-date "$LAST" --diagnose
 ```
 
 ### Mac 終端機，四選一
@@ -134,10 +95,12 @@ python3 -m maclab probe --context "$CTX" --sor-sdk "$SOR"
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QINVF --diagnose
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QOpnPosF --diagnose
 python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QOIF --diagnose
-python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-date 2026-01-02 --end-date 2026-01-05 --diagnose
+printf '起日 YYYY-MM-DD ' && read -r FIRST
+printf '迄日 YYYY-MM-DD ' && read -r LAST
+python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-date "$FIRST" --end-date "$LAST" --diagnose
 ```
 
-回覆配對成功才會印出 `DIAG` 和 `WorkID=matched`。主程式仍顯示可選帳戶數、遮蔽尾碼及解析成功的筆數。診斷列不列出實際帳號、商品、金額、查詢日期或原始訊息。查退出碼用 Windows 的 `$LASTEXITCODE` 或 Mac 的 `echo $?`。連線查詢回傳 0 表示步驟完成，3 表示結果不完整。離線練習則是跑完全部案例就成功。
+回覆配對成功才會印出 `DIAG` 和 `WorkID=matched`。主程式仍顯示可選帳戶數、遮蔽尾碼及解析成功的筆數。診斷列不列出實際帳號、商品、金額、查詢日期或原始訊息。查退出碼用 Windows 的 `$LASTEXITCODE` 或 Mac 的 `echo $?`。連線查詢回傳 0 表示步驟完成，3 表示結果不完整。
 
 ## 6. 從訊息決定下一步
 
@@ -162,7 +125,7 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-dat
 
 > 使用 SOR 的〔作業名稱〕，已確認國外期權帳戶及子帳，回覆已配對，分類為〔診斷代碼〕。請協助確認這個作業的查詢權限、無資料與無權限的回覆差異、報表切日、可查期間及入帳時間。若為 QHOIF，請確認 SDATE 與 EDATE 實際依據哪個欄位。
 
-請勿在 GitHub、班級群組或公開截圖張貼登入資料、清單尾碼、服務位址、真實電文或私人對帳單。公開討論可以用第 2 節的合成案例編號。
+請勿在 GitHub、班級群組或公開截圖張貼登入資料、清單尾碼、服務位址、真實電文或私人對帳單。公開討論只需錯誤類別與版本。
 
 ## 7. 給要維護 Python 的學員
 
@@ -170,6 +133,6 @@ python3 -m maclab sor --context "$CTX" --sor-sdk "$SOR" --task QHOIF --start-dat
 2. 對照 [V1R6、查詢使用範例及 Socket 文件](sources.md)。不同示例有小寫帳戶鍵及空白子帳的寫法。要判斷差異，先看同一範圍有資料的對照，兩次都空的證據有限。公開程式只採固定規格，無自動替換參數或重查功能。
 3. 回呼內先配對 client 與 `WorkID`。用 `CSorTaskResult_TableCount` 核對表數，再以 `CSorTaskResult_NameTable` 找 `records`。用 `CSorTable_Properties` 和 `CSorProperties_ToString` 讀出 `RowCount`，分別核對 `CSorFields_Count` 與 `CSorTable_RecordsCount`。
 4. 只在回呼有效期間讀 `CSorTaskResult_OrigResult`。原文按換行分段，首行可標示編碼。`0x02` 開頭是表名行，表名與屬性可用 `0x04` 分隔。`0x03` 開頭是欄名行，`0x01` 分隔各欄，欄名後也可能有 `0x04` 附帶的屬性。SDK 屬性字串另用 `0x01`。若只找欄名行，就會漏掉「明示零列」的資訊。
-5. 原文與 SDK 衝突時停止。SDK 完全沒有表格時才允許從受支援的單張原文表讀取資料。每一列必須再核對身分、作業與必要欄位。歷史沖銷同時有兩份資料時也逐列比對三個日期。可看[分類測試](../tests/test_diagnose.py)和[原生回呼重播](../tests/binding_replay.py)。
+5. 原文與 SDK 衝突時停止。SDK 完全沒有表格時才允許從受支援的單張原文表讀取資料。每一列必須再核對身分、作業與必要欄位。歷史沖銷同時有兩份資料時也逐列比對三個日期。可看[批次接收條件](../reconcile/worker.py)。
 
 [回到七項查詢](foreign.md)　·　[查閱 SOR 介面](sorapi.md)　·　[一般故障排除](troubleshooting.md)

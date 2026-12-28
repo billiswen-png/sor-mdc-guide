@@ -14,18 +14,20 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bars import demo
+from tests.fixtures import demo
 from bars.model import Bar, minute
 from bars.output import export
 from bars.store import database
 from live import usage
 from live.common import Problem
 from paper import __main__ as cli
-from paper.compare import results, sample_pair
+from paper.compare import results
+from tests.fixtures.research import sample_pair
 from paper.daily import session
-from paper.data import example
+from tests.fixtures.research import example
 from paper.engine import Model, Portfolio
-from paper.risk import Managed, Rules, day_key, demo_rules
+from paper.risk import Managed, Rules, day_key
+from tests.fixtures.research import demo_rules
 from paper.stream import Forward, simulate
 
 
@@ -249,7 +251,9 @@ class LiveGuard(unittest.TestCase):
 
     def test_offline_no_live_ledger_or_usage(self):
         with patch("bars.__main__.run") as follow:
-            cli.run(cli.options(["demo", "--compare", "--out", str(self.dst)]))
+            self.seed()
+            for name in ("backtest", "replay"):
+                cli.run(cli.options([name, "--compare", "--data", str(self.src), "--product", "TX", "--stop-loss", "4", "--out", str(self.dst)]))
             follow.assert_not_called()
         self.assertFalse((self.home / ".sor-mdc-guide").exists())
         self.assertEqual(len(list(self.dst.glob("*/comparison.html"))), 2)

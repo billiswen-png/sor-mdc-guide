@@ -280,3 +280,33 @@ th { background: #f0f5fa; }
   #forward, #back { padding: 0 .7em; }
   .menu { width: 33px; }
 }
+
+.focus-course {
+  margin: 28px 0 0;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: clamp(22px,4vw,58px);
+  padding: clamp(22px,3vw,44px);
+  background: linear-gradient(115deg,#0d1220 40%,#112956);
+  color: white;
+  border-radius: 16px;
+}
+.focus-course b, .focus-course small, .focus-course span { font: 14px/1.5 var(--mono); color: #9ecbff; }
+.focus-course h2 { font-size: clamp(23px,2.1vw,32px); line-height: 1.4; margin: 10px 0; }
+.focus-course p { color: #dae4f4; font-size: 16px; }
+.focus-course a { display: inline-block; margin-top: 22px; background: white; color: #103c9b; font-size: 16px; font-weight: 700; text-decoration: none; padding: 9px 16px; border-radius: 7px; }
+.focus-course a:hover { background: #e3f0ff; }
+.focus-course ol { margin: auto 0; padding: 0; list-style: none; }
+.focus-course li { display: grid; grid-template-columns: 32px 1fr; padding: 12px 0; font-size: 16px; align-items: baseline; }
+.focus-course li+li { border-top: 1px solid #475572; }
+.focus-course small { grid-column: 2; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0; }
+#history-plan [hidden] { display: none; }
+#history-plan ol { color: var(--ink); background: #fff; padding: 12px 10px 12px 3em; font: 14px/1.85 var(--mono); max-height: 13em; overflow: auto; border: 1px solid var(--rule); border-radius: 6px; }
+#history-plan .foreign-action { margin: 10px 0 0; }
+#history-plan input { width: 100%; min-width: 0; }
+@media (max-width:780px) {
+  .focus-course { grid-template-columns: 1fr; gap: 8px; }
+  .focus-course li { grid-template-columns: 27px 1fr; }
+  #history-plan ol { font-size: 12px; }
+}

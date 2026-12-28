@@ -12,7 +12,8 @@ from threading import Event, Thread
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bars.native import History, replay
+from bars.native import History
+import ctypes as ct
 from live.common import Problem
 from live.usage import assign
 
@@ -41,9 +42,11 @@ def read():
 
 
 def serve(module, mode, emit):
-    sizes = replay(module)
     root = b"TXF" if mode == "probe" else read().encode("ascii")
     with History(module, root).session() as market:
+        sizes = (ct.sizeof(market.argument), ct.sizeof(market.candle))
+        if sizes != (104 if module.get("linux_version") else 100, 100):
+            raise Problem("MDC 歷史回覆結構大小不符。")
         emit("ready", sizes)
         if mode == "probe":
             return

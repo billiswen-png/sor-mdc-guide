@@ -27,16 +27,15 @@ Linux amd64 暫存容器
 
 ```bash
 pwd
-ls -d maclab lab live tests
+ls -d maclab lab live reconcile
 uname -m
 python3 --version
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m maclab --help
-python3 -m unittest discover -s tests -p 'test_mac.py'
 ```
 
-最後應顯示 `OK`。這一輪使用合成事件，尚未載入任何券商檔案。`arm64` 通常是 Apple Silicon，`x86_64` 通常是 Intel。若終端機以轉譯模式執行，請用「 → 關於這台 Mac」的晶片資訊選安裝包。
+最後應顯示可用子命令，尚未載入任何券商檔案。`arm64` 通常是 Apple Silicon，`x86_64` 通常是 Intel。若終端機以轉譯模式執行，請用「 → 關於這台 Mac」的晶片資訊選安裝包。
 
 ## 2. 選擇一種本機 Docker 環境
 

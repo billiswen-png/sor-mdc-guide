@@ -56,7 +56,7 @@ def train(plan, data, folder):
         raise Problem("輸出路徑已存在。請為新實驗取新名稱，保留所有嘗試紀錄。")
     symbol, rows = source(plan, data)
     report, detail = fit(symbol, rows, plan)
-    report.update(input_kind="local" if data is not None else "synthetic",
+    report.update(input_kind="local",
                   data_sha256=data_stamp(rows, plan), code_sha256=code_stamp())
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     write_csv(folder / "parameters.csv", report["candidates"])

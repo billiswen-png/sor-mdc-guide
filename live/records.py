@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import re
 
 from .common import Problem
+from .usage import MAX_SEGMENTS
 from .foreign import COLUMNS, FOREIGN, Filters, parameters, select, subaccount
 
 DOMESTIC = {"QBal": "MCODE=NTX", "QINV": "QSUM=Y"}
@@ -35,7 +36,8 @@ def read_account(text):
 
 
 def request(account, task, seq, filters=Filters()):
-    if task not in TASKS or type(seq) is not int or not 1 <= seq <= (len(FOREIGN) if task in FOREIGN else 2):
+    limit = MAX_SEGMENTS if task == "QHOIF" else (len(FOREIGN) if task in FOREIGN else 2)
+    if task not in TASKS or type(seq) is not int or not 1 <= seq <= limit:
         raise Problem("不支援此作業。")
     if read_account(f"{account.broker}-{account.number}-{account.sub}") != account:
         raise Problem("帳戶欄位不符。")

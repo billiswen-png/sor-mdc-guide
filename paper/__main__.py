@@ -1,4 +1,4 @@
-"""python -m paper demo | backtest | replay | live"""
+"""python -m paper backtest | replay | live"""
 
 import argparse
 import csv
@@ -11,19 +11,19 @@ import time
 
 from bars import __main__ as bars
 from live.common import Problem
-from .data import dataset, example
+from .data import dataset
 from .daily import session
 from .compare import save_pair
 from .engine import Model, PRODUCTS, Portfolio
 from .report import save
-from .risk import Managed, Rules, demo_rules
+from .risk import Managed, Rules
 from .stream import Forward, simulate
 
 
 def options(argv=None):
     parser = argparse.ArgumentParser(description="MDC 策略與模擬成交，永不傳送委託")
     subs = parser.add_subparsers(dest="mode", required=True)
-    for name in ("demo", "backtest", "replay", "live"):
+    for name in ("backtest", "replay", "live"):
         p = subs.add_parser(name, allow_abbrev=False)
         p.add_argument("--out", type=Path, default=Path.home() / "MDC-Classroom" / "paper-reports",
                        help="報告根目錄，每次另建一個子目錄")
@@ -33,7 +33,7 @@ def options(argv=None):
         p.add_argument("--capital", type=int, default=1_000_000, help="起始本金，新臺幣")
         p.add_argument("--fee", type=int, default=20, help="每口每邊手續費，示例 20 元")
         p.add_argument("--slippage", type=int, default=1, help="每邊不利滑價跳數")
-        p.add_argument("--tax-rate", help="小數稅率，TX 和 MTX 預設 0.00002，DEMO 為 0")
+        p.add_argument("--tax-rate", help="小數稅率，TX 和 MTX 預設 0.00002")
         p.add_argument("--compare", action="store_true", help="同一批行情並排比較原策略與風控版")
         p.add_argument("--stop-loss", type=int, help="距離進場成交價幾點停損")
         p.add_argument("--take-profit", type=int, help="距離進場成交價幾點停利")
@@ -42,8 +42,6 @@ def options(argv=None):
         p.add_argument("--max-contracts", type=int, help="同時最多持有幾口，預設一口")
         p.add_argument("--margin", type=int, help="每口預留的假設原始保證金，元")
         p.add_argument("--daily-loss", type=int, help="15:00 起算的單日最大虧損門檻，元")
-        if name == "demo":
-            continue
         p.add_argument("--data", type=Path, required=True, help="第 12 課資料夾，離線亦可用 bars-1m.csv")
         p.add_argument("--product", choices=("TX", "MTX") if name == "live" else tuple(PRODUCTS),
                        required=True, help="核對合約規格後指定商品")
@@ -65,8 +63,6 @@ def configured(args):
     if not values:
         if not args.compare:
             return None
-        if args.mode == "demo":
-            return demo_rules()
         raise Problem("比較個人資料時請明確指定風控參數，例如 --stop-loss 4。")
     if "risk_pct" in values:
         values["risk_pct"] = Decimal(values["risk_pct"])
@@ -109,28 +105,24 @@ def follow(args, accounts):
 
 
 def run(args):
-    demo = args.mode == "demo"
-    product = "DEMO" if demo else args.product
-    default_rate = "0" if product == "DEMO" else "0.00002"
+    product = args.product
+    default_rate = "0.00002"
     rate = Decimal(args.tax_rate if args.tax_rate is not None else default_rate)
     model = Model(product, args.fast, args.slow, args.capital, args.fee, args.slippage, rate, args.long_only)
-    if demo:
-        symbol, rows = "SIM.01", example()
-    else:
-        symbol, rows = dataset(args.data, product, live=args.mode == "live")
+    symbol, rows = dataset(args.data, product, live=args.mode == "live")
     print("PAPER | 本機模擬，不傳送委託。", symbol, product, f"每點 {model.point} 元")
     rules = configured(args)
-    for name in (("backtest", "replay") if demo else (args.mode,)):
-        accounts = [Portfolio(model, symbol, name)] if args.compare or not rules else []
-        managed = Managed(model, symbol, name, rules) if rules else None
-        if managed:
-            accounts.append(managed)
-        if name == "live":
-            with session(managed):
-                return follow(args, accounts)
-        for account in accounts:
-            simulate(account, rows, getattr(args, "since", None), getattr(args, "until", None))
-        output(accounts, args.out)
+    name = args.mode
+    accounts = [Portfolio(model, symbol, name)] if args.compare or not rules else []
+    managed = Managed(model, symbol, name, rules) if rules else None
+    if managed:
+        accounts.append(managed)
+    if name == "live":
+        with session(managed):
+            return follow(args, accounts)
+    for account in accounts:
+        simulate(account, rows, getattr(args, "since", None), getattr(args, "until", None))
+    output(accounts, args.out)
     return 0
 
 
