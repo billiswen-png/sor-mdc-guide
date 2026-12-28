@@ -8,17 +8,41 @@
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.2.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.2.0)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載新版套件](https://github.com/billiswen-png/sor-mdc-guide/releases/latest)
 
-先在 Python 3.11 以上的虛擬環境中安裝。Windows x64 請另備 PySor ZIP。Mac 請啟動本機 Docker，並從[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得 MDC 與 SorAPI 原始 ZIP。把下載檔留在 Downloads，依序執行。
+先在 Python 3.11 以上的虛擬環境中安裝。Windows x64 請另備 PySor ZIP。Mac 請啟動本機 Docker，並從[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得 MDC 與 SorAPI 原始 ZIP。把下載檔留在 Downloads，並在專案根目錄依序執行。
 
 ```bash
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.2.0/sor_mdc_guide-2.2.0-py3-none-any.whl#sha256=0ba5c0b438a1d602f8d6567d0c52ea16ce5ea005d6a3e10e421f0246655935a9"
+python -m pip install .
 sormdc setup
 sormdc doctor
 ```
 
 看到 `DOCTOR OK` 代表元件可以建立並釋放，以上操作不登入。只要執行本機對帳或策略分析，安裝後即可使用 `sormdc reconcile --help` 或 `sormdc paper --help`。
+
+## 在 Python 使用行情與帳務
+
+[01C 完整教學](docs/pythonapi.md)　·　[行情、快照與分 K](examples/market.py)　·　[兩項國內與七項國外帳務](examples/accounts.py)
+
+先試載已設定的元件。這段程式不需要帳密，電文 0 次。
+
+```python
+import sormdc
+
+with sormdc.Client() as api:
+    print("MDC", api.probe("mdc"))
+    print("SOR", api.probe("sor"))
+```
+
+下載學員版 ZIP 並解壓，在含有 `examples` 的目錄選一項執行。程式會提示輸入登入資料，請勿將帳密寫進檔案。
+
+```bash
+python -I examples/market.py --minutes 60 --seconds 15
+python -I examples/accounts.py QBal
+python -I examples/accounts.py QBalF --currency USD
+```
+
+行情範例登入一次，查主檔、快照、歷史一分 K 並訂閱即時更新，合計 5 次。兩條帳務指令各 2 次。Mac 透過本機 Linux amd64 環境執行官方 SDK。
 
 ## 我想完成哪件事
 

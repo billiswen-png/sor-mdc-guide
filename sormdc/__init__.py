@@ -4,7 +4,12 @@ from pathlib import Path
 import subprocess
 import sys
 
-__version__ = "2.2.0"
+from .client import Client
+from .models import Account, Contract, Quote, QueryResult, KBar, Subscription
+from .channel import Error
+
+__all__ = ["Client", "Error", "Account", "Contract", "Quote", "KBar", "QueryResult", "Subscription"]
+__version__ = "2.3.0"
 
 
 def main():

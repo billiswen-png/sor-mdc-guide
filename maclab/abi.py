@@ -1,4 +1,4 @@
-"""Linux x86-64 最小介面。只宣告教學程式會讀取的欄位，其他資料以保留空間跳過。"""
+"""MDC 0.9.14.10 與 SorAPI 64 位元介面。只宣告教學程式會讀取的欄位，其他資料以保留空間跳過。"""
 
 import ctypes as c
 
@@ -110,7 +110,7 @@ def check_layout():
                Listener.quotation_change: 8, Handler.OnSorTaskResultEvent: 24}
     if (any(c.sizeof(cls) != size for cls, size in sizes.items())
             or any(field.offset != offset for field, offset in offsets.items())):
-        raise Problem("Linux x86-64 結構大小或欄位位置不符，停止載入。")
+        raise Problem("SDK 64 位元結構大小或欄位位置不符，停止載入。")
 
 
 def declare(api, specs):
@@ -120,20 +120,23 @@ def declare(api, specs):
         fn.restype = result
 
 
+MARKET = (
+    ("mdca_file_version", S), ("mdca_initial", c.c_bool), ("mdca_terminal", c.c_bool),
+    ("mdca_log_flag", I, I),
+    ("mdca_connection_create", I, P(Listener), c.c_bool, c.c_bool),
+    ("mdca_connection_start", I, I, S, S, S), ("mdca_connection_close", I, I),
+    ("mdca_commodity_request", I, I, U, S, S, S),
+    ("mdca_history_request", I, I, P(HistoryRequest)),
+    ("mdca_history_unsubscribe", I, I, U),
+    ("mdca_quotation_request", I, I, U, S, S),
+    ("mdca_quotation_subscribe", I, I, S, S, I),
+    ("mdca_quotation_unsubscribe", I, I, S, S, I),
+)
+
+
 def market_api(api):
     check_layout()
-    declare(api, [
-        ("mdca_file_version", S), ("mdca_initial", c.c_bool), ("mdca_terminal", c.c_bool),
-        ("mdca_log_flag", I, I),
-        ("mdca_connection_create", I, P(Listener), c.c_bool, c.c_bool),
-        ("mdca_connection_start", I, I, S, S, S), ("mdca_connection_close", I, I),
-        ("mdca_commodity_request", I, I, U, S, S, S),
-        ("mdca_history_request", I, I, P(HistoryRequest)),
-        ("mdca_history_unsubscribe", I, I, U),
-        ("mdca_quotation_request", I, I, U, S, S),
-        ("mdca_quotation_subscribe", I, I, S, S, I),
-        ("mdca_quotation_unsubscribe", I, I, S, S, I),
-    ])
+    declare(api, MARKET)
     return {"mdc_api": api, "linux_version": b"0.9.14.10",
             "MdcaListener": Listener, "MdcsCommodity": Contract,
             "MdcsCommodityResponse": Catalog, "MdcsQuotation": Quote,
@@ -142,22 +145,25 @@ def market_api(api):
             "MdcsCandlestick": Candle}
 
 
+LEDGER = (
+    ("CSorClient_Create", Ref, P(Handler), V), ("CSorClient_Delete", None, R),
+    ("CSorClient_Connect", c.c_bool, R, S, S, S, S, S, S),
+    ("CSorClient_State", I, R), ("CSorClient_SgnResult", Ref, R),
+    ("CSorClient_Disconnect", None, R),
+    ("CSorClient_SendSorRequest", c.c_bool, R, I, P(c.c_char), U),
+    ("CSorTaskResult_WorkID", S, R), ("CSorTaskResult_NameTable", Ref, R, S),
+    ("CSorTaskResult_TableCount", U, R), ("CSorTable_Properties", Ref, R),
+    ("CSorProperties_ToString", S, R),
+    ("CSorTaskResult_OrigResult", S, R), ("CSorTable_Fields", Ref, R),
+    ("CSorTable_RecordsCount", I, R), ("CSorFields_Count", I, R),
+    ("CSorFields_IndexField", Ref, R, I), ("CSorField_Properties", Ref, R),
+    ("CSorProperties_Name", S, R), ("CSorTable_RecordIndexField", S, R, I, I),
+)
+
+
 def ledger_api(api):
     check_layout()
-    declare(api, [
-        ("CSorClient_Create", Ref, P(Handler), V), ("CSorClient_Delete", None, R),
-        ("CSorClient_Connect", c.c_bool, R, S, S, S, S, S, S),
-        ("CSorClient_State", I, R), ("CSorClient_SgnResult", Ref, R),
-        ("CSorClient_Disconnect", None, R),
-        ("CSorClient_SendSorRequest", c.c_bool, R, I, P(c.c_char), U),
-        ("CSorTaskResult_WorkID", S, R), ("CSorTaskResult_NameTable", Ref, R, S),
-        ("CSorTaskResult_TableCount", U, R), ("CSorTable_Properties", Ref, R),
-        ("CSorProperties_ToString", S, R),
-        ("CSorTaskResult_OrigResult", S, R), ("CSorTable_Fields", Ref, R),
-        ("CSorTable_RecordsCount", I, R), ("CSorFields_Count", I, R),
-        ("CSorFields_IndexField", Ref, R, I), ("CSorField_Properties", Ref, R),
-        ("CSorProperties_Name", S, R), ("CSorTable_RecordIndexField", S, R, I, I),
-    ])
+    declare(api, LEDGER)
     return {"sor_api": api, "CSorClientHandler": Handler,
             **{name: Ref for name in ("CSorClient", "CSorTaskResult", "CSorTable", "CSorFields",
                                       "CSorField", "CSorProperties")}}

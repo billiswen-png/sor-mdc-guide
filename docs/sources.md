@@ -37,7 +37,7 @@
 在[指令速查](reference.md)可查看每一項的依據。以[官方下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)的三份公開套件核對目錄與 SHA-256。SOR 另以相符的已授權參考文件與 C 標頭對照 ZIP 該檔案大小及 CRC，未解開加密發行包。大小、CRC 與 ZIP 指紋都不能替代供應商授權或簽章。核對方法和限制見[版本稽核](coverage.md)。
 
 - **SOR**　以 `SorApi.h` 的 `SorApi_DECL`、`CSorClientHandler` 和 `CSorFlowCtrlHandler` 列出函式與事件。C# V1R6 查「指定作業」「台期權」「外期權」與各查詢輸入和結果表。`QINV` 結果表的 `MSG` 可能提示筆數上限，教材保守拒絕有訊息的整批結果。`QmgCommInfo` 僅列查到的結果格式。動態表只公開通用名稱與欄位示例，實際內容須在已授權的環境核對。
-- **MDC**　依 [MDC 平台介紹](https://www.x-uc.com/mdc/)區分原生支援平台與 Mac 容器方案。以 `mdcapi.h` 的 `libmdca_*` 函式型別和 `mdcal_*` 回呼對照手冊 9.1、9.2 節。函式回傳、連線狀態與回覆內錯誤屬不同欄位。價格、記憶體管理與日誌設定另看 9.1.8 起的說明和相符標頭。
+- **MDC**　依 [MDC 平台介紹](https://www.x-uc.com/mdc/)核對官方支援的平台及 Linux 套件。以 `mdcapi.h` 的 `libmdca_*` 函式型別和 `mdcal_*` 回呼對照手冊 9.1、9.2 節。函式回傳、連線狀態與回覆內錯誤屬不同欄位。價格、記憶體管理與日誌設定另看 9.1.8 起的說明和相符標頭。
 
 - **MDC**　官網 `MDC報價1151109` 內的套件標籤為 `0.9.14.10`，隨附《Market Data Center Api 開發技術文件》的封面版本為 `0.9.14.9`。重點章節為第 5 節的服務流程、第 7.2–7.4 節的狀態與回傳值、第 7.17 節的成交欄位旗標、第 8 節的資料結構、第 9.1–9.2 節的 C 函式及回呼。另核對對應 Linux 版 `mdcapi.h`、`mdcs.h` 的介面名稱。
 - **PySor**　閱讀[官網 PySor 發行包](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/19b2124528a0000057f1.zip)的 `PyMdcClient.py`、`PyMdcApiC.py`、`PyMdcQuote.py`、`PySorClient.py`、`PySorApiC.py` 與 `PySorConsole.py`。核對封裝方法、回呼分流、作業查詢與登入後回補。[載入程式](../live/sdk.py) 只選取七個已核對的檔案，排除含委託的官方主程式。回呼與 DLL 查找方式可對照 [Python ctypes 文件](https://docs.python.org/3.13/library/ctypes.html)。

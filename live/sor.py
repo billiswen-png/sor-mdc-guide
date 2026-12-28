@@ -123,6 +123,8 @@ class Ledger(Events):
         table = self.api.CSorTaskResult_NameTable(byref(login), b"Accs")
         rows = read_table(self.api, table, {"MKT", "ACNO", "APIOK"})
         self.eligible = tuple(accounts(rows, self.foreign))
+        if hasattr(self, "capture_accounts"):
+            self.capture_accounts(rows)
         self.ready = True
         self.events.put_nowait(("ready", self.eligible))
 
@@ -187,7 +189,7 @@ class Ledger(Events):
             raise Problem("SOR 尚未就緒或仍有未完成的查詢。")
         if (task in FOREIGN) != self.foreign or account not in self.eligible or seq in self.sent:
             raise Problem("市場、登入帳戶或查詢序號不符。")
-        raw = request(account, task, seq, filters)
+        raw = request(account, task, seq, filters, session=getattr(self, "multi_query", False))
         # SDK 會回寫保留的前五位元組，使用可寫緩衝區，長度排除結尾 NUL。
         buf = create_string_buffer(raw)
         key = str(seq).encode("ascii")

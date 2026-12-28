@@ -73,6 +73,7 @@ class Market(Events):
         self.api = module["mdc_api"]
         self.allowance = module.get("allowance") or Allowance()
         self.linux_version = module.get("linux_version")
+        self.platform_name = module.get("platform_name", "MDC Linux" if self.linux_version else "MDC DLL")
         self.root = root
         self.handle = 0
         self.symbol = None
@@ -148,8 +149,8 @@ class Market(Events):
         if not re.fullmatch(rb"[0-9.]{1,32}", version):
             raise Problem("無法辨認目前載入的 MDC 版本。")
         if self.linux_version and version != self.linux_version:
-            raise Problem("MDC Linux 版號不符，停止載入。")
-        print("MDC Linux" if self.linux_version else "MDC DLL", version.decode("ascii"))
+            raise Problem(f"{self.platform_name} 版號不符，停止載入。")
+        print(self.platform_name, version.decode("ascii"))
         if not api.mdca_initial():
             raise Problem("mdca_initial 失敗。")
         try:

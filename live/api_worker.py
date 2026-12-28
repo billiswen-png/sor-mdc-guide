@@ -1,0 +1,232 @@
+"""唯讀 SDK 程序。所有原生指標和未遮蔽帳號都留在此處。"""
+
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import queue
+import re
+import sys
+from threading import Event
+import time
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from bars.native import History
+from lab.model import Feed, SNAPSHOT
+from live.common import Problem, Timeout
+from live.diagnose import Outcome
+from live.foreign import FOREIGN, Filters
+from live.mdc import EXCHANGE, DEAL_ONLY
+from live.records import TASKS
+from live.sor import Ledger, accounts
+from live.usage import Allowance, MAX_SEGMENTS
+
+
+class Quotes(History):
+    def __init__(self, module):
+        super().__init__(module, b"")
+        self.rid = 0
+        self.known = set()
+        self.feed = None
+
+    def start(self, login):
+        self.allowance.take()
+        self.result(self.api.mdca_connection_start(self.handle, *login), "登入")
+        self.receive("ready")
+        return []
+
+    def action(self, cmd, args):
+        self.check()
+        if cmd == "poll" and self.subscribed:
+            return self.poll()
+        if cmd == "unsubscribe" and self.subscribed:
+            self.subscribed = False
+            self.result(self.api.mdca_quotation_unsubscribe(
+                self.handle, EXCHANGE, self.symbol, DEAL_ONLY), "解除訂閱")
+            self.feed.unsubscribe()
+            return None
+        if self.subscribed:
+            raise Problem("請先結束目前的訂閱。")
+        self.rid += 1
+        if cmd == "contracts":
+            if not re.fullmatch("[A-Z0-9]{1,12}", args["root"]):
+                raise Problem("商品根格式不符。")
+            self.root = args["root"].encode("ascii")
+            self.expected = ("catalog", self.rid)
+            self.allowance.take()
+            self.result(self.api.mdca_commodity_request(
+                self.handle, self.rid, EXCHANGE, self.root, b""), "主檔")
+            rows = self.receive("catalog")[1]
+            self.known.update(code for day, code in rows)
+            return [[day, code.decode("ascii")] for day, code in rows]
+        self.symbol = args["symbol"].encode("ascii")
+        if self.symbol not in self.known:
+            raise Problem("請先從當次主檔選擇契約。")
+        if cmd == "snapshot":
+            self.expected = ("snapshot", self.rid)
+            self.allowance.take()
+            self.result(self.api.mdca_quotation_request(
+                self.handle, self.rid, EXCHANGE, self.symbol), "快照")
+            return self.receive("snapshot")[1]
+        if cmd == "subscribe":
+            self.feed = Feed("TAIFEX", args["symbol"])
+            self.feed.connection(20)
+            self.feed.subscribe()
+            # 丟棄上一次已解除訂閱的待讀事件，只有本次初始化能建立新基準。
+            while True:
+                try:
+                    self.events.get_nowait()
+                except queue.Empty:
+                    break
+            self.allowance.take()
+            self.subscribed = True
+            rc = self.api.mdca_quotation_subscribe(self.handle, EXCHANGE, self.symbol, DEAL_ONLY)
+            if rc < 0:
+                self.subscribed = False
+            self.result(rc, "訂閱")
+            return None
+        if cmd == "kbars":
+            left, end = args["left"], args["end"]
+            if (type(left) is not int or type(end) is not int or left % 60 or end % 60
+                    or not 60 <= end - left <= 86400 or end > int(time.time() // 60) * 60):
+                raise Problem("歷史範圍須為已結束的 1 至 1440 分鐘。")
+            records = []
+
+            def collect(tag, value):
+                if tag == "rows":
+                    records.extend(value)
+                    if len(records) > 5000:
+                        raise Problem("回覆超過批次上限。")
+
+            self.stream(self.symbol, left, end, 30, collect, Event(), request_id=self.rid)
+            # 既有分 K 解碼器在主機驗證時區、收盤旗標和價格。
+            return records
+        raise Problem("未知行情操作。")
+
+    def poll(self):
+        until = time.monotonic() + .2
+        batch = []
+        while len(batch) < 64:
+            try:
+                event = self.wait(until, "訂閱") if not batch else self.events.get_nowait()
+            except (Timeout, queue.Empty):
+                break
+            if event[0] == "change":
+                _, flags, values, changed = event
+                state = self.feed.change(self.feed.exchange, self.feed.symbol, flags, values, changed)
+                batch.append(["BASELINE" if flags & SNAPSHOT and state == "BASELINE" else state, values])
+        self.check()
+        return batch
+
+
+class Accounts(Ledger):
+    multi_query = True
+
+    def capture_accounts(self, rows):
+        self.local = tuple(accounts(rows))
+        self.overseas = tuple(accounts(rows, foreign=True))
+        self.all_accounts = tuple(dict.fromkeys(self.local + self.overseas))
+
+    def start(self, login):
+        self.login(provide=lambda _: login)
+        return [[a.masked(), a in self.local, a in self.overseas] for a in self.all_accounts]
+
+    def action(self, cmd, args):
+        if cmd != "query" or args["task"] not in TASKS:
+            raise Problem("僅支援帳務查詢清單。")
+        seq = len(self.sent) + 1
+        if seq > MAX_SEGMENTS:
+            raise Problem("已達單次 SOR 工作階段筆數上限。")
+        idx, task = args["account"], args["task"]
+        if type(idx) is not int or not 0 <= idx < len(self.all_accounts):
+            raise Problem("請使用本次登入的帳戶。")
+        self.foreign = task in FOREIGN
+        self.eligible = self.overseas if self.foreign else self.local
+        filters = Filters(args["currency"], args["start"], args["end"])
+        filters.validate(task)
+        rows = self.fetch(self.all_accounts[idx], task, seq, filters)
+        if isinstance(rows, Outcome):
+            return [rows.code, rows.values if rows.code == "PARSED" else [], rows.review_dates]
+        return ["PARSED" if rows else "EMPTY_TABLE" if rows == [] else "UNKNOWN", rows or [], False]
+
+
+@contextmanager
+def bindings(service):
+    if service == "mdc":
+        from bars.worker import bindings as market
+        with market() as module:
+            yield module
+    elif sys.platform == "win32":
+        from live.sdk import bindings as windows
+        with windows() as (_, ledger):
+            yield ledger
+    else:
+        from maclab.worker import load
+        yield load(Path("/lesson/sdk"), "sor")[1]
+
+
+def read():
+    line = sys.stdin.buffer.readline(65536)
+    if not line.endswith(b"\n"):
+        raise EOFError
+    return json.loads(line)
+
+
+def main():
+    if not sys.flags.isolated or len(sys.argv) != 2 or sys.argv[1] not in ("mdc", "sor"):
+        return 2
+    service = sys.argv[1]
+    # 原廠 stdout/stderr 不得混入通訊管線。所有回覆都經過欄位白名單。
+    pipe = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
+    with open(os.devnull, "wb") as devnull:
+        os.dup2(devnull.fileno(), 1)
+        os.dup2(devnull.fileno(), 2)
+
+    def reply(value=None, error=None):
+        pipe.write(json.dumps([error, value], allow_nan=False, separators=(",", ":")) + "\n")
+
+    try:
+        if read() is not None:
+            return 2
+        with bindings(service) as module:
+            if service == "sor" and sys.platform != "win32":
+                module["application"] = None
+            with (Quotes if service == "mdc" else Accounts)(module).session() as engine:
+                reply()
+                cmd, args, ticket = read()
+                if cmd != "close":
+                    if cmd != "login":
+                        raise Problem("請先登入。")
+                    engine.allowance = Allowance(ticket)
+                    login = tuple(x.encode("utf-8") for x in args["credentials"])
+                    if service == "sor" and sys.platform != "win32":
+                        app = tuple(x.encode("ascii") for x in args["application"])
+                        if len(app) != 3:
+                            raise Problem("請確認應用識別。")
+                        engine.application = lambda: app
+                    if len(login) != 3:
+                        raise Problem("登入欄位不符。")
+                    result = engine.start(login)
+                    del args, login
+                    reply(result)
+                    while True:
+                        cmd, args, ticket = read()
+                        if cmd == "close":
+                            break
+                        engine.allowance = Allowance(ticket)
+                        reply(engine.action(cmd, args))
+        reply()
+        return 0
+    except (EOFError, BrokenPipeError, KeyboardInterrupt):
+        return 0
+    except Problem as exc:
+        reply(error=str(exc))
+    except Exception as exc:
+        reply(error=f"元件中止（{type(exc).__name__}），未傳回原始內容。")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

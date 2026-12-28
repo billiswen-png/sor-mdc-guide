@@ -20,6 +20,8 @@ Linux amd64 暫存容器
   └─ SOR → 權益與未平倉
 ```
 
+完成試載後，可用 [Python API](pythonapi.md) 連接 MDC 與 SOR。
+
 ## 1. 解壓教材並確認 Python
 
 1. 下載[完整教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)。若 Safari 已自動解壓，直接使用解壓後的資料夾。

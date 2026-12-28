@@ -2,6 +2,8 @@
 
 下載永豐期貨套件後，讓 `sormdc setup` 辨識檔案、配置元件並試載。最後執行 `sormdc doctor`，看到 **DOCTOR OK** 就能進入[下一課](terminal.md)。本課不需輸入交易帳密，券商電文 0 次。
 
+想在 Python 程式內取得行情與帳務，安裝後請接著閱讀 [01C　Python 唯讀 API](pythonapi.md)。
+
 只要讀取已下載的 K 線、做回測或用現有批次對帳，完成第 2 步就能使用[本機指令](terminal.md)。
 
 ## 1. 準備原廠檔案
@@ -18,7 +20,9 @@ Mac 使用 Linux 元件。Safari 若自動展開 ZIP，請保留下載的原始�
 
 ## 2. 安裝 Python 工具
 
-本工具由教學專案透過 [GitHub 發行頁](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.2.0)提供，套件名稱是 `sor-mdc-guide`，安裝後的指令叫 `sormdc`。請使用下方完整網址，避免誤裝其他同名套件。需要 Python 3.11 以上，建議 3.13。
+在已解壓的原始碼根目錄執行下列指令。安裝檔請參閱[新版安裝指南](https://billiswen-png.github.io/sor-mdc-guide/install.html)。
+
+原始碼根目錄包含 `pyproject.toml`。套件名稱為 `sor-mdc-guide`，指令為 `sormdc`。
 
 **已在虛擬環境中的讀者**，只需執行自己平台的 `python -m pip install` 那一行。第一次使用 Python 的讀者依序執行以下各行，擇一平台即可。網址尾端的 SHA-256 讓 pip 核對下載內容。
 
@@ -29,7 +33,7 @@ Mac 使用 Linux 元件。Safari 若自動展開 ZIP，請保留下載的原始�
 ```powershell
 py -3.13 -m venv "$HOME\.venvs\sormdc"
 $env:Path = "$HOME\.venvs\sormdc\Scripts;$env:Path"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.2.0/sor_mdc_guide-2.2.0-py3-none-any.whl#sha256=0ba5c0b438a1d602f8d6567d0c52ea16ce5ea005d6a3e10e421f0246655935a9"
+python -m pip install .
 sormdc --version
 ```
 
@@ -40,21 +44,11 @@ sormdc --version
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc"
 source "$HOME/.venvs/sormdc/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.2.0/sor_mdc_guide-2.2.0-py3-none-any.whl#sha256=0ba5c0b438a1d602f8d6567d0c52ea16ce5ea005d6a3e10e421f0246655935a9"
+python -m pip install .
 sormdc --version
 ```
 
-應顯示 `sormdc 2.2.0`。以後開新終端機，只要重做自己平台的**第二行**即可。無須每次安裝、切到教材目錄或重新下載 SDK。
-
-### 離線電腦
-
-先下載[本版 wheel 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.2.0/sor_mdc_guide-2.2.0-py3-none-any.whl)，核對發行頁摘要後，將檔案帶到目標電腦。在已啟用的虛擬環境內，切換到含有檔案的資料夾，改用下方指令。此 wheel 不含券商程式庫，也不需另抓其他 Python 套件。
-
-```bash
-python -m pip install --no-index ./sor_mdc_guide-2.2.0-py3-none-any.whl
-```
-
-若是下載整份[教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)，亦可在解壓後的根目錄把各行的 `sormdc` 換成 `python -m sormdc`。兩種方式共用本機設定。
+應顯示 `sormdc 2.3.0`。以後開新終端機，只要重做自己平台的**第二行**即可。無須每次安裝、切到教材目錄或重新下載 SDK。
 
 ## 3. 自動配置並試載
 

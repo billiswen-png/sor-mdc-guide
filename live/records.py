@@ -35,8 +35,10 @@ def read_account(text):
     return Account(*(text.split("-") + [""])[:3])
 
 
-def request(account, task, seq, filters=Filters()):
+def request(account, task, seq, filters=Filters(), *, session=False):
     limit = MAX_SEGMENTS if task == "QHOIF" else (len(FOREIGN) if task in FOREIGN else 2)
+    if session:
+        limit = MAX_SEGMENTS  # 同一個唯讀工作階段每筆查詢使用不同 WorkID。
     if task not in TASKS or type(seq) is not int or not 1 <= seq <= limit:
         raise Problem("不支援此作業。")
     if read_account(f"{account.broker}-{account.number}-{account.sub}") != account:

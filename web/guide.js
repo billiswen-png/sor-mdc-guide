@@ -28,6 +28,26 @@ document.addEventListener("focusin", e => {
   if (!nav.contains(e.target) && !menu.contains(e.target)) setOpen(false);
 });
 
+// Python 範例需要保留縮排與換行，讓讀者可直接貼進本機編輯器。
+for (const block of document.querySelectorAll("article pre > code.language-python")) {
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "python-copy";
+  copy.setAttribute("aria-live", "polite");
+  copy.textContent = "複製完整 Python 範例";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(block.textContent);
+      copy.textContent = "已複製完整範例";
+    } catch {
+      window.getSelection()?.selectAllChildren(block);
+      copy.textContent = "已選取，請用 Ctrl+C 或 ⌘C";
+    }
+    window.setTimeout(() => { copy.textContent = "複製完整 Python 範例"; }, 2200);
+  });
+  block.parentElement.before(copy);
+}
+
 // 每次只複製單一指令，避免一口氣貼上多種登入方式。
 if (current) {
   for (const block of document.querySelectorAll("article pre > code:is(.language-bash, .language-powershell)")) {

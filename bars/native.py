@@ -52,7 +52,7 @@ class History(Market):
         if not argument or not response:
             raise Problem("歷史行情回呼缺少必要指標。")
         req, result = argument[0], response[0]
-        if req.RequestId != RID:
+        if req.RequestId != self.active.RequestId:
             return
         if (req.ExchangeAbbr != EXCHANGE or req.CommodityCode != self.symbol
                 or req.DataType != MINUTE or req.Realtime != self.active.Realtime):
@@ -83,7 +83,7 @@ class History(Market):
         self.result(self.api.mdca_commodity_request(self.handle, 1, EXCHANGE, self.root, b""), "查商品檔")
         return [(day, code.decode("ascii")) for day, code in self.receive("catalog")[1]]
 
-    def stream(self, symbol, left, end, seconds, emit, stopped):
+    def stream(self, symbol, left, end, seconds, emit, stopped, *, request_id=RID):
         self.check()
         self.symbol = symbol
         follow = end is None
@@ -93,13 +93,14 @@ class History(Market):
         if not follow and end + 60 < time.time() and end - left < 86400:
             edge = end + 60
         self.active = request(self.argument, symbol, left, edge)
+        self.active.RequestId = request_id
         accepted = False
         try:
             self.allowance.take()
             rc = self.api.mdca_history_request(self.handle, c.byref(self.active))
             accepted = rc >= 0
             self.result(rc, "歷史查詢")
-            emit("accepted", RID)
+            emit("accepted", request_id)
             deadline = time.monotonic() + (seconds if follow else 30)
             last_send = time.monotonic()
             received = False
@@ -129,10 +130,10 @@ class History(Market):
         finally:
             self.active = None
             if follow and accepted and not self.released:
-                result = self.api.mdca_history_unsubscribe(self.handle, RID)
+                result = self.api.mdca_history_unsubscribe(self.handle, request_id)
                 if result < 0:
                     raise Problem(f"MDC 解訂閱未受理，回傳碼 {result}，將關閉連線。")
-                emit("unsubscribe", RID)
+                emit("unsubscribe", request_id)
 
 
 def closed_window(rows, end, edge):

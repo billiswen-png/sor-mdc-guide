@@ -47,6 +47,9 @@ def installed():
         for name in "setup doctor mdc sor lab review monitor usage bars study paper reconcile reference".split():
             assert "--help" in call(cli, name, "--help"), name
         assert call(cli, "--version") == call(sys.executable, "-I", "-m", "sormdc", "--version")
+        call(sys.executable, "-I", "-c", "import sormdc, sys\n"
+             "with sormdc.Client() as api: assert api.sor.accounts == ()\n"
+             "assert not {'live','maclab','lab','bars'}.intersection(sys.modules)")
         assert "QHOIF" in call(cli, "reference", "QHOIF", "--list")
         assert "--statement" in call(cli, "reconcile", "audit", "--help")
         print("sormdc console & python -m sormdc verified outside checkout")
@@ -56,5 +59,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--installed"]:
         installed()
     else:
-        wheel, = (ROOT / "dist").glob("*.whl")
+        version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+        wheel = ROOT / "dist" / f"sor_mdc_guide-{version}-py3-none-any.whl"
         check(wheel)

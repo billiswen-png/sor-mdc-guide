@@ -7,12 +7,12 @@
 ## 1. 確認帳戶、簽署與聲明
 
 1. 在自己的瀏覽器開啟[永豐金簽署中心](https://www.sinotrade.com.tw/newweb/signCenter/signCenterIndex/)，確認網域與登入帳戶。選「期貨類」，先找出要核對的期貨帳號。
-2. 閱讀[期貨 API 使用同意書](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)。如果是新申請，由本人依頁面指示處理「API 期貨下單簽署」及適用的「API 程式來源聲明」。依自己的程式來源和實際情形填寫。畫面或資格不同時，向[券商](https://www.spf.com.tw/contactUs/list.html)確認。
+2. 閱讀[期貨 API 使用同意書](https://www.sinotrade.com.tw/newweb/signCenter/F_openApi/)。如果是新申請，請由申請人依頁面指示完成「API 期貨下單簽署」及適用的「API 程式來源聲明」。依自己的程式來源和實際情形填寫。畫面或資格不同時，向[券商](https://www.spf.com.tw/contactUs/list.html)確認。
 3. 期貨與證券分開核對。依 [Shioaji 條款簽署與測試](https://sinotrade.github.io/zh/tutor/prepare/terms/)，簽署時間要早於測試時間。已完成其中一項，仍須核對其他欄位。
 
 ## 2. 分清金鑰與程式庫
 
-Shioaji 使用者在[理財網 API 管理頁](https://www.sinotrade.com.tw/newweb/PythonAPIKey/)建立金鑰時，會由本人完成雙因子驗證、選定帳戶、設定名稱、有效期、用途與 IP 限制。行情、帳務、交易與正式環境分屬不同權限。請按實際用途設定。只閱讀本課或做離線練習，無須開啟交易或正式環境權限。
+Shioaji 使用者在[理財網 API 管理頁](https://www.sinotrade.com.tw/newweb/PythonAPIKey/)建立金鑰時，請由帳戶持有人完成雙因子驗證、選定帳戶、設定名稱、有效期、用途與 IP 限制。行情、帳務、交易與正式環境分屬不同權限。請按實際用途設定。只閱讀本課或做離線練習，無須開啟交易或正式環境權限。
 
 依[金鑰與憑證官方說明](https://sinotrade.github.io/zh/tutor/prepare/token/)，Secret Key 只在建立成功時提供。請將金鑰存放在自己管理的安全位置。不要貼入教學網頁、公開程式碼、通訊軟體或投影片。
 
@@ -32,7 +32,7 @@ Shioaji 使用者在[理財網 API 管理頁](https://www.sinotrade.com.tw/newwe
 | 簽署中心同一帳戶列顯示「已測試」 | 該列記錄了測試狀態 | 另核對「簽署與否」及「聲明書」是否符合該帳戶要求 |
 | 本教材 `PROBE OK` | 本機原生元件可試載和釋放 | 連線授權、服務登入及訂閱結果分開核對 |
 
-**這裡停在狀態判讀。** 官方 Shioaji 的完整測試報告涵蓋模擬登入與模擬委託測試。僅登入還沒完成整份測試。本教材沒有委託步驟或可執行的送單程式。申請確實需要該環節時，由本人依[官方最新程序](https://sinotrade.github.io/zh/tutor/prepare/terms/)及券商指示另行處理。
+**這裡停在狀態判讀。** 官方 Shioaji 的完整測試報告涵蓋模擬登入與模擬委託測試。僅登入還沒完成整份測試。本教材沒有委託步驟或可執行的送單程式。申請確實需要該環節時，請由帳戶持有人依[官方最新程序](https://sinotrade.github.io/zh/tutor/prepare/terms/)及券商指示另行處理。
 
 ### 服務時間與更新延遲
 

@@ -74,7 +74,7 @@ def group(rows, keys):
 
 
 def parse_statement(file, period):
-    """只接受本人已核對帳戶及基準日後整理的彙總，不猜測券商檔案格式。"""
+    """只接受已核對帳戶及基準日的彙總，不猜測券商檔案格式。"""
     provided = {}
     with file.open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source, strict=True)

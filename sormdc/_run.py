@@ -14,6 +14,9 @@ def run():
             print("套件不完整，請重新安裝。", file=sys.stderr)
             return 2
     sys.path[:0] = [str(runtime), str(package.parent)]
+    if len(sys.argv) == 3 and sys.argv[1] == "--api-worker":
+        from sormdc.bridge import serve
+        return serve(sys.argv[2])
     from sormdc.cli import run_cli
     return run_cli(sys.argv[1:])
 

@@ -34,3 +34,4 @@ jobs:
           sormdc setup --mdc-only --offline --context default --downloads "$RUNNER_TEMP"
           sormdc doctor
           sormdc bars probe
+          python -I -c "import sormdc; assert sormdc.Client().probe('mdc')"

@@ -49,6 +49,8 @@ jobs:
           sormdc doctor
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           sormdc bars probe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -I -c "import sormdc; c = sormdc.Client(); assert c.probe('mdc') and c.probe('sor')"
       - name: Remove downloaded archive
         if: always()
         shell: pwsh

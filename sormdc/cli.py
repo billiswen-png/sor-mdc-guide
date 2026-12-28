@@ -25,6 +25,9 @@ INTRO = """安裝與檢查（電文 0 次）
   doctor          驗證已安裝的元件、執行環境與原生物件
   usage           台北日期與本機用量
 
+Python 程式可使用 import sormdc 和 sormdc.Client()
+https://billiswen-png.github.io/sor-mdc-guide/pythonapi.html
+
 唯讀服務（需要授權，登入及查詢計入每日用量）
   mdc             即時行情，僅驗證登入可加 --login-only
   sor             帳務查詢，請指定 --task 或使用 --login-only

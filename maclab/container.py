@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
     "lab/__init__.py", "lab/mapping.py", "lab/model.py", "lab/sdk.py",
     "live/__init__.py", "live/common.py", "live/mdc.py", "live/records.py", "live/sdk.py",
-    "live/sor.py", "live/worker.py", "live/usage.py", "live/foreign.py", "live/diagnose.py",
+    "live/api_worker.py", "live/sor.py", "live/worker.py", "live/usage.py", "live/foreign.py", "live/diagnose.py",
     "maclab/__init__.py", "maclab/abi.py",
     "maclab/sdk.py", "maclab/worker.py",
     "bars/__init__.py", "bars/native.py", "bars/worker.py",

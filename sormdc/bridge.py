@@ -1,0 +1,123 @@
+"""主機端負責用量及生命週期，子程序只收當筆可用的額度。"""
+
+from contextlib import contextmanager
+from dataclasses import asdict
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+from bars.model import decode
+from live.common import Problem
+from live.usage import MAX_SEGMENTS, record
+from maclab import container
+from .channel import Channel, Error
+from .profile import current
+
+ACTIONS = {"mdc": {"login", "contracts", "snapshot", "subscribe", "poll", "unsubscribe", "kbars"},
+           "sor": {"login", "query"}}
+
+
+@contextmanager
+def launch(service, probe):
+    worker = Path(__file__).resolve().parent / "_runtime/live/api_worker.py"
+    if not worker.exists():
+        worker = Path(__file__).resolve().parents[1] / "live/api_worker.py"
+    command = [sys.executable, "-I", "-B", "-u", "-X", "utf8", str(worker), service]
+    profile = current()
+    if service not in profile.services:
+        raise Problem("未設定所選服務，請先執行 sormdc setup。")
+    files = profile.read()
+    if profile.system == "windows":
+        with tempfile.TemporaryDirectory(prefix="sormdc-") as folder:
+            for name, value in files.items():
+                (Path(folder) / name).write_bytes(value)
+            yield command, {"cwd": folder}
+    else:
+        from maclab.sdk import MDC
+        files = {k: v for k, v in files.items() if (k == MDC) == (service == "mdc")}
+        base = container.engine(profile.context)
+        with container.session(base, not probe) as cid:
+            if container.call([*base, "exec", "-i", cid, "tar", "-xf", "-", "-C", "/lesson"],
+                              stdin=container.packet(files), seconds=60):
+                raise Problem("無法傳送本機 SDK。")
+            yield (["docker", *base, "exec", "-i", "--env", "LD_LIBRARY_PATH=/lesson/sdk",
+                    cid, "python", *command[1:-2], "/lesson/live/api_worker.py", service],
+                   {"env": container.docker_env()})
+
+
+def read():
+    line = sys.stdin.buffer.readline(65536)
+    if not line.endswith(b"\n"):
+        raise EOFError
+    return json.loads(line)
+
+
+def emit(value=None, error=None):
+    print(json.dumps([error, value], allow_nan=False, separators=(",", ":")), flush=True)
+
+
+def normalized(rows, args):
+    bars = {}
+    for values in rows:
+        bar = decode(values, args["left"], args["end"], int(time.time()))
+        if bar is None:
+            continue
+        if bar.start in bars and bars[bar.start] != bar:
+            raise Problem("同分鐘出現不同收盤資料，停止匯出。")
+        bars[bar.start] = bar
+    return [asdict(bars[key]) for key in sorted(bars)]
+
+
+def serve(service):
+    try:
+        if service not in ACTIONS:
+            return 2
+        probe = read()
+        if type(probe) is not bool:
+            raise Problem("無效的試載選項。")
+        with launch(service, probe) as (command, opts):
+            worker = Channel(command, **opts)
+            try:
+                worker.ask(None, 30)
+                emit()
+                logged = False
+                last_query = 0
+                queries = 0
+                while True:
+                    cmd, args = read()
+                    if cmd == "close":
+                        worker.ask([cmd, {}, "-"], 8)
+                        break
+                    if probe or cmd not in ACTIONS[service] or (cmd == "login") == logged:
+                        raise Problem("操作不在目前服務的唯讀清單內。")
+                    if cmd == "query":
+                        if queries >= MAX_SEGMENTS:
+                            raise Problem("工作階段上限已達，請登出再確認用量。")
+                        queries += 1
+                        time.sleep(max(0, last_query + 5 - time.monotonic()))
+                    ticket = "-"
+                    if cmd not in ("poll", "unsubscribe"):
+                        day, _ = record(1)
+                        ticket = day + "/1"
+                    result = worker.ask([cmd, args, ticket], 50)
+                    if cmd == "query":
+                        last_query = time.monotonic()
+                    elif cmd == "kbars":
+                        result = normalized(result, args)
+                    del args
+                    logged = True
+                    emit(result)
+                    del result
+            finally:
+                worker.close()
+        emit()
+        return 0
+    except (Problem, Error) as exc:
+        emit(error=str(exc))
+    except (KeyboardInterrupt, EOFError, BrokenPipeError):
+        return 130
+    except Exception as exc:
+        emit(error=f"隔離程序異常（{type(exc).__name__}），已中止。")
+    return 2

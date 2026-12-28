@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 建立 | `CSorClient_Create` 綁定處理器及上下文。Windows 訊息迴圈版本另有 `Create_OnMessageLoop` | 取得有效物件，保留處理器和回呼 |
 | 登入 | `CSorClient_Connect` 帶端點、應用程式名稱與版本、系統識別和互動輸入的憑證資料 | 檢查 `OnSorConnectEvent` 與 `CSorClient_State`，2 只到 Connected。須等 `OnSorApReadyEvent` 和 3 |
-| 選帳戶 | `CSorClient_SgnResult` 取得當次結果，`CSorTaskResult_NameTable` 找 `Accs` | 以 `Mkt`、`AcNo` 及適用的 API 資格欄檢查，保留前導零，由本人選擇 |
+| 選帳戶 | `CSorClient_SgnResult` 取得當次結果，`CSorTaskResult_NameTable` 找 `Accs` | 以 `Mkt`、`AcNo` 及適用的 API 資格欄檢查，保留前導零，從當次登入清單選擇帳戶 |
 | 查詢 | `CSorClient_SendSorRequest` 在教材內只用 `0x80`，一次一筆，先記待回覆的 client 與序號 | 送出回傳 true 後還要等 `OnSorTaskResultEvent`。20 秒逾時就保留未知，不重送 |
 | 解析 | `CSorTaskResult_WorkID` 配對。國外 `records` 與 `OrigResult` [交叉比對](diagnose.md)表頭、筆數與歷史沖銷日期，僅在 SDK 缺表時由受支援的單張原文表取值 | 拒絕不符的身分、重複欄、非空錯誤或不完整資料。不可把空回覆當作 0 |
 | 清理 | `CSorClient_Disconnect`、`CSorClient_Delete` | 結束舊的請求和物件。下次登入重建欄位與帳戶對照 |

@@ -92,11 +92,11 @@ Python 範例接收同一交易所的商品清單。此版 C 介面以 TAB 分�
 
 ### 從回呼到本機終端機
 
-在原生回呼內先驗證指標及傳入資料的生命週期，從該商品的 `Deal` 群組複製旗標與有效欄位。依[Windows](quotes.md)或 [Mac](macquotes.md)啟動即時訂閱，對照[接收程式](../live/mdc.py)如何篩選正確合約與基準。
+在 SDK 回呼內先驗證指標及傳入資料的生命週期，從該商品的 `Deal` 群組複製旗標與有效欄位。依[Windows](quotes.md)或 [Mac](macquotes.md)啟動即時訂閱，對照[接收程式](../live/mdc.py)如何篩選正確合約與基準。
 
 ### 若授權包含歷史行情
 
-實作請從 [Windows 與 Mac 歷史查詢](history.md)開始，再看 [SQLite、CSV 與分 K](candles.md)及[即時歷史訂閱](follow.md)。[Python 原生介面](../bars/native.py)按版本核對結構大小與欄位位置。一般成交訂閱和分 K 訂閱有不同的回呼及解除方式。
+實作請從 [Windows 與 Mac 歷史查詢](history.md)開始，再看 [SQLite、CSV 與分 K](candles.md)及[即時歷史訂閱](follow.md)。[Python 與 SDK 的介面](../bars/native.py)按版本核對結構大小與欄位位置。一般成交訂閱和分 K 訂閱有不同的回呼及解除方式。
 
 `mdca_history_request` 使用獨立 `RequestId`。先選單一合約、短時段、明確時區、單一類別，將 `Realtime` 設為 0，避免混入後續即時資料。在 `history_response` 依序檢查識別碼、錯誤、資料類別、筆數與資料指標，再檢查排序、交易日、跨午夜和缺口。依該版規格處理分批回覆與取消。單列收盤旗標無法證明整個區間齊全，零筆也無法推論最早可得日期。
 
