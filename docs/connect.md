@@ -13,10 +13,10 @@
 | 你下載的檔案 | 本課怎麼用 |
 | --- | --- |
 | [PySor 原始 ZIP](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/19b2124528a0000057f1.zip) | 本課唯一需要傳給 `--sdk` 的檔案。包含 SOR 與 MDC 的成套 Windows x64 元件 |
-| SorAPI-20231208 | 參閱授權文件、登入設定與其他語言範例。加密內容依官方指示取得 |
-| MDC報價1151109 | 參閱行情技術文件與 `MDC API IPPort.txt`。依所獲授權確認適用端點，勿自行照搬其他環境設定 |
+| [SorAPI-20231208](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/18c5c1d354500000698f.zip) | 選讀。參閱授權文件、登入設定與其他語言範例。加密內容依官方指示取得 |
+| [MDC報價1151109](https://www.spf.com.tw/upload/sinopac/spfDownloadContent/1a1bf41478b000008247.zip) | 選讀。參閱行情技術文件與 `MDC API IPPort.txt`。依所獲授權確認適用端點，勿自行照搬其他環境設定 |
 
-手上若只有後兩個獨立包，請再取得 PySor。獨立 MDC 套件的版本標籤是 0.9.14.10，隨附手冊封面為 0.9.14.9。PySor 內的 DLL 請看第 4 步的實際版本輸出。不要把獨立包的同名 DLL 複製到 PySor。
+手上若只有後兩個獨立包，請再取得 PySor。獨立 MDC 套件的版本標籤是 0.9.14.10，隨附手冊封面為 0.9.14.9。本課的 PySor 所載入的 MDC DLL 是 [0.9.14.8](https://github.com/billiswen-png/sor-mdc-guide/actions/runs/52217660110)。不要把獨立包的同名 DLL 複製到 PySor。
 
 ## 2. 建置 Windows x64 Python
 
@@ -34,6 +34,13 @@ Test-Path -LiteralPath $sdk
 `Test-Path` 應顯示 `True`，版本後面應是 `win-amd64`。若檔案在別處，將 `$sdk` 改為自己的完整路徑，保留雙引號。也可以指向直接包含 `PySorApiC.py` 和 `PyMdcApiC.py` 的解壓資料夾。範例只用 Python 標準函式庫，不必安裝其他券商 API。
 
 若在新視窗繼續，回到教材根目錄，再設定 `$py`、`$sdk` 即可。若電腦沒有 `py` 指令，可用已確認為 3.13 x64 的 `python -m venv .venv` 建立環境。
+
+如果也下載了兩份選讀套件，保留官網原始檔名，可分別用以下兩行比對檔案版本。這兩行只檢查 ZIP，不需要解密或執行裡面的程式。未下載選讀套件可直接跳到第 3 步。
+
+```powershell
+& $py -m lab check-sdk "$HOME\Downloads\18c5c1d354500000698f.zip"
+& $py -m lab check-sdk "$HOME\Downloads\1a1bf41478b000008247.zip"
+```
 
 ## 3. 核對檔案並重播一次回呼
 
@@ -65,7 +72,15 @@ python3 -I tests/binding_replay.py "$HOME/Downloads/PySor.zip"
 & $py -m live probe --sdk $sdk
 ```
 
-預期依序出現 `MDC DLL` 及版本、`MDC handle OK`、`SOR client OK`、`PROBE OK`。這一步會在獨立子程序中開啟元件，建立及釋放兩種連線物件。沒有送出登入請求。若此步失敗，先解決環境問題，不要嘗試登入。
+下列輸出來自 Windows x64、Python 3.13 的未登入測試。這一步會在獨立子程序中開啟元件，建立及釋放兩種連線物件。若此步失敗，先解決環境問題，不要嘗試登入。
+
+```text
+MATCH PySor | 7 個必要檔案符合教材版本。
+MDC DLL 0.9.14.8
+MDC handle OK
+SOR client OK
+PROBE OK | 已建立及釋放兩個元件，未發出登入請求。
+```
 
 - Windows 代碼 126 可能是相依元件缺少或被封鎖。請從官網重新取得完整 PySor，核對檔案來源及系統安全通知。
 - Windows 代碼 193 請先比對 Python 與 DLL 的架構，確認顯示 `win-amd64`。

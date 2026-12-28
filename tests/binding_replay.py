@@ -15,6 +15,7 @@ if __name__ == "__main__":
 
 from live.sdk import verified_files
 from live.worker import operate
+from live.common import Problem
 
 
 def declarations(files, name):
@@ -114,17 +115,21 @@ def fake_sor(s):
 
 
 class BindingReplay(unittest.TestCase):
-    def test_flow(self):
+    def setUp(self):
         files = verified_files(self.package)
-        m = declarations(files, "PyMdcApiC.py")
-        s = declarations(files, "PySorApiC.py")
-        market, sor = fake_market(m), fake_sor(s)
+        self.m = declarations(files, "PyMdcApiC.py")
+        self.s = declarations(files, "PySorApiC.py")
+        self.market = fake_market(self.m)
+        self.sor = fake_sor(self.s)
+
+    def test_flow(self):
+        market, sor = self.market, self.sor
         output = StringIO()
         synthetic = (b"demo.invalid:1", b"synthetic", b"example")
         with (patch("live.mdc.credentials", return_value=synthetic),
               patch("live.sor.credentials", return_value=synthetic),
               patch("builtins.input", return_value="1"), redirect_stdout(output)):
-            result = operate(m, s, "both", 0.5, "both", False, False, b"TXF", 0)
+            result = operate(self.m, self.s, "both", 0.5, "both", False, False, b"TXF", 0)
         self.assertEqual(result, 0)
         for label in ("TRADE_UPDATE", "QBal PARSED", "QINV PARSED"):
             self.assertIn(label, output.getvalue())
@@ -137,6 +142,48 @@ class BindingReplay(unittest.TestCase):
         market.mdca_terminal.assert_called_once()
         sor.CSorClient_Disconnect.assert_called_once()
         sor.CSorClient_Delete.assert_called_once()
+
+    def test_interrupt_during_subscription(self):
+        self.market.mdca_quotation_subscribe.side_effect = KeyboardInterrupt
+        with (patch("live.mdc.credentials", return_value=(b"", b"", b"")),
+              patch("builtins.input", return_value="1"), redirect_stdout(StringIO()),
+              self.assertRaises(KeyboardInterrupt)):
+            operate(self.m, self.s, "both", 1, "both", False, False, b"TXF", 0)
+        self.market.mdca_quotation_unsubscribe.assert_called_once()
+        self.market.mdca_connection_close.assert_called_once()
+        self.market.mdca_terminal.assert_called_once()
+        self.sor.CSorClient_Connect.assert_not_called()
+
+    def test_structured_reply_checks_selected_account(self):
+        api = self.sor
+        # 登入表與結果表的欄位順序不同。回覆的帳號也刻意不相符。
+        api.CSorTable_Fields.side_effect = lambda tab: self.s["CSorFields"](tab._obj.Impl_)
+        api.CSorFields_Count.side_effect = lambda ref: 2 if ref._obj.Impl_ == 1 else 3
+        api.CSorFields_IndexField.side_effect = lambda ref, i: self.s["CSorField"](ref._obj.Impl_ * 10 + i)
+        names = {10: b"mkt", 11: b"acno", 20: b"BALN", 21: b"MCODE", 22: b"ACNO"}
+        api.CSorProperties_Name.side_effect = lambda ref: names[ref._obj.Impl_]
+        api.CSorTable_RecordsCount.side_effect = None
+        api.CSorTable_RecordsCount.return_value = 1
+        cells = {1: [b"2", b"DEMO-00001"], 2: [b"4567.89", b"NTX", b"00002"]}
+        api.CSorTable_RecordIndexField.side_effect = lambda ref, i, j: cells[ref._obj.Impl_][j]
+        for account, code in [(b"00002", 3), (b"00001", 0)]:
+            cells[2][2] = account
+            output = StringIO()
+            with (patch("live.sor.credentials", return_value=(b"", b"", b"")),
+                  patch("builtins.input", return_value="1"), redirect_stdout(output)):
+                status = operate(self.m, self.s, "sor", 1, "QBal", False, True, b"TXF", 0)
+            self.assertEqual(status, code)
+            self.assertEqual("4567.89" in output.getvalue(), code == 0)
+        api.CSorTaskResult_OrigResult.assert_not_called()
+
+    def test_rejected_account_does_not_query(self):
+        with (patch("live.sor.credentials", return_value=(b"", b"", b"")),
+              patch("builtins.input", return_value="2"), redirect_stdout(StringIO()),
+              self.assertRaises(Problem)):
+            operate(self.m, self.s, "sor", 1, "both", False, False, b"TXF", 0)
+        self.sor.CSorClient_SendSorRequest.assert_not_called()
+        self.sor.CSorClient_Disconnect.assert_called_once()
+        self.sor.CSorClient_Delete.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -17,6 +17,9 @@ class Account:
     number: str
     sub: str
 
+    def __repr__(self):
+        return "<Account redacted>"
+
     def masked(self):
         suffix = " / 子帳末兩碼 " + self.sub[-2:] if self.sub else ""
         return "帳號末三碼 " + self.number[-3:] + suffix

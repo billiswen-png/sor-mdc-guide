@@ -49,7 +49,8 @@ class ReadOnlyTest(unittest.TestCase):
             with self.assertRaises(Problem):
                 read_account(item)
         self.assertNotIn("00001", ACCOUNT.masked())
-        self.assertNotIn("00001", repr(ACCOUNT))
+        self.assertEqual(repr(ACCOUNT), "<Account redacted>")
+        self.assertEqual(str(read_account("DEMO-00002-ABC")), repr(ACCOUNT))
 
     def test_account_market(self):
         rows = [{"MKT": b"8", "ACNO": b"DEMO-00001"},
