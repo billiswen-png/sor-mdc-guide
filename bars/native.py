@@ -115,9 +115,23 @@ class History(Market):
         when = datetime.fromtimestamp(start, TAIPEI)
         opening = int(when.replace(hour=8, minute=45).timestamp())
         closing = opening + 300 * 60
-        if when.weekday() > 4 or time.time() <= closing + 60:
+        if kind in ("night", "night_plus"):
+            closing = start + 840 * 60
+            if (when.weekday() > 4 or when.hour != 15 or when.minute
+                    or time.time() <= closing + 60):
+                raise Problem("夜盤查核限收盤一分鐘後，請指定夜盤起始日。")
+            req = request(self.argument, self.symbol, start, closing + 60 * (kind == "night_plus"))
+        elif kind == "prints":
+            # Adjacent requests overlap by ten seconds. The host assigns each
+            # execution to exactly one half-open 15-minute interval.
+            if (when.minute % 15 or 5 <= when.hour < 15
+                    or start + 905 >= time.time()):
+                raise Problem("請指定已結束的夜盤 15 分鐘區間。")
+            req = request(self.argument, self.symbol, start - 5, start + 905)
+            req.DataType, req.DockValue = TICK, 0
+        elif when.weekday() > 4 or time.time() <= closing + 60:
             raise Problem("收盤查核限日盤結束一分鐘後。")
-        if kind in ("session", "extended") and start == opening:
+        elif kind in ("session", "extended") and start == opening:
             req = request(self.argument, self.symbol, start, closing + 60 * (kind == "extended"))
         elif kind == "ticks" and opening <= start < closing:
             req = request(self.argument, self.symbol, start - 10, start + 70)
@@ -142,7 +156,8 @@ class History(Market):
                 if event[:2] != ("review", rid):
                     continue
                 rows.extend(event[2])
-                if len(rows) > (MAX_TICKS if kind == "ticks" else 301):
+                cap = 842 if kind in ("night", "night_plus") else 301
+                if len(rows) > (MAX_TICKS if kind in ("ticks", "prints") else cap):
                     raise Problem("收盤查核資料過多。")
                 deadline = min(time.monotonic() + 2.5, limit)
             self.check()

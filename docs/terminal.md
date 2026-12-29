@@ -26,6 +26,8 @@ Mac 可先用 `python -I -m sormdc.verify` 離線試載。要同時驗證訂閱�
 
 收盤後執行 `python -I -m sormdc.postclose --help` 查看參數。先用 [09W 的離線預檢](postclose.md)確認日期及資料夾，只有 `--live` 搭配新的 `--out` 會登入。
 
+v2.8.0 新增 [夜盤逐筆與重連核對](night.md)，可用 `sormdc night --help` 查看 `watch`、`collect`、`check` 三個步驟。
+
 從 v2.7.0 起也能執行 `sormdc postclose --help`。已有 300 根完成列時，請用 `sormdc taifex --help` 查看[期交所核對參數](taifex.md)，無須再次登入。
 
 請在自己的電腦關閉螢幕分享，向永豐期貨核對服務端點、測試程序、登入資料及授權。若只需查詢一項服務，可以略過單獨登入，直接使用第 3 或第 4 節。

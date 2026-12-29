@@ -8,14 +8,17 @@ from .client import Client
 from .models import Account, Contract, Quote, QueryResult, KBar, Subscription
 from .channel import Error
 from .recovery import WatchResult, watch_quotes
-from .daybook import DayResult, watch_day
+from .daybook import DayResult, watch_day, watch_night
 from .recheck import RecheckResult, recheck_day
 from .exchange import CrosscheckResult, crosscheck_day
+from .nightdata import collect_night
+from .nightcheck import NightResult, crosscheck_night
 
 __all__ = ["Client", "Error", "Account", "Contract", "Quote", "KBar", "QueryResult", "Subscription",
            "WatchResult", "watch_quotes", "DayResult", "watch_day", "RecheckResult", "recheck_day",
-           "CrosscheckResult", "crosscheck_day"]
-__version__ = "2.7.0"
+           "CrosscheckResult", "crosscheck_day", "watch_night", "collect_night",
+           "NightResult", "crosscheck_night"]
+__version__ = "2.8.0"
 
 
 def main():

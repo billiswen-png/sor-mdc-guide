@@ -136,6 +136,71 @@ class PublicArchive(unittest.TestCase):
         with self.assertRaises(Error):
             feed.acquire(DAY, MONTH, None, 241, None)
 
+    @patch.object(feed, "datetime", wraps=datetime)
+    @patch.object(feed.time, "sleep")
+    @patch.object(feed.request, "build_opener")
+    def test_morning_wait_discards_non_archives_and_rechecks_exact_url(self, opener, sleep, now):
+        now.now.return_value = datetime(2026, 12, 29, 5, 6, tzinfo=TZ)
+        url = feed.BASE + feed.name(DAY) + ".zip"
+
+        def reply(media, payload):
+            r = Mock(status=200, headers=Message())
+            r.geturl.return_value = url
+            r.headers["Content-Type"] = media
+            r.headers["Content-Length"] = str(len(payload))
+            r.read.return_value = payload
+            ctx = Mock()
+            ctx.__enter__ = Mock(return_value=r)
+            ctx.__exit__ = Mock(return_value=False)
+            return ctx
+
+        good = archive([trade("045959")])
+        op = opener.return_value.open
+        op.side_effect = [HTTPError(url, 503, "", {}, None), reply("text/html", b"wait"),
+                          reply("application/zip", b""), TimeoutError(),
+                          reply("application/zip", good.content)]
+        events = []
+        data, bars, attempts = feed.acquire(DAY, MONTH, None, 30,
+                                            lambda *args: events.append(args),
+                                            evening=date(2026, 12, 28))
+        self.assertEqual((data.content, list(bars), attempts), (good.content, [839], 5))
+        self.assertEqual(events, [("RETRY_HTTP_503", 1), ("RETRY_HTML", 2),
+                                  ("RETRY_EMPTY", 3), ("RETRY_TIMEOUT", 4)])
+        self.assertEqual([c.args[0].full_url for c in op.call_args_list], [url] * 5)
+        self.assertEqual([c.args for c in sleep.call_args_list], [(300,)] * 4)
+
+    @patch.object(feed, "datetime", wraps=datetime)
+    @patch.object(feed.time, "sleep")
+    @patch.object(feed, "download")
+    def test_transient_failure_requires_explicit_current_night_and_has_limit(self, get, sleep, now):
+        evening = date(2026, 12, 28)
+        get.side_effect = feed._Temporary("HTTP_503")
+        now.now.return_value = datetime(2026, 12, 29, 5, 6, tzinfo=TZ)
+        for day, start, wait in [(DAY, evening, 0), (DAY, None, 30), (evening, evening, 30)]:
+            with self.assertRaisesRegex(Error, "HTTP_503"):
+                feed.acquire(day, MONTH, None, wait, None, evening=start)
+        sleep.assert_not_called()
+        get.reset_mock()
+        with self.assertRaisesRegex(Error, "HTTP_503"):
+            feed.acquire(DAY, MONTH, None, 240, None, evening=evening)
+        self.assertEqual((get.call_count, sleep.call_count), (49, 48))
+
+    @patch.object(feed, "datetime", wraps=datetime)
+    @patch.object(feed.time, "sleep")
+    @patch.object(feed.request, "build_opener")
+    def test_night_wait_rejects_redirect_access_errors_tls_and_invalid_file(self, opener, sleep, now):
+        now.now.return_value = datetime(2026, 12, 29, 5, 6, tzinfo=TZ)
+        evening = date(2026, 12, 28)
+        for exc in [HTTPError(feed.BASE, n, "", {}, None) for n in (302, 401, 403, 429)] + [
+                feed.ssl.SSLCertVerificationError()]:
+            opener.return_value.open.side_effect = exc
+            with self.assertRaises(Error):
+                feed.acquire(DAY, MONTH, None, 30, None, evening=evening)
+        for bad in (feed.FileData(b"bad zip", None), archive([trade("043000", day="20261228")])):
+            with patch.object(feed, "download", return_value=bad), self.assertRaises(Error):
+                feed.acquire(DAY, MONTH, None, 30, None, evening=evening)
+        sleep.assert_not_called()
+
 
 class Crosscheck(unittest.TestCase):
     def setUp(self):

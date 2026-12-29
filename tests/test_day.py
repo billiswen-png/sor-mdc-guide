@@ -363,6 +363,9 @@ class DayLoop(unittest.TestCase):
 
     def test_never_retry_authentication_or_unclassified_state_two(self):
         for state in (2, 30, 31, 32, 33):
+            # Each scenario starts at the same cumulative volume. A persisted
+            # journal must never replay the previous scenario as a fresh trade.
+            self.folder = self.enterContext(TemporaryDirectory())
             self.apis.clear()
             self.login_faults = {2: Error(f"MDC 連線中止，state={state}，")}
             with self.assertRaises(Error):

@@ -6,7 +6,7 @@
 
 ## 1. 先離線試載
 
-使用 Windows 版或 [Apple Silicon Rosetta 版](rosetta.md) v2.7.0，完成 MDC 配置，啟用對應的 Python 環境。這一課只用 MDC。容器版有單次執行時間限制，請改用[短時間觀察](follow.md)。
+使用 Windows 版或 [Apple Silicon Rosetta 版](rosetta.md) v2.8.0，完成 MDC 配置，啟用對應的 Python 環境。這一課只用 MDC。容器版有單次執行時間限制，請改用[短時間觀察](follow.md)。
 
 ```bash
 sormdc --version
@@ -65,6 +65,8 @@ python -I -m sormdc.day --live --nearest --out "$HOME/MDC-Classroom/txf-session"
 
 自然結束時再向同一 MDC 服務查詢當日開盤到最後完整分鐘的歷史。結束時間不含在區間內。若是一般完整日盤，共有 300 個一分鐘的位置。核對可以補入遲到的分鐘，但無法獨立驗證交易所的原始成交。
 
+v2.8.0 起，訂閱起始分鐘的即時收盤量先存入 `join_bars`。完整歷史回覆按整根寫入，不與即時量相加。若在收盤核對前停止，這個分鐘會保持待核對。`feed_tape` 與 `candle_tape` 保留即時更新和分 K 變化，含行情的資料庫請留在私人資料夾。另見 [13:01 回放與去重規則](night.md)。
+
 | 結果欄位 | 如何使用 |
 | --- | --- |
 | `GAPS`、`RESTORED` | 中斷數和實際恢復次數應相等 |
@@ -105,7 +107,7 @@ python -I tools/check_day.py --out "$HOME/MDC-Classroom/txf-session" --date 2026
 
 以[實測紀錄](timing.md)為例，`CLOSED 298/300` 下方列出 `13:01 CONFLICT VOLUME` 和 `13:44 ABSENT`。第一個分鐘有兩種不同的成交量，第二個分鐘沒有已收盤資料。兩項合計就是 `MISSING 2`，不能把衝突算第三次。遇到這種情況請依下列順序處理。
 
-使用 v2.7.0 時，先讀 [09W 收盤覆核](postclose.md)。這一天另存的 300 根當中，299 根有原廠收盤旗標，另 1 根由逐筆重建。原資料夾仍會顯示上述兩項差異。
+使用 v2.8.0 時，先讀 [09W 收盤覆核](postclose.md)。這一天另存的 300 根當中，299 根有原廠收盤旗標，另 1 根由逐筆重建。原資料夾仍會顯示上述兩項差異。
 
 [12A](taifex.md)接著用期交所逐筆重算，確認 13:01 的歷史量和 13:44 的重建列。同一批完成列重查期交所不必重新登入 MDC。
 

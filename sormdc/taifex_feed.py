@@ -2,7 +2,7 @@
 
 import csv
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import hashlib
 import http.client
 import io
@@ -24,6 +24,14 @@ MAX_CSV = 512 << 20
 COLUMNS = ("成交日期", "商品代號", "到期月份(週別)", "成交時間", "成交價格",
            "成交數量(B+S)", "近月價格", "遠月價格", "開盤集合競價")
 INTERVAL = 300
+
+
+class _Temporary(Error):
+    """A transient response is never eligible for parsing or archiving."""
+
+    def __init__(self, reason):
+        super().__init__(f"期交所暫時無法提供檔案（{reason}），請稍後重試。")
+        self.reason = reason
 
 
 @dataclass(frozen=True)
@@ -94,11 +102,16 @@ def download(day, previous=None):
         with client.open(request.Request(url, headers=headers), timeout=35) as r:
             size = r.headers.get("Content-Length")
             if (r.status != 200 or r.geturl() != url
-                    or r.headers.get_content_type() not in ("application/zip", "application/octet-stream",
-                                                            "application/x-zip-compressed")
-                    or size is not None and not 0 < int(size) <= MAX_ZIP):
+                    or size is not None and not 0 <= int(size) <= MAX_ZIP):
                 raise Error("期交所回覆類型、網址或檔案大小不符。")
+            media = r.headers.get_content_type()
+            if media == "text/html":
+                raise _Temporary("HTML")
+            if media not in ("application/zip", "application/octet-stream", "application/x-zip-compressed"):
+                raise Error("期交所回覆類型不符。")
             raw = r.read(MAX_ZIP + 1)
+            if not raw and (size is None or int(size) == 0):
+                raise _Temporary("EMPTY")
             if not 0 < len(raw) <= MAX_ZIP or size is not None and len(raw) != int(size):
                 raise Error("期交所檔案不完整或超過大小上限。")
             return FileData(raw, _modified(r.headers.get("Last-Modified")))
@@ -107,8 +120,12 @@ def download(day, previous=None):
         if (exc.code == 304 and _modified(previous)) or (
                 exc.code == 404 and day == datetime.now(TZ).date()):
             return None
+        if exc.code in (408, 500, 502, 503, 504):
+            raise _Temporary(f"HTTP_{exc.code}") from None
         raise Error(f"期交所下載失敗，HTTP {exc.code}。請核對交易日及下載範圍。") from None
-    except (OSError, ValueError, http.client.HTTPException):
+    except (OSError, ValueError, http.client.HTTPException) as exc:
+        if isinstance(getattr(exc, "reason", exc), TimeoutError):
+            raise _Temporary("TIMEOUT") from None
         raise Error("無法安全下載期交所檔案，請檢查網路、TLS 信任設定或改用官方 ZIP。") from None
 
 
@@ -129,8 +146,11 @@ def _minute(clock):
     return h * 60 + m - (8 * 60 + 45)
 
 
-def _read(stream, day, month, focus):
+def _read(stream, day, month, focus, evening=None):
     expected = day.strftime("%Y%m%d")
+    if evening is not None:
+        first = evening.strftime("%Y%m%d")
+        second = (evening + timedelta(days=1)).strftime("%Y%m%d")
     rows = csv.reader(stream, strict=True)
     if tuple(v.strip() for v in next(rows, [])) != COLUMNS:
         raise Error("請使用官方期貨每筆成交 CSV，欄位不符。")
@@ -152,20 +172,30 @@ def _read(stream, day, month, focus):
                 raise Error("逐筆日期無法辨識或晚於指定交易日。")
             date.fromisoformat(d)
             dates.add(d)
-        if not 0 <= index < 300:
+        if evening is not None:
+            minute = index + 525
+            if 525 <= minute < 825 and d == expected:
+                continue
+            if minute >= 900 and d == first:
+                index = minute - 900
+            elif minute < 300 and d == second:
+                index = minute + 540
+            else:
+                raise Error("期交所檔案含其他夜盤日期或時段，請核對實際開盤日及歸屬日。")
+        elif not 0 <= index < 300:
             if expiry == month and (d == expected and clock < "050100"
                                     or d < expected and clock >= "150000"):
                 target_night = True
             continue
-        if d != expected:
+        if evening is None and d != expected:
             raise Error("檔案含其他日期的 TX 日盤。")
         day_present = True
         if expiry != month:
             continue  # Other month or a calendar spread, never a substitute.
-        if (clock < previous or near not in ("-", "") or far not in ("-", "")
+        if (d + clock < previous or near not in ("-", "") or far not in ("-", "")
                 or auction not in ("", "*")):
             raise Error("TX 成交順序或單式契約欄位不符。")
-        previous = clock
+        previous = d + clock
         if (not re.fullmatch(r"[0-9]{1,12}(?:\.0+)?", price)
                 or not re.fullmatch("[0-9]{1,16}", both) or int(both) % 2):
             raise Error("TX 價格或成交數量 B+S 無法換算。")
@@ -185,13 +215,15 @@ def _read(stream, day, month, focus):
             if len(grouped) > 30000:
                 raise Error("逐秒分組超過核對範圍。")
     if not minutes:
+        if evening is not None:
+            raise Error("來源沒有指定契約的夜盤資料，無法核對。")
         if not day_present and target_night:
             return None
         raise Error("檔案沒有指定月份的 TX 一般日盤成交，請核對來源。")
     return minutes
 
 
-def parse(data, day, month, focus=()):
+def parse(data, day, month, focus=(), *, evening=None):
     """Read one expected CSV member in place without extracting any paths."""
     if not 0 < len(data.content) <= MAX_ZIP:
         raise Error("壓縮檔超出大小限制。")
@@ -208,38 +240,51 @@ def parse(data, day, month, focus=()):
             with archive.open(info) as f:
                 encoding = "utf-8-sig" if f.peek(3).startswith(b"\xef\xbb\xbf") else "cp950"
                 with io.TextIOWrapper(f, encoding=encoding, newline="") as stream:
-                    return _read(stream, day, month, focus)
+                    return _read(stream, day, month, focus, evening)
     except (OSError, ValueError, csv.Error, EOFError, BadZipFile, LargeZipFile,
             NotImplementedError, zlib.error):
         raise Error("期交所 CSV 或 ZIP 損毀，未採用此回覆。") from None
 
 
-def acquire(day, month, archive, wait_minutes, on_status, focus=()):
+def acquire(day, month, archive, wait_minutes, on_status, focus=(), *, evening=None):
     if (type(wait_minutes) is not int or not 0 <= wait_minutes <= 240
             or (archive is not None and wait_minutes)):
         raise Error("線上等待限 0 至 240 分鐘，使用本機檔案時不能等候。")
+    opts = {} if evening is None else {"evening": evening}
     if archive is not None:
         data = _local(archive)
-        return data, parse(data, day, month, focus), 0
+        return data, parse(data, day, month, focus, **opts), 0
     deadline = time.monotonic() + wait_minutes * 60
     wall = time.time() + wait_minutes * 60
     modified = None
     attempts = 0
     while True:
         attempts += 1
-        data = download(day, modified)
+        failure = None
+        try:
+            data = download(day, modified)
+        except _Temporary as exc:
+            if not wait_minutes or evening is None or day != datetime.now(TZ).date():
+                raise
+            # Only retry the same day's public night archive when asked.
+            # Never treat a failed download as an unpublished or empty session.
+            data, failure = None, exc
         if data is not None:
-            bars = parse(data, day, month, focus)
+            bars = parse(data, day, month, focus, **opts)
             if bars is not None:
                 return data, bars, attempts
             modified = data.modified
         if on_status:
-            on_status("PENDING", attempts)
+            on_status("RETRY_" + failure.reason if failure else "PENDING", attempts)
         remaining = min(deadline - time.monotonic(), wall - time.time())
         if remaining <= 0 or attempts >= 49:
+            if failure:
+                raise failure
             return None, None, attempts
         time.sleep(min(INTERVAL, remaining))
         # Allow the final poll at the requested minute boundary but never
         # start another request after a long pause or a clock jump.
         if time.monotonic() > deadline + 1 or time.time() > wall + 1:
+            if failure:
+                raise failure
             return None, None, attempts

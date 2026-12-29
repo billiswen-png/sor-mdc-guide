@@ -1,7 +1,7 @@
 """TAIFEX day session. One MDC login, two streams and a single SQLite writer."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 import random
 import socket
@@ -12,6 +12,7 @@ import time
 from .channel import ConnectFailed, Error, StreamLost
 from .client import Client, _login_fields
 from .models import TZ, Quote
+from . import tape
 from .recovery import _budget, _Cursor, _match
 
 
@@ -124,8 +125,10 @@ def _confirm(book, api, contract, start, end):
                 key = int(bar.start.timestamp())
                 if bar.symbol != contract.symbol or not start <= key < end or key % 60:
                     raise Error("歷史分鐘或契約不符。")
-                action = book.confirm(model(key, bar.open, bar.high, bar.low, bar.close,
-                                            bar.volume, "CLOSED"))
+                historical = model(key, bar.open, bar.high, bar.low, bar.close, bar.volume, "CLOSED")
+                action = book.confirm(historical)
+                if action in ("WRITE", "REPEAT"):
+                    tape.resolve(book.db, historical)
                 checked += action == "REPEAT"
         missing, conflicts = _coverage(book, start, end)
         book.finish("COMPLETE" if not missing and not conflicts and len(rows) == (end - start) // 60
@@ -144,7 +147,7 @@ def _feed(api, contract, left, handle, deadline, heartbeat):
         api._send("mdc", "subscribe", symbol=symbol)
         market._stop.clear()
         try:
-            api._send("mdc", "follow", symbol=symbol, left=left)
+            api._send("mdc", "follow", symbol=symbol, left=left, capture=True)
             market._streaming = True
             wall, clock = time.time(), time.monotonic()
             pulse = clock + 60
@@ -180,17 +183,40 @@ def _validate(minutes, reconnects, wait_minutes):
 def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
               on_status=None, host=None, username=None, password=None):
     """日盤 TXF 近月。minutes=None 到日盤結束。回呼只傳送新成交，不重播歷史。"""
+    return _watch(out, on_tick, minutes, reconnects, wait_minutes, on_status, host, username, password)
+
+
+def night_bounds(evening):
+    if type(evening) is not date or evening.weekday() >= 5:
+        raise Error("請明確指定夜盤開盤的台北平日日期。")
+    opening = datetime.combine(evening, datetime.min.time(), TZ) + timedelta(hours=15)
+    return int(opening.timestamp()), int((opening + timedelta(hours=14)).timestamp())
+
+
+def watch_night(out, *, evening, on_tick=None, minutes=15, reconnects=0, wait_minutes=20,
+                rehearse=False, on_status=None, host=None, username=None, password=None,
+                expected_symbol=None):
+    """台北 15:00 至翌日 05:00，跨午夜保留同一契約。收盤另做獨立交叉核對。"""
+    night_bounds(evening)
+    return _watch(out, on_tick, minutes, reconnects, wait_minutes, on_status,
+                  host, username, password, evening, rehearse, expected_symbol)
+
+
+def _watch(out, on_tick, minutes, reconnects, wait_minutes, on_status, host, username,
+           password, evening=None, rehearse=False, expected_symbol=None):
     from . import verify
 
-    cost = _validate(minutes, reconnects, wait_minutes)
+    cost = _validate(minutes, reconnects, wait_minutes) - int(evening is not None)
+    if type(rehearse) is not bool or rehearse and (not reconnects or minutes is not None and minutes < 3):
+        raise Error("斷線演練至少需 3 分鐘及 1 次重連額度。")
     if any(f is not None and not callable(f) for f in (on_tick, on_status)):
         raise Error("請提供有效的回呼函式。")
     stamp = datetime.now(TZ)
-    opening, closing = _bounds(stamp)
-    if stamp.weekday() >= 5 or not opening <= stamp.timestamp() < closing:
-        raise Error("本指令限台北平日日盤，請先核對交易日曆。")
+    opening, closing = night_bounds(evening) if evening else _bounds(stamp)
+    if (not evening and stamp.weekday() >= 5) or not opening <= stamp.timestamp() < closing:
+        raise Error("不在指定台北交易時段內，請先核對交易日曆。")
     if not _supported():
-        raise Error("日盤觀察限 Rosetta 或 Windows 版，容器工作階段有時間上限。")
+        raise Error("盤中觀察限 Rosetta 或 Windows 版，容器工作階段有時間上限。")
     day = _budget(verify, cost)
     folder = Path(out).expanduser()
     if folder.is_symlink() or (folder / "mdc.sqlite3").is_symlink():
@@ -214,6 +240,8 @@ def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
                 break
             if not opening <= time.time() < closing:
                 break
+            if evening:
+                day = datetime.now(TZ).date().isoformat()
             _budget(verify, 4, day)
             with Client() as api:
                 try:
@@ -239,11 +267,14 @@ def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
                     contract = verify.nearest(contracts, now)
                     if contract is None:
                         raise Error("無法唯一選定 TXF 近月或已到最後交易日。")
+                    if expected_symbol is not None and contract.symbol != expected_symbol:
+                        raise Error("契約與指定月份不符，未訂閱。")
                     original = contract.root, contract.symbol, contract.last_trading_day
                 else:
                     contract = _match(contracts, original, now)
                     signal("SAME_CONTRACT", n)
                 with store.database(folder, "mdc", contract.symbol) as book:
+                    tape.check_session(book, opening, closing)
                     now = time.time()
                     if not opening <= now < min(closing, deadline or closing):
                         break
@@ -251,16 +282,20 @@ def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
                         # Leave a small grace period for the final closed minute.
                         deadline = min(closing + 10, now + minutes * 60) if minutes else closing + 10
                     left = _checkpoint(book, opening, now)
-                    book.start("day-follow", left, None)
+                    book.start("night-follow" if evening else "day-follow", left, None)
+                    journal = tape.Journal(book, cursor, now, opening, closing)
                     gap_end = min(closing, _floor(now))
                     pending, _ = _coverage(book, opening, gap_end)
-                    cursor.baseline = fresh = received_bars = False
+                    cursor.baseline = fresh = received_bars = planned = False
                     status = "INTERRUPTED"
 
                     def handle(kind, fields, received):
-                        nonlocal fresh, restored, repaired, received_bars
+                        nonlocal fresh, restored, repaired, received_bars, planned
+                        if kind == "BAR_TRACE":
+                            journal.candles(fields, received)
+                            return
                         if kind == "CLOSED_BARS":
-                            for bar, _, action in book.put(fields, int(received), session=(opening, closing)):
+                            for bar, _, action in journal.put(fields, received, store):
                                 received_bars = True
                                 if action == "CONFLICT":
                                     raise Error("相同分鐘資料不一致，已標記衝突。")
@@ -272,7 +307,7 @@ def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
                                         signal("BACKFILLED" if n > 1 else "HISTORY_READY", n)
                             return
                         tick = Quote.make(contract.symbol, kind, fields)
-                        if not cursor.accept(tick, datetime.fromtimestamp(received, TZ), verify.recent):
+                        if not journal.quote(tick, fields, received, verify.recent):
                             if kind == "BASELINE":
                                 signal("BASELINE", n)
                             return
@@ -282,28 +317,39 @@ def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
                             signal("RESTORED" if n > 1 else "LIVE", n)
                         if on_tick is not None and on_tick(tick) is False:
                             return False
+                        if rehearse and n == 1 and cursor.trades >= 3:
+                            planned = True
+                            return False
 
                     try:
                         try:
-                            status = _feed(api, contract, left, handle, deadline, lambda: signal("HEARTBEAT", n))
+                            def pulse():
+                                journal.flush()
+                                signal("HEARTBEAT", n)
+                            status = _feed(api, contract, left, handle, deadline, pulse)
+                            if planned and status == "STOPPED":
+                                status = "PLANNED"
                         except StreamLost:
                             if "mdc" in api._sessions or not fresh:
                                 raise
                             status = "LOST"
                     finally:
+                        journal.flush()
                         book.finish(status)
                         repeats += book.duplicates
                     end = min(closing, _floor(time.time()))
                     if status == "STOPPED":
                         result = "STOPPED"
-                    elif status in ("LOST", "PAUSE"):
+                    elif status in ("LOST", "PAUSE", "PLANNED"):
                         if not fresh:
                             raise Error("尚未取得有效成交，不重試。")
                         gaps += 1
                         if status == "PAUSE":
                             signal("PAUSE", n)
                     else:
-                        if end > opening:
+                        if evening:
+                            signal("CAPTURE_ENDED", n)
+                        elif end > opening:
                             _budget(verify, 1, day)
                             old = book.duplicates
                             checked, returned = _confirm(book, api, contract, opening, end)
@@ -312,13 +358,20 @@ def watch_day(out, on_tick=None, *, minutes=15, reconnects=0, wait_minutes=20,
                     missing, conflicts = _coverage(book, opening, end)
                     expected = (end - opening) // 60
                     closed = expected - len(missing)
+                    if (evening and status == "CLOSED" and fresh and cursor.baseline
+                            and gaps == restored and received_bars and not conflicts
+                            and (not rehearse or restored > 0)):
+                        result = "RECORDED"
                     if (status == "CLOSED" and fresh and cursor.baseline and gaps == restored
                             and received_bars and not missing and not conflicts
                             and returned == expected and expected > 0):
                         result = "COMPLETE"
-            if status not in ("PAUSE", "LOST"):
+            if status not in ("PAUSE", "LOST", "PLANNED"):
                 signal("CLOSED", n)
                 break
+            if status == "PLANNED":
+                signal("PLANNED_GAP", n)
+                time.sleep(max(0, min(65, deadline - time.time())))
             signal("GAP", n)
             route_deadline = min(deadline, time.time() + wait_minutes * 60)
         if result == "INCOMPLETE" and gaps > restored:

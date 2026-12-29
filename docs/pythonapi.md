@@ -20,7 +20,7 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.7.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.8.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 已有日盤資料時，可用 [`sormdc.recheck_day(source, out, day=...)`](postclose.md) 另存核對結果。`matched` 記錄已核對根數，`sdk_closed` 記錄原廠收盤根數，`verified` 和 `reconstructed` 分別列出逐筆核對與重建的時間。
 

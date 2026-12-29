@@ -17,6 +17,7 @@ COMMANDS = {
     "reference": "reference.__main__", "usage": "live.usage", "bars": "bars.__main__",
     "paper": "paper.__main__", "study": "study.__main__", "reconcile": "reconcile.__main__",
     "taifex": "sormdc.taifex", "postclose": "sormdc.postclose",
+    "night": "sormdc.night",
 }
 SERVICE = {("bars", "probe"): "mdc", ("bars", "history"): "mdc", ("bars", "follow"): "mdc",
            ("paper", "live"): "mdc", ("reconcile", "download"): "sor"}
@@ -35,6 +36,7 @@ https://billiswen-png.github.io/sor-mdc-guide/pythonapi.html
   sor             帳務查詢，請指定 --task 或使用 --login-only
   bars            歷史下載、即時更新、檢查或匯出分 K
   postclose       日盤收盤覆核，可接續期交所交叉驗證
+  night           夜盤逐筆記錄、重連與跨日交叉核對
   reconcile       國外歷史沖銷下載與本機對帳
   paper           回測、回放、接收行情模擬成交
   study           參數研究與樣本外驗證

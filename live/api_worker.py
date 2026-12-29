@@ -34,6 +34,7 @@ class Quotes(History):
         self.known = set()
         self.feed = None
         self.following = False
+        self.capture = False
 
     def connection(self, handle, state, description):
         # Three states suffice to disqualify every sequence except exactly
@@ -83,6 +84,7 @@ class Quotes(History):
         if cmd == "poll" and self.subscribed:
             return self.poll()
         if cmd == "follow" and self.subscribed and self.active is None:
+            self.capture = args.get("capture") is True
             left = args["left"]
             if (type(left) is not int or left % 60 or not 0 <= time.time() - left <= 86400
                     or self.symbol != args["symbol"].encode("ascii")):
@@ -175,8 +177,12 @@ class Quotes(History):
             if event[0] == "change":
                 _, flags, values, changed = event
                 state = self.feed.change(self.feed.exchange, self.feed.symbol, flags, values, changed)
+                if self.following and getattr(self, "capture", False) is True:
+                    values = dict(values, _flags=flags, _updated=sorted(changed))
                 batch.append(["BASELINE" if flags & SNAPSHOT and state == "BASELINE" else state, values])
             elif event[0] == "bars" and self.following:
+                if getattr(self, "capture", False) is True:
+                    batch.append(["BAR_TRACE", event[1]])
                 # Open candles can change on every trade. Only closed candles
                 # are eligible for storage. The host validates every OHLCV row.
                 closed = [row for row in event[1] if row[-1] & CLOSE]

@@ -2,7 +2,7 @@
 
 同一分鐘出現兩個成交量，回測應該用哪一個？最後一根沒出現在 CSV，怎麼分辨是沒有成交，還是行情服務尚未標記收盤？這一課用 **同一契約、兩次歷史查詢與異常分鐘的逐筆成交** 回答這兩個問題。
 
-[日盤資料的準備方式](day.md) · [安裝 v2.7.0](install.md) · [Python 程式](../sormdc/recheck.py) · [Mac 記憶體實測](memory.md)
+[日盤資料的準備方式](day.md) · [安裝 v2.8.0](install.md) · [Python 程式](../sormdc/recheck.py) · [Mac 記憶體實測](memory.md)
 
 **下一步**　準備好已核對的 300 根後，可直接進入 [12A 期交所逐筆交叉驗證](taifex.md)。v2.7.0 也能在本次正式指令加入 `--taifex-out`，登出後自動下載公開檔。
 
@@ -16,7 +16,7 @@
 
 ## 2. 先在本機檢查
 
-Windows PowerShell 和 Mac 終端機都能執行以下指令。請先啟用安裝 v2.7.0 的虛擬環境。檢查來源時不會登入。
+Windows PowerShell 和 Mac 終端機都能執行以下指令。請先啟用安裝 v2.8.0 的虛擬環境。檢查來源時不會登入。
 
 ```bash
 sormdc --version
