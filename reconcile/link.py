@@ -56,7 +56,11 @@ def download(book, args):
         if args.sor_sdk:
             from maclab.worker import application
             app = [item.decode("ascii") for item in application()]
-        pipe.send([app, [s.decode("utf-8") for s in credentials("SOR")], book.key.hex(), pending, book.owner])
+        from maclab.rosetta import resolve_endpoint
+        login = [s.decode("utf-8") for s in credentials("SOR")]
+        resolve_endpoint(login[0])
+        pipe.send([app, login, book.key.hex(), pending, book.owner])
+        del login
         accounts = pipe.expect("accounts")
         print("SOR ApReady | 只查詢指定國外帳戶的 QHOIF。")
         for i, (masked, allowed) in enumerate(accounts, 1):

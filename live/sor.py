@@ -155,20 +155,36 @@ class Ledger(Events):
     @contextmanager
     def session(self):
         self.client = self.api.CSorClient_Create(byref(self.handler), None)
+        self.disconnect_requested = False
         if not self.client.Impl_:
             raise Problem("CSorClient_Create 失敗。")
         try:
             yield self
         finally:
-            self.closing = True
-            self.pending = None
-            self.eligible = ()
-            self.ready = False
             try:
-                if self.api.CSorClient_State(byref(self.client)) > 0:
-                    self.api.CSorClient_Disconnect(byref(self.client))
+                if not self.disconnect_requested:
+                    self.disconnect()
             finally:
                 self.api.CSorClient_Delete(byref(self.client))
+
+    def disconnect(self):
+        self.closing = True
+        self.pending = None
+        self.eligible = ()
+        self.ready = False
+        self.disconnect_requested = True
+        if self.api.CSorClient_State(byref(self.client)) > 0:
+            self.api.CSorClient_Disconnect(byref(self.client))
+
+    def confirm_disconnect(self):
+        """先確認 SorClientState_Disconnected，再由 session 釋放 client。"""
+        self.disconnect()
+        until = time.monotonic() + 2
+        while True:
+            state = self.api.CSorClient_State(byref(self.client))
+            if state <= 0 or time.monotonic() >= until:
+                return state == -1
+            time.sleep(.05)
 
     def login(self, *, provide=None):
         app = self.application() if self.application else (b"PySorTester", b"0.0.1.0", b"SINOPAC")

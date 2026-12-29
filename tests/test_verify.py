@@ -123,3 +123,41 @@ class Check(unittest.TestCase):
         self.assertNotIn("445566", self.out.getvalue())
         self.assertIn("STREAM INCOMPLETE", self.out.getvalue())
         self.assertIn("CSV INCOMPLETE", self.out.getvalue())
+
+    def test_window_rejected_before_login(self):
+        left = ["--start", "2025-01-02 10:00"]
+        right = ["--end", "2025-01-02 11:00"]
+        with patch.object(verify, "Client") as client:
+            for invalid in (left, right, left + right + ["--minutes", "60"],
+                            left + ["--end", left[1]], left + ["--end", "2025-01-04 10:00"],
+                            left + right + ["--service", "sor"]):
+                with self.assertRaises(SystemExit):
+                    verify.main(["--live", "--first-dual", "--nearest", *invalid])
+            client.assert_not_called()
+
+    def test_fixed_history_is_independent_of_subscription_time(self):
+        api = Mock()
+        c = Contract("TXF", "TEST", 20991231)
+        api.mdc.contracts.return_value = [c]
+        api.mdc.snapshot.return_value = Quote(c.symbol, "SNAPSHOT", None, None, 1, 1, 1)
+        start = datetime(2025, 1, 2, 10, tzinfo=TZ)
+
+        def collect(contract, receive, *, seconds):
+            stamp = datetime.now(TZ)
+            receive(Quote(contract.symbol, "TRADE_UPDATE", int(stamp.strftime("%Y%m%d")),
+                          int(stamp.strftime("%H%M%S")) * 1000, 1, 1, 2))
+            return Subscription(2, 1, 1)
+
+        api.mdc.subscribe.side_effect = collect
+        for shift in (0, 1):
+            def export(contract, *, start, end, csv_path):
+                self.assertEqual((start, end), ("2025-01-02 10:00", "2025-01-02 10:02"))
+                left = datetime.fromisoformat(start).replace(tzinfo=TZ)
+                rows = [KBar(contract.symbol, left + timedelta(minutes=i+shift), 1, 1, 1, 1, 1)
+                        for i in range(2)]
+                write_bars(rows, csv_path)
+                return rows
+
+            api.mdc.kbars.side_effect = export
+            result = verify.check_market(api, start=start.strftime("%Y-%m-%d %H:%M"), end="2025-01-02 10:02")
+            self.assertEqual(result, shift == 0)

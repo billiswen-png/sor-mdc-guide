@@ -1,6 +1,7 @@
 """Apple Silicon 專用 wheel。只執行固定的唯讀工作程序，沿用官方 Linux SDK。"""
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 from hashlib import sha256
 from io import BytesIO
 import ipaddress
@@ -9,6 +10,7 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import re
+import socket
 import subprocess
 import sys
 import tarfile
@@ -45,6 +47,35 @@ SONAMES.update({"libstdc++.so.6.0.30": "libstdc++.so.6", "libz.so.1.2.13": "libz
 PYTHON = "usr/local/bin/python3.13"
 PYLIB = "usr/local/lib/libpython3.13.so.1.0"
 WORKERS = {"api", "bars", "reconcile", "cli"}
+_session_etc = ContextVar("sormdc_session_etc", default=None)
+_LOCALHOST = b"127.0.0.1 localhost\n::1 localhost\n"
+
+
+def resolve_endpoint(endpoint):
+    """僅在本次 Rosetta 工作目錄沿用 Mac 的名稱解析，SDK 收到的主機名稱不變。"""
+    etc = _session_etc.get()
+    if etc is None:
+        return
+    host, _, port = endpoint.partition(":")
+    if (not re.fullmatch(r"[a-zA-Z0-9.-]{1,253}", host)
+            or not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535):
+        raise Problem("請確認主機及連接埠。")
+    try:
+        ipaddress.IPv4Address(host)
+        return
+    except ValueError:
+        pass
+    try:
+        results = socket.getaddrinfo(host, int(port), socket.AF_INET, socket.SOCK_STREAM)
+        addresses = dict.fromkeys(ipaddress.IPv4Address(item[4][0]) for item in results)
+        if not addresses:
+            raise ValueError
+        mapping = "".join(f"{address} {host}\n" for address in addresses).encode("ascii")
+        private = etc / "hosts.next"
+        put(private, _LOCALHOST + mapping)
+        private.replace(etc / "hosts")
+    except (OSError, ValueError):
+        raise Problem("Mac 無法解析或設定本次主機名稱，請檢查網路與端點。未送出登入。") from None
 
 
 def check_host():
@@ -177,7 +208,7 @@ def stage(root, libs):
             raise Problem("SDK 檔案不在清單內。")
         put(root / "lesson/sdk" / name, sdk.validate(name, data))
     put(root / "etc/nsswitch.conf", b"hosts: files dns\n")
-    put(root / "etc/hosts", b"127.0.0.1 localhost\n::1 localhost\n")
+    put(root / "etc/hosts", _LOCALHOST)
     # Keep only numeric DNS server addresses in this temporary directory.
     servers = []
     try:
@@ -204,7 +235,11 @@ def launch(libs, worker, *args):
                "--env", "LD_LIBRARY_PATH=/usr/local/lib:/lib/x86_64-linux-gnu:/lesson/sdk",
                "--env", "TMPDIR=/tmp", "--workdir", "/tmp", "/" + PYTHON,
                "-I", "-B", "-u", "-X", "utf8", "/lesson/maclab/guest.py", worker, *args]
-        yield cmd, {"cwd": str(work), "env": env}
+        token = _session_etc.set(root / "etc")
+        try:
+            yield cmd, {"cwd": str(work), "env": env}
+        finally:
+            _session_etc.reset(token)
 
 
 def console(process, mode):
@@ -225,6 +260,8 @@ def console(process, mode):
             answer = choose(count, "請核對上方清單並輸入編號，不確定時按 Ctrl+C ")
         else:
             items = application() if kind == "app" else credentials(kind)
+            if kind != "app":
+                resolve_endpoint(items[0].decode("ascii"))
             answer = [s.decode("utf-8") for s in items]
             del items
         process.stdin.write(json.dumps(answer).encode("ascii") + b"\n")

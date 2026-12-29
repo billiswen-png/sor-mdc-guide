@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from . import Client, Error, __version__
+from .client import _window
 from .models import TZ
 
 if (Path(__file__).parent / "_runtime/live/usage.py").is_file():
@@ -88,8 +89,10 @@ def recent(tick, now):
     return -2 <= (now - stamp).total_seconds() <= 30
 
 
-def check_market(api, *, minutes=60, seconds=30, csv_path=None):
+def check_market(api, *, minutes=None, seconds=30, csv_path=None, start=None, end=None):
     """前提為 MDC 已登入。快照、歷史與訂閱共用同一個主檔物件。"""
+    left, right = _window(minutes, start, end)
+    expected = (right - left) // 60
     contracts = api.mdc.contracts("TXF")
     contract = nearest(contracts, datetime.now(TZ))
     if contract is None:
@@ -102,11 +105,14 @@ def check_market(api, *, minutes=60, seconds=30, csv_path=None):
     print("SNAPSHOT OK" if snapshot else "SNAPSHOT INCOMPLETE")
     with TemporaryDirectory() as folder:
         path = Path(folder) / "minutes.csv" if csv_path is None else csv_path
-        bars = api.mdc.kbars(contract, minutes=minutes, csv_path=path)
+        bars = api.mdc.kbars(contract, start=datetime.fromtimestamp(left, TZ).strftime("%Y-%m-%d %H:%M"),
+                             end=datetime.fromtimestamp(right, TZ).strftime("%Y-%m-%d %H:%M"), csv_path=path)
         matches = csv_matches(path, bars)
         gaps = sum(b.start - a.start != timedelta(minutes=1) for a, b in zip(bars, bars[1:]))
-        complete = matches and not gaps and len(bars) == minutes and all(b.symbol == contract.symbol for b in bars)
-        print(f"KBARS {len(bars)}/{minutes} | 不連續 {gaps} | CSV", "MATCH" if matches else "INCOMPLETE")
+        complete = (matches and not gaps and len(bars) == expected and
+                    all(b.symbol == contract.symbol and b.start.timestamp() == left + i * 60
+                        for i, b in enumerate(bars)))
+        print(f"KBARS {len(bars)}/{expected} | 不連續 {gaps} | CSV", "MATCH" if matches else "INCOMPLETE")
     fresh = 0
 
     def receive(tick):
@@ -127,13 +133,21 @@ def options(argv):
     p.add_argument("--live", action="store_true", help="連正式服務，使用不回顯的終端機提示")
     p.add_argument("--first-dual", action="store_true", help="只查首個國內帳戶，須同戶具備國外資格")
     p.add_argument("--nearest", action="store_true", help="同意按主檔選擇唯一 TXF 近月")
-    p.add_argument("--minutes", type=int, default=60, help="回看 1 至 1440 分鐘")
+    p.add_argument("--minutes", type=int, help="回看 1 至 1440 分鐘，預設 60")
+    p.add_argument("--start", help="已交易區間起點，台北時間 YYYY-MM-DD HH:MM，含")
+    p.add_argument("--end", help="已交易區間終點，台北時間 YYYY-MM-DD HH:MM，不含")
     p.add_argument("--seconds", type=int, default=30, help="訂閱 1 至 300 秒")
     p.add_argument("--csv", type=Path, help="保留私人 CSV，限新檔。省略則核對後刪除")
     args = p.parse_args(argv)
     args.services = ("mdc", "sor") if args.service == "both" else (args.service,)
-    if not 1 <= args.minutes <= 1440 or not 1 <= args.seconds <= 300:
+    if not 1 <= args.seconds <= 300:
         p.error("請核對回看分鐘數與訂閱秒數。")
+    if "mdc" not in args.services and any(v is not None for v in (args.minutes, args.start, args.end)):
+        p.error("歷史區間僅適用 MDC。")
+    try:
+        _window(args.minutes, args.start, args.end)
+    except Error as exc:
+        p.error(str(exc))
     if args.live and "sor" in args.services and not args.first_dual:
         p.error("若同意只查首個國內戶及同戶美元權益，請加上 --first-dual。")
     if args.live and "mdc" in args.services and not args.nearest:
@@ -171,7 +185,8 @@ def main(argv=None):
                 print(stage, "OK")
                 if service == "mdc":
                     stage = "MDC 行情"
-                    ok = check_market(api, minutes=opts.minutes, seconds=opts.seconds, csv_path=opts.csv)
+                    ok = check_market(api, minutes=opts.minutes, seconds=opts.seconds, csv_path=opts.csv,
+                                      start=opts.start, end=opts.end)
                 else:
                     stage = "SOR 權益"
                     ok = check_equity(api)
@@ -180,7 +195,13 @@ def main(argv=None):
             print(stage, "OK")
         print("VERIFY OK" if passed else "VERIFY INCOMPLETE")
         return 0 if passed else 1
-    except (Error, Problem, OSError, ValueError, csv.Error, EOFError, KeyboardInterrupt):
+    except (Error, Problem, OSError, ValueError, csv.Error, EOFError, KeyboardInterrupt) as exc:
+        if isinstance(exc, Error) and str(exc).startswith("SOR RELEASE_UNCONFIRMED |"):
+            print("SOR RELEASE_UNCONFIRMED | SDK 已回報斷線，物件釋放未確認。", file=sys.stderr)
+            return 2
+        if isinstance(exc, Error) and str(exc).startswith("SOR DISCONNECT_UNCONFIRMED |"):
+            print("SOR DISCONNECT_UNCONFIRMED | 未確認 SDK 正常斷線，請勿重送帳務。", file=sys.stderr)
+            return 2
         print(f"{stage} 中止，未自動重試。請先核對環境、權限與用量。", file=sys.stderr)
         return 2
 

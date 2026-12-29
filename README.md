@@ -8,7 +8,7 @@
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.1](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.1)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.2](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.2)
 
 先向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)下載獲授權的 SDK，將 ZIP 原檔留在「下載項目」。兩種安裝方式都使用 Python 3.11 以上。請依電腦選擇其中一種。
 
@@ -19,19 +19,19 @@ M 系列 Mac、macOS 15 以上、arm64 Python 和系統 Rosetta。另備 MDC、S
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-macosx_15_0_arm64.whl#sha256=d18283dfd4fc26474b016b518984270d6ec5ab107224f44349bc685c9e1d562a"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.2/sor_mdc_guide-2.4.2-py3-none-macosx_15_0_arm64.whl#sha256=3d1d7c5ec301016f1927f12059af3d9b5755166ff54f1ef05181736bef48356c"
 sormdc setup
 sormdc doctor
 ```
 
-完成試載後，依[Mac 行情與帳務實測](docs/verification.md)逐項核對登入、成交更新、一分 K 和同戶國內外權益。執行 `python -I -m sormdc.verify` 可先離線檢查，正式連線另需指定服務與查詢範圍。
+完成試載後，執行 `python -I -m sormdc.verify` 可先離線檢查。依[Mac 行情與帳務實測](docs/verification.md)選擇連線範圍後，再核對登入、成交更新、一分 K 和同戶國內外權益。v2.4.2 實測取得 60 根收盤一分 K 並逐列核對 CSV。SOR 斷線後曾出現 `RELEASE_UNCONFIRMED`，請先閱讀該章的關閉狀態說明。
 
 ### Windows 或 Mac 容器環境｜通用版
 
 Windows x64 請準備 PySor。Intel Mac 或已使用容器的 Mac 請準備 MDC 與 SorAPI，並先啟動本機 Docker。在[已啟用的虛擬環境](docs/install.md)中執行。
 
 ```bash
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.1/sor_mdc_guide-2.4.1-py3-none-any.whl#sha256=05ba9f47421e3cdc16e0218f89bfdf2c04a9d799239b0c4790b002fb51512c24"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.2/sor_mdc_guide-2.4.2-py3-none-any.whl#sha256=a850665e7b69e1b07654da1ea34625699cd16fca1a058f98268d176f46a30512"
 sormdc setup
 sormdc doctor
 ```

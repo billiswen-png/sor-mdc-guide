@@ -4,6 +4,12 @@
 
 使用 Rosetta 版的 `python -I -m sormdc.verify` 時，可對照[行情與帳務實測](verification.md)的逐步結果。若只通過 `BASELINE`、出現 `CSV INCOMPLETE` 或 `SOR SKIP`，先核對時段、歷史權限或同戶資格，再決定是否只重做一項服務。
 
+| Rosetta 版症狀 | 如何處理 |
+| --- | --- |
+| 主機名稱無法解析 | 核對券商提供的主機及埠，確認 Mac 的網路與名稱解析設定正常。v2.4.2 沿用 Mac 解析結果，無須變更系統 hosts 檔 |
+| `SOR DISCONNECT_UNCONFIRMED` | 未能確認 SDK 正常斷線。先確認工作程序與連線狀態，避免反覆登入 |
+| `SOR RELEASE_UNCONFIRMED` | 已確認 SDK 斷線，但尚未確認物件釋放。兩項權益如已顯示 `PARSED`，無須為此重送帳務。請記錄版本和狀態碼 |
+
 國外帳務出現 `UNKNOWN` 時，先到[第 11B 課](diagnose.md)分辨明示零列 `ZERO_ROWS`、證據不足 `EMPTY_TABLE`、權限或參數提示與日期差異。對照原有私人報表，勿換算為零部位或自行重送。查[第 11A 課](foreign.md)核對國外資格、帳戶、幣別、報表交易日與查詢區間。八位 `TTIME_RAW` 保留原碼，不能直接假設毫秒精度。
 
 有數字先找來源。`MDC state=3` 仍在交握後的準備階段，`SOR state=3` 已到 ApReady，而 `Mdca_Result=-3` 要檢查工作階段時機。到[指令速查](reference.md)輸入數字再選服務。`QINV` 回覆若帶非空 `MSG`，即使有部位列仍顯示 `UNKNOWN`，請看[欄位與截斷處理](sorapi.md)。不要貼原始回覆。

@@ -243,6 +243,11 @@ def main():
                     reply(result)
                     while True:
                         cmd, args, ticket = read()
+                        if cmd == "disconnect" and service == "sor":
+                            reply(engine.confirm_disconnect())
+                            if read() != ["close", {}, "-"]:
+                                raise Problem("斷線後只接受釋放連線物件。")
+                            break
                         if cmd == "close":
                             break
                         engine.allowance = Allowance(ticket)

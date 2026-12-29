@@ -77,7 +77,11 @@ class Link:
             self.expect("done")
             return None
         # 僅使用本機子程序的匿名管線，禁止透過參數、環境變數與檔案傳入帳密。
-        self.send([s.decode("utf-8") for s in credentials("MDC")])
+        from maclab.rosetta import resolve_endpoint
+        login = [s.decode("utf-8") for s in credentials("MDC")]
+        resolve_endpoint(login[0])
+        self.send(login)
+        del login
         items = self.expect("catalog")
         if not items or not all(SYMBOL.fullmatch(code) for _, code in items):
             raise Problem("找不到可辨識的合約。")

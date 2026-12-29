@@ -74,6 +74,24 @@ def normalized(rows, args):
     return [asdict(bars[key]) for key in sorted(bars)]
 
 
+def finish(worker, service, logged):
+    if service != "sor" or not logged or not rosetta.HELPER_HASH:
+        worker.ask(["close", {}, "-"], 8)
+        return
+    try:
+        confirmed = worker.ask(["disconnect", {}, "-"], 12) is True
+    except Error:
+        raise Problem("SOR DISCONNECT_UNCONFIRMED | 未確認 SDK 斷線，請先核對連線狀態。") from None
+    try:
+        worker.ask(["close", {}, "-"], 12)
+    except Error:
+        if confirmed:
+            raise Problem("SOR RELEASE_UNCONFIRMED | SDK 已回報斷線，物件釋放未確認。") from None
+        raise Problem("SOR DISCONNECT_UNCONFIRMED | 斷線與物件釋放均未確認。") from None
+    if not confirmed:
+        raise Problem("SOR DISCONNECT_UNCONFIRMED | 物件已釋放，未收到預期斷線狀態。")
+
+
 def serve(service):
     try:
         if service not in ACTIONS:
@@ -92,7 +110,7 @@ def serve(service):
                 while True:
                     cmd, args = read()
                     if cmd == "close":
-                        worker.ask([cmd, {}, "-"], 8)
+                        finish(worker, service, logged)
                         break
                     if probe or cmd not in ACTIONS[service] or (cmd == "login") == logged:
                         raise Problem("操作不在目前服務的唯讀清單內。")
@@ -102,6 +120,8 @@ def serve(service):
                         queries += 1
                         time.sleep(max(0, last_query + 5 - time.monotonic()))
                     ticket = "-"
+                    if cmd == "login" and rosetta.HELPER_HASH:
+                        rosetta.resolve_endpoint(args["credentials"][0])
                     if cmd not in ("poll", "unsubscribe"):
                         day, _ = record(1)
                         ticket = day + "/1"

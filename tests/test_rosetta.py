@@ -90,3 +90,35 @@ class RosettaTests(unittest.TestCase):
                 self.assertEqual(set(options["env"]), {"HOME", "PATH", "LANG", "TMPDIR"})
                 self.assertEqual(command[-2:], ["api", "mdc"])
             self.assertFalse(root.exists())
+
+    def test_host_resolution_scope_and_cleanup(self):
+        with patch.object(rosetta, "check_host"), patch.object(rosetta, "stage"), \
+                patch.object(rosetta.socket, "getaddrinfo") as resolve:
+            rosetta.resolve_endpoint("school.invalid:443")
+            resolve.assert_not_called()
+            with rosetta.launch({}, "api", "sor") as (_, options):
+                etc = Path(options["cwd"]).parent / "etc"
+                rosetta.resolve_endpoint("192.0.2.1:443")
+                resolve.assert_not_called()
+                for bad in ("missing-port", "school.invalid:0", "school.invalid:65536", "a\nb:80"):
+                    with self.assertRaises(Problem):
+                        rosetta.resolve_endpoint(bad)
+                resolve.assert_not_called()
+                resolve.return_value = [(2, 1, 6, "", ("192.0.2.1", 443))] * 2
+                rosetta.resolve_endpoint("school.invalid:443")
+                mapping = (etc / "hosts").read_text()
+                self.assertIn("127.0.0.1 localhost", mapping)
+                self.assertEqual(mapping.count("192.0.2.1 school.invalid"), 1)
+                self.assertNotIn("443", mapping)
+                self.assertFalse((etc / "hosts.next").exists())
+            self.assertFalse(etc.exists())
+            self.assertIsNone(rosetta._session_etc.get())
+
+    def test_unresolved_host_stops_without_disclosing_address(self):
+        with patch.object(rosetta, "check_host"), patch.object(rosetta, "stage"), \
+                patch.object(rosetta.socket, "getaddrinfo", side_effect=OSError("private.invalid")), \
+                rosetta.launch({}, "api", "sor") as (_, options):
+            with self.assertRaises(Problem) as raised:
+                rosetta.resolve_endpoint("private.invalid:443")
+            self.assertNotIn("private.invalid", str(raised.exception))
+            self.assertFalse((Path(options["cwd"]).parent / "etc/hosts").exists())

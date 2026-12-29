@@ -169,6 +169,32 @@ class API(unittest.TestCase):
             self.assertEqual(bridge.serve("mdc"), 0)
             self.assertEqual(record.call_count, 4)
 
+    def test_rosetta_waits_for_sor_cleanup_without_new_query(self):
+        for probe, timeout in ((False, 12), (True, 8)):
+            frames = [probe] + ([] if probe else [["login", {"credentials": ["offline.invalid:443"]}]]) + [["close", {}]]
+            with patch.object(bridge, "launch", return_value=nullcontext((["worker"], {}))), \
+                    patch.object(bridge, "Channel") as channel, patch.object(bridge, "emit"), \
+                    patch.object(bridge.rosetta, "HELPER_HASH", "verified"), \
+                    patch.object(bridge, "read", side_effect=frames), \
+                    patch.object(bridge, "record", return_value=("day", 1)) as record:
+                channel.return_value.ask.return_value = True
+                self.assertEqual(bridge.serve("sor"), 0)
+                channel.return_value.ask.assert_called_with(["close", {}, "-"], timeout)
+                if not probe:
+                    channel.return_value.ask.assert_any_call(["disconnect", {}, "-"], 12)
+                channel.return_value.close.assert_called_once()
+                self.assertEqual(record.call_count, 0 if probe else 1)
+
+    def test_incomplete_disconnect_and_release_are_distinct(self):
+        for replies, code in (([sormdc.Error("timeout")], "DISCONNECT_UNCONFIRMED"),
+                              ([True, sormdc.Error("timeout")], "RELEASE_UNCONFIRMED"),
+                              ([False, None], "DISCONNECT_UNCONFIRMED")):
+            worker = Mock()
+            worker.ask.side_effect = replies
+            with patch.object(bridge.rosetta, "HELPER_HASH", "verified"):
+                with self.assertRaisesRegex(Problem, code):
+                    bridge.finish(worker, "sor", True)
+
     def test_linux_abi(self):
         abi.check_layout()
         self.assertEqual((len(abi.MARKET), len(abi.LEDGER)), (13, 20))

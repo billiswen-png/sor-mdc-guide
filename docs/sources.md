@@ -48,7 +48,7 @@
 
 [行情與帳務實測](verification.md)列出版本、測試範圍及判讀方式。[檢查程式](../sormdc/verify.py)使用 [Python API](pythonapi.md) 的唯讀方法。TXF 交易時間依[期交所臺股期貨契約規格](https://www.taifex.com.tw/cht/2/tX)，實際可選月份以本次登入回傳的主檔為準。
 
-[安裝指南](rosetta.md)說明如何讓兩個服務分別執行官方 Linux x86-64 SDK。[Apple 技術說明](https://developer.apple.com/documentation/virtualization/running-intel-binaries-in-linux-vms)列出 Linux 程式的轉譯條件。[elfuse](https://github.com/sysprog21/elfuse/tree/c57282f786f3310226c6d462be54d2b6b62a205a)提供每個程序使用的執行環境。[啟動程式](../maclab/rosetta.py)核對工具簽章、版本摘要及 [Python 官方映像](https://hub.docker.com/_/python)的檔案層，逐次建立工作目錄。離線驗證涵蓋兩個 SDK 的建立、釋放及歷史介面載入。實際登入、行情與帳務仍須在授權環境另行驗證。
+[安裝指南](rosetta.md)說明如何讓兩個服務分別執行官方 Linux x86-64 SDK。[Apple 技術說明](https://developer.apple.com/documentation/virtualization/running-intel-binaries-in-linux-vms)列出 Linux 程式的轉譯條件。[elfuse](https://github.com/sysprog21/elfuse/tree/c57282f786f3310226c6d462be54d2b6b62a205a)提供每個程序使用的執行環境。[啟動程式](../maclab/rosetta.py)核對工具簽章、版本摘要及 [Python 官方映像](https://hub.docker.com/_/python)的檔案層，逐次建立工作目錄。離線驗證涵蓋兩個 SDK 的建立、釋放及歷史介面載入。正式測試分別以 MDC 狀態 20、SOR 的 ApReady、訂閱事件、收盤列及權益回覆確認各項結果。依官方 SorApi.h，`SorClientState_Disconnected` 為 -1，物件釋放另由 `CSorClient_Delete` 處理。
 
 ## Mac 容器版如何核對
 
@@ -95,6 +95,7 @@
 | 官方下載 | 可重查的公開入口、取樣版本和檔案結構 | 當前帳戶授權與元件相容性 |
 | 回呼 | 開發端介面測試 使用兩份官方型別宣告，替換 DLL 呼叫並餵入模擬事件 | 真實服務的時序與個別欄位 |
 | 原生程式庫 | [Windows 測試紀錄](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/sdk-smoke.yml) 的 `probe` 只建立和釋放未登入的元件。核對對應提交的執行結果 | 學員電腦上的載入結果與實際登入 |
+| Mac Rosetta | [09S 正式連線紀錄](verification.md)涵蓋兩項登入、同契約盤中更新及歷史分 K、同戶國內外權益與斷線狀態 | SOR 物件釋放逾時的原因、其他環境的權限與數值 |
 | Mac 容器 | [第 9 課](mac.md) 的 Apple Silicon 與 Colima 雙元件禁網試載、[Linux MDC 工作流程](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/linux-smoke.yml)及開發端介面檢查 | 不同 Intel Mac、Docker Desktop 與個別帳戶的連線授權。公開流程不取得 SOR 解壓密碼 |
 | 介面 | 文件、函式宣告和範例程式的對照 | 實際連線時的動態欄位、限流與回應 |
 | 教學行為 | 帳務查詢、行情下載與本機計算 | 即時行情完整度、真實帳務數值及正式交易 |

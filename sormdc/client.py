@@ -152,7 +152,7 @@ class Client:
         if link:
             try:
                 if graceful:
-                    link.ask(["close", {}], 25)
+                    link.ask(["close", {}], 60 if service == "sor" else 25)
             finally:
                 link.close()
 
