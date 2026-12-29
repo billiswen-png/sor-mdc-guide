@@ -85,6 +85,22 @@ class Check(unittest.TestCase):
                 session.login.assert_called_once_with("mdc")
             self.assertNotIn("private", self.out.getvalue() + self.err.getvalue())
 
+    def test_sor_repeat_is_offline_only_and_stops_on_failure(self):
+        with patch.object(verify, "Client") as client, patch.object(verify, "record", return_value=("day", 1000)):
+            for args in (["--live", "--first-dual"], ["--service", "mdc"],
+                         ["--repeat", "0"], ["--repeat", "21"]):
+                with self.assertRaises(SystemExit):
+                    verify.main(["--service", "sor", "--repeat", "3", *args])
+            client.assert_not_called()
+            session = client.return_value.__enter__.return_value
+            self.assertEqual(verify.main(["--service", "sor", "--repeat", "3"]), 0)
+            self.assertIn("SOR 試載 OK 3/3", self.out.getvalue())
+            session.probe.side_effect = Error("SOR EXIT_UNCONFIRMED | private")
+            self.assertEqual(verify.main(["--service", "sor", "--repeat", "3"]), 2)
+            self.assertEqual(session.probe.call_count, 4)
+            session.login.assert_not_called()
+            self.assertNotIn("private", self.err.getvalue())
+
     def test_csv_roundtrip_and_extra_row(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "bars.csv"

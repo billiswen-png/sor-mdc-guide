@@ -18,7 +18,7 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.4.2`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.4.3`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 下載並解壓教材 ZIP，在有 `examples` 資料夾的根目錄開啟終端機。以下指令在 Windows PowerShell 和 Mac 終端機相同。`-I` 讓 Python 使用已安裝的套件，避免同名檔案遮住安裝版本。若只使用完整原始碼，可在該目錄將 `python -I examples/market.py` 改為 `python -m examples.market`，帳務範例同理。
 
@@ -138,6 +138,8 @@ with sormdc.Client() as api:
 `PARSED` 才能進一步檢視欄位。數值字串做帳務計算時應轉成 `Decimal`。遇到 `EMPTY_TABLE`、`ZERO_ROWS`、`UNKNOWN` 或欄位異常，先查[空表診斷](diagnose.md)，不要自行補零。`review_dates` 為真時須比對成交日和平倉成交日，參考[正式對帳單](statement.md)。
 
 ## 5. 管理用量與斷線
+
+建議把同一批查詢放在同一個 `with sormdc.Client() as api:` 區塊內。等離開區塊後，再顯示登出成功。Rosetta 版會核對 SOR 斷線狀態、刪除前通知、刪除函式返回及程序退出碼。遇到清理錯誤時，保留已取得的查詢結果，依 [09S](verification.md) 離線排查。
 
 | 動作 | 本機新增計數 |
 | --- | ---: |

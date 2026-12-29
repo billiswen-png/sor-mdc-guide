@@ -49,6 +49,27 @@ class RosettaTests(unittest.TestCase):
                 rosetta.prepare(offline=False)
             self.assertFalse(layer.exists())
 
+    def test_sor_runtime_is_separate_and_never_falls_back_to_mdc(self):
+        lib = "usr/" + rosetta.LIB
+        self.assertIsNone(rosetta.destination(lib + "libstdc++.so.6.0.30", rosetta.SOR_SONAMES))
+        self.assertIsNone(rosetta.destination(lib + "libstdc++.so.6.0.33"))
+        self.assertEqual(rosetta.destination(lib + "libstdc++.so.6.0.33", rosetta.SOR_SONAMES),
+                         rosetta.LIB + "libstdc++.so.6")
+        self.assertFalse(set(rosetta.SOR_LAYERS) & set(rosetta.LAYERS))
+        with patch.object(rosetta, "cache", return_value=self.home), patch.object(rosetta, "check_host"), \
+                patch.object(rosetta, "_get") as fetch, patch.object(rosetta, "_checked") as checked:
+            checked.side_effect = lambda path, digest, size: b"ok" if (digest, size) in rosetta.LAYERS else None
+            rosetta.prepare(True, services=("mdc",))
+            for services in (("sor",), ("mdc", "sor")):
+                with self.assertRaises(Problem):
+                    rosetta.prepare(True, services=services)
+            with self.assertRaises(Problem):
+                rosetta.stage(self.home, {sdk.SOR: b""})
+            self.assertEqual(checked.call_args.args[1:], rosetta.SOR_LAYERS[0])
+            with self.assertRaises(Problem):
+                rosetta.stage(self.home, {sdk.SOR: b"", sdk.MDC: b""})
+            fetch.assert_not_called()
+
     def test_private_index_and_existing_guide_profile(self):
         files = {k: k.encode() for k in sdk.DIGEST}
         with patch.dict(sdk.DIGEST, {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}):

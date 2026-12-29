@@ -111,7 +111,8 @@ class Client:
         with self._lock:
             link = self._start(service, probe=True)
             try:
-                link.ask(["close", {}], 25)
+                # SOR 試載包含獨立的 Delete 回覆、程序退出與逾時收尾。
+                link.ask(["close", {}], 40 if service == "sor" else 25)
             finally:
                 link.close()
             return True

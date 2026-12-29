@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sor-mdc-guide"
-version = "2.4.2"
+version = "2.4.3"
 description = "永豐期貨 SOR 與 MDC 非官方教學工具，提供本機 SDK 設定、試載、唯讀查詢與研究指令。"
 requires-python = ">=3.11"
 dependencies = []

@@ -139,7 +139,7 @@ def setup(args, probe):
         locations = [source(k, getattr(args, k + "_sdk")) if k in services else None for k in BOTH]
         files = sdk.libraries(*locations)
         if system == rosetta.SYSTEM:
-            rosetta.prepare(args.offline)
+            rosetta.prepare(args.offline, services=services)
         else:
             context, base = choose_context(args.context or (old.context if old else None))
             image(base, args.offline)

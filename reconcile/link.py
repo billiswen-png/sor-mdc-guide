@@ -28,7 +28,7 @@ def launch(args):
         libs = sdk.load_sor(args.sor_sdk)
         from maclab import rosetta
         if rosetta.HELPER_HASH:
-            rosetta.prepare(offline=True)
+            rosetta.prepare(offline=True, services=("sor",))
             with rosetta.launch(libs, "reconcile", reserve_count(args.count)) as command_opts:
                 yield command_opts
             return

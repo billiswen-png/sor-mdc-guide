@@ -26,7 +26,7 @@ HELPER_HASH = ""
 HELPER = Path(__file__).with_name("elfuse")
 SYSTEM = "macos-rosetta"
 ROSETTA = Path("/Library/Apple/usr/libexec/oah/RosettaLinux/rosetta")
-# docker.io/library/python, linux/amd64 manifest
+# MDC: docker.io/library/python:3.13-slim-bookworm, linux/amd64 manifest
 # sha256:2250ab58be81eeb3fc8bf1aed26c0cf3f3067a82646d2d769e032613e7432d7f
 # Only the three filesystem layers containing required files, no image execution.
 LAYERS = (
@@ -34,16 +34,28 @@ LAYERS = (
     ("8c7a22f9b8daa016af84dd6ee6899f513b5f1081051d6e50d71753d7580682d6", 3341561),
     ("c9c4bf141e9f86af26b6fe105cb0851d1d4d3cf4f38bdeae3294dcb3754a449e", 12612072),
 )
+# SOR: docker.io/library/python:3.13-slim-trixie, linux/amd64 manifest
+# sha256:493c6c74ffc9a9c235ac232846b1fef2820e08dcdf3ac3218b31a9ca074ff66d
+# Keep the loader, glibc 2.41, C++ runtime and Python from one image. Never
+# fall back to the older cancellation path when an SOR layer is missing.
+SOR_LAYERS = (
+    ("95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b", 29929815),
+    ("6412bac4b93d3440bb6a5fd6d6c1cef7f3c61cbede27e3b9f32937480ceaad42", 11927819),
+)
 LIB = "lib/x86_64-linux-gnu/"
-SONAMES = {n: n for n in (
+COMMON = {n: n for n in (
     "ld-linux-x86-64.so.2", "libc.so.6", "libdl.so.2", "libm.so.6", "libpthread.so.0",
     "librt.so.1", "libresolv.so.2", "libnss_dns.so.2", "libnss_files.so.2",
     "libgcc_s.so.1", "libcrypto.so.3", "libssl.so.3",
 )}
-SONAMES.update({"libstdc++.so.6.0.30": "libstdc++.so.6", "libz.so.1.2.13": "libz.so.1",
-                "libbz2.so.1.0.4": "libbz2.so.1.0", "libffi.so.8.1.2": "libffi.so.8",
-                "liblzma.so.5.4.1": "liblzma.so.5", "libuuid.so.1.3.0": "libuuid.so.1",
-                "libzstd.so.1.5.4": "libzstd.so.1", "libsqlite3.so.0.8.6": "libsqlite3.so.0"})
+COMMON.update({"libbz2.so.1.0.4": "libbz2.so.1.0", "libuuid.so.1.3.0": "libuuid.so.1",
+               "libsqlite3.so.0.8.6": "libsqlite3.so.0"})
+SONAMES = {**COMMON, "libstdc++.so.6.0.30": "libstdc++.so.6", "libz.so.1.2.13": "libz.so.1",
+           "libffi.so.8.1.2": "libffi.so.8", "liblzma.so.5.4.1": "liblzma.so.5",
+           "libzstd.so.1.5.4": "libzstd.so.1"}
+SOR_SONAMES = {**COMMON, "libstdc++.so.6.0.33": "libstdc++.so.6", "libz.so.1.3.1": "libz.so.1",
+               "libffi.so.8.1.4": "libffi.so.8", "liblzma.so.5.8.1": "liblzma.so.5",
+               "libzstd.so.1.5.7": "libzstd.so.1"}
 PYTHON = "usr/local/bin/python3.13"
 PYLIB = "usr/local/lib/libpython3.13.so.1.0"
 WORKERS = {"api", "bars", "reconcile", "cli"}
@@ -130,11 +142,12 @@ def _checked(p, digest, size):
     return data if sha256(data).hexdigest() == digest else None
 
 
-def prepare(offline):
+def prepare(offline, services=("mdc",)):
     check_host()
     directory = cache()
     token = None
-    for i, (digest, size) in enumerate(LAYERS, 1):
+    layers = [item for service in services for item in {"mdc": LAYERS, "sor": SOR_LAYERS}[service]]
+    for i, (digest, size) in enumerate(layers, 1):
         path = directory / digest
         if _checked(path, digest, size) is not None:
             continue
@@ -148,7 +161,7 @@ def prepare(offline):
                     raise ValueError
             except (ValueError, KeyError, TypeError):
                 raise Problem("無法取得公開下載授權。") from None
-        print(f"下載 Linux 執行檔案 {i}/{len(LAYERS)}，核對 SHA-256。", flush=True)
+        print(f"下載 Linux 執行檔案 {i}/{len(layers)}，核對 SHA-256。", flush=True)
         data = _get("https://registry-1.docker.io/v2/library/python/blobs/sha256:" + digest, size, token)
         if len(data) != size or sha256(data).hexdigest() != digest:
             raise Problem("下載的執行檔案與指定版本不符，未使用。")
@@ -162,15 +175,15 @@ def prepare(offline):
                 pending.unlink(missing_ok=True)
 
 
-def destination(name):
+def destination(name, sonames=SONAMES):
     """Only regular files under explicit names. Never extract symlinks or device nodes."""
     p = PurePosixPath(name)
     if p.is_absolute() or ".." in p.parts or p.as_posix() != name:
         return None
     if name in (PYTHON, PYLIB):
         return name
-    if p.parent.as_posix() == "usr/" + LIB.rstrip("/") and p.name in SONAMES:
-        return LIB + SONAMES[p.name]
+    if p.parent.as_posix() == "usr/" + LIB.rstrip("/") and p.name in sonames:
+        return LIB + sonames[p.name]
     if (name.startswith("usr/local/lib/python3.13/") and p.suffix in (".py", ".so")
             and not {"site-packages", "__pycache__", "idlelib", "tkinter", "ensurepip", "venv"} & set(p.parts)):
         return name
@@ -186,16 +199,19 @@ def put(path, data, executable=False):
 
 def stage(root, libs):
     directory = cache()
-    for digest, size in LAYERS:
+    if sdk.SOR in libs and sdk.MDC in libs:
+        raise Problem("兩項服務必須使用各自的工作程序。")
+    layers, names = (SOR_LAYERS, SOR_SONAMES) if sdk.SOR in libs else (LAYERS, SONAMES)
+    for digest, size in layers:
         data = _checked(directory / digest, digest, size)
         if data is None:
             raise Problem("Linux 執行檔案缺少或摘要不符。請重新執行 sormdc setup。")
         with tarfile.open(fileobj=BytesIO(data), mode="r|gz") as layer:
             for entry in layer:
-                target = destination(entry.name)
+                target = destination(entry.name, names)
                 if target and entry.isfile() and entry.size < 32 * 1024**2:
                     put(root / target, layer.extractfile(entry).read(), target == PYTHON)
-    for required in [PYTHON, PYLIB, *(LIB + name for name in SONAMES.values())]:
+    for required in [PYTHON, PYLIB, *(LIB + name for name in names.values())]:
         if not (root / required).is_file():
             raise Problem("Linux 執行檔案不完整。")
     (root / "lib64").mkdir()

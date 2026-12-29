@@ -100,7 +100,7 @@ def doctor(files_only):
         return 0
     if profile.system == "macos-rosetta":
         from maclab import rosetta
-        rosetta.prepare(offline=True)
+        rosetta.prepare(offline=True, services=profile.services)
         print("Apple Silicon | Rosetta + elfuse | Linux x86_64", flush=True)
     if profile.context:
         name, base = choose_context(profile.context)

@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -75,21 +76,36 @@ def normalized(rows, args):
 
 
 def finish(worker, service, logged):
-    if service != "sor" or not logged or not rosetta.HELPER_HASH:
+    if service != "sor" or not rosetta.HELPER_HASH:
         worker.ask(["close", {}, "-"], 8)
         return
+    confirmed = False
+    if logged:
+        try:
+            confirmed = worker.ask(["disconnect", {}, "-"], 12) is True
+        except Error:
+            raise Problem("SOR DISCONNECT_UNCONFIRMED | 未確認 SDK 斷線，請先核對連線狀態。") from None
     try:
-        confirmed = worker.ask(["disconnect", {}, "-"], 12) is True
+        result = worker.ask(["close", {}, "-"], 12 if logged else 8)
     except Error:
-        raise Problem("SOR DISCONNECT_UNCONFIRMED | 未確認 SDK 斷線，請先核對連線狀態。") from None
-    try:
-        worker.ask(["close", {}, "-"], 12)
-    except Error:
-        if confirmed:
-            raise Problem("SOR RELEASE_UNCONFIRMED | SDK 已回報斷線，物件釋放未確認。") from None
-        raise Problem("SOR DISCONNECT_UNCONFIRMED | 斷線與物件釋放均未確認。") from None
-    if not confirmed:
+        result = None
+    released = (isinstance(result, dict) and result.get("notified") is True
+                and result.get("returned") is True)
+    if logged and not confirmed:
+        if not released:
+            raise Problem("SOR DISCONNECT_UNCONFIRMED | 斷線與物件釋放均未確認。")
         raise Problem("SOR DISCONNECT_UNCONFIRMED | 物件已釋放，未收到預期斷線狀態。")
+    if not released:
+        if not logged:
+            raise Problem("SOR 試載時未確認物件釋放。")
+        raise Problem("SOR RELEASE_UNCONFIRMED | SDK 已回報斷線，物件釋放未確認。")
+    # Channel.close() 有逾時終止機制，不能以它作為正常退出的證明。
+    try:
+        if worker.process.wait(timeout=15) == 0:
+            return
+    except subprocess.TimeoutExpired:
+        pass
+    raise Problem("SOR EXIT_UNCONFIRMED | 物件已釋放，工作程序未確認正常退出。")
 
 
 def serve(service):

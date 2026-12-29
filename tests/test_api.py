@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 from live.common import Problem
 from live.foreign import FOREIGN
 from live.records import DOMESTIC
+from live.sor import Ledger
 from maclab import abi
 from paper.data import from_csv
 import sormdc
@@ -169,6 +170,47 @@ class API(unittest.TestCase):
             self.assertEqual(bridge.serve("mdc"), 0)
             self.assertEqual(record.call_count, 4)
 
+    def test_sor_delete_callback_precedes_return_and_runs_while_closing(self):
+        sdk = Mock()
+        sdk.CSorClient_Create.return_value = abi.Ref(1)
+        sdk.CSorClient_State.side_effect = (3, -1)
+        ledger = Ledger({"sor_api": sdk, "CSorClientHandler": abi.Handler})
+        stages = []
+
+        def delete(ref):
+            self.assertTrue(ledger.closing)
+            self.assertFalse(ledger.delete_notified)
+            ledger.handler.deleted(ref, None)
+            stages.append((ledger.delete_notified, ledger.delete_returned))
+
+        sdk.CSorClient_Delete.side_effect = delete
+        with ledger.session():
+            self.assertTrue(ledger.confirm_disconnect())
+            self.assertFalse(ledger.delete_returned)
+        self.assertEqual(stages, [(True, False)])
+        self.assertTrue(ledger.delete_returned)
+        sdk.CSorClient_Disconnect.assert_called_once()
+        sdk.CSorClient_Delete.assert_called_once()
+        sdk.CSorClient_SendSorRequest.assert_not_called()
+
+    def test_sor_delete_must_return_even_after_callback(self):
+        sdk = Mock()
+        sdk.CSorClient_Create.return_value = abi.Ref(1)
+        sdk.CSorClient_State.return_value = -1
+        ledger = Ledger({"sor_api": sdk, "CSorClientHandler": abi.Handler})
+
+        def delete(ref):
+            ledger.handler.deleted(ref, None)
+            raise TimeoutError
+
+        sdk.CSorClient_Delete.side_effect = delete
+        with self.assertRaises(TimeoutError), ledger.session():
+            pass
+        self.assertTrue(ledger.delete_notified)
+        self.assertFalse(ledger.delete_returned)
+        sdk.CSorClient_Disconnect.assert_not_called()
+        sdk.CSorClient_Delete.assert_called_once()
+
     def test_rosetta_waits_for_sor_cleanup_without_new_query(self):
         for probe, timeout in ((False, 12), (True, 8)):
             frames = [probe] + ([] if probe else [["login", {"credentials": ["offline.invalid:443"]}]]) + [["close", {}]]
@@ -177,23 +219,48 @@ class API(unittest.TestCase):
                     patch.object(bridge.rosetta, "HELPER_HASH", "verified"), \
                     patch.object(bridge, "read", side_effect=frames), \
                     patch.object(bridge, "record", return_value=("day", 1)) as record:
-                channel.return_value.ask.return_value = True
+                channel.return_value.ask.side_effect = (
+                    [None] + ([] if probe else [[], True]) + [{"notified": True, "returned": True}])
+                channel.return_value.process.wait.return_value = 0
                 self.assertEqual(bridge.serve("sor"), 0)
                 channel.return_value.ask.assert_called_with(["close", {}, "-"], timeout)
                 if not probe:
                     channel.return_value.ask.assert_any_call(["disconnect", {}, "-"], 12)
+                channel.return_value.process.wait.assert_called_once()
                 channel.return_value.close.assert_called_once()
                 self.assertEqual(record.call_count, 0 if probe else 1)
 
     def test_incomplete_disconnect_and_release_are_distinct(self):
         for replies, code in (([sormdc.Error("timeout")], "DISCONNECT_UNCONFIRMED"),
                               ([True, sormdc.Error("timeout")], "RELEASE_UNCONFIRMED"),
+                              ([True, {"notified": True, "returned": False}], "RELEASE_UNCONFIRMED"),
+                              ([True, {"notified": False, "returned": True}], "RELEASE_UNCONFIRMED"),
+                              ([True, {"notified": 1, "returned": True}], "RELEASE_UNCONFIRMED"),
+                              ([False, {"notified": True, "returned": True}], "DISCONNECT_UNCONFIRMED"),
                               ([False, None], "DISCONNECT_UNCONFIRMED")):
             worker = Mock()
             worker.ask.side_effect = replies
             with patch.object(bridge.rosetta, "HELPER_HASH", "verified"):
                 with self.assertRaisesRegex(Problem, code):
                     bridge.finish(worker, "sor", True)
+
+    def test_sor_requires_normal_process_exit_after_release(self):
+        for exit_result in (2, -9, subprocess.TimeoutExpired("worker", 5)):
+            worker = Mock()
+            worker.ask.side_effect = [True, {"notified": True, "returned": True}]
+            worker.process.wait.side_effect = [exit_result]
+            with patch.object(bridge.rosetta, "HELPER_HASH", "verified"):
+                with self.assertRaisesRegex(Problem, "EXIT_UNCONFIRMED"):
+                    bridge.finish(worker, "sor", True)
+            self.assertEqual(worker.ask.call_count, 2)
+
+    def test_sor_probe_requires_release_without_disconnect(self):
+        worker = Mock()
+        worker.ask.return_value = None
+        with patch.object(bridge.rosetta, "HELPER_HASH", "verified"):
+            with self.assertRaisesRegex(Problem, "試載時未確認"):
+                bridge.finish(worker, "sor", False)
+        worker.ask.assert_called_once_with(["close", {}, "-"], 8)
 
     def test_linux_abi(self):
         abi.check_layout()

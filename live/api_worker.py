@@ -252,7 +252,11 @@ def main():
                             break
                         engine.allowance = Allowance(ticket)
                         reply(engine.action(cmd, args))
-        reply()
+        # 只有離開 session 且 Delete 已返回，才送出最後一筆狀態。
+        if service == "sor":
+            reply({"notified": engine.delete_notified, "returned": engine.delete_returned})
+        else:
+            reply()
         return 0
     except (EOFError, BrokenPipeError, KeyboardInterrupt):
         return 0

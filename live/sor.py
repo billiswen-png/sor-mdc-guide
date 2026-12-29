@@ -102,7 +102,15 @@ class Ledger(Events):
         hooks = {"OnSorConnectEvent": self.connection, "OnSorApReadyEvent": self.ap_ready,
                  "OnSorTaskResultEvent": self.result}
         for name, kind in self.handler._fields_:
-            setattr(self.handler, name, kind(self.guarded(hooks.get(name, lambda *args: None))))
+            if name in ("deleted", "OnSorClientDelete"):
+                # SDK 在刪除前通知。關閉時仍要接收，回呼內不重入 SDK。
+                callback = self.before_delete
+            else:
+                callback = self.guarded(hooks.get(name, lambda *args: None))
+            setattr(self.handler, name, kind(callback))
+
+    def before_delete(self, sender, userdata):
+        self.delete_notified = True
 
     def own(self, sender):
         return (self.client and sender and self.client.Impl_
@@ -154,6 +162,7 @@ class Ledger(Events):
 
     @contextmanager
     def session(self):
+        self.delete_notified = self.delete_returned = False
         self.client = self.api.CSorClient_Create(byref(self.handler), None)
         self.disconnect_requested = False
         if not self.client.Impl_:
@@ -166,6 +175,7 @@ class Ledger(Events):
                     self.disconnect()
             finally:
                 self.api.CSorClient_Delete(byref(self.client))
+                self.delete_returned = True
 
     def disconnect(self):
         self.closing = True

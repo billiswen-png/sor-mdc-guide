@@ -9,7 +9,7 @@ from .models import Account, Contract, Quote, QueryResult, KBar, Subscription
 from .channel import Error
 
 __all__ = ["Client", "Error", "Account", "Contract", "Quote", "KBar", "QueryResult", "Subscription"]
-__version__ = "2.4.2"
+__version__ = "2.4.3"
 
 
 def main():

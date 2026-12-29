@@ -23,11 +23,11 @@ python3 -c "import platform, sys; print(sys.version.split()[0], platform.machine
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.2/sor_mdc_guide-2.4.2-py3-none-macosx_15_0_arm64.whl#sha256=3d1d7c5ec301016f1927f12059af3d9b5755166ff54f1ef05181736bef48356c"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.3/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl#sha256=e97d33f2fff844ba4dc76d9c66d759b7c0a894ab3ae7194d9f678d1fe1c32510"
 sormdc --version
 ```
 
-看到 `sormdc 2.4.2` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.2/sor_mdc_guide-2.4.2-py3-none-macosx_15_0_arm64.whl#sha256=3d1d7c5ec301016f1927f12059af3d9b5755166ff54f1ef05181736bef48356c)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.4.2-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
+看到 `sormdc 2.4.3` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.3/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl#sha256=e97d33f2fff844ba4dc76d9c66d759b7c0a894ab3ae7194d9f678d1fe1c32510)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
 
 ## 3. 配置官方 SDK
 
@@ -37,7 +37,15 @@ sormdc doctor
 sormdc bars probe
 ```
 
-`setup` 先核對 SDK。若需開啟 SorAPI ZIP，請在提示時輸入原廠提供的**壓縮檔密碼**。此步驟不需要交易帳號或登入密碼。第一次會從 Docker Hub 的官方 Python 映像取得三個固定版本的檔案層，合計約 44 MB。工具核對每一份 SHA-256，僅取出所需的 Python 和系統程式庫。下載和試載都不送券商電文。
+`setup` 先核對 SDK。若需開啟 SorAPI ZIP，請在提示時輸入原廠提供的**壓縮檔密碼**。此步驟不需要交易帳號或登入密碼。第一次會從 Docker Hub 的官方 Python 映像取得固定版本的檔案層，SOR 約 42 MB、MDC 約 44 MB，兩項合計約 86 MB。工具核對每一份 SHA-256，僅取出該服務所需的 Python 和系統程式庫。下載和試載都不送券商電文。
+
+**從 v2.4.2 升級**　安裝新版 wheel 後，請連網執行一次 `setup`，保持原來的服務選擇。已有雙服務設定時，只需補下載 SOR 的兩個檔案層。請保留原本的 SDK 目錄。若只裝 SOR，請用 `sormdc setup --sor-only` 並略過 `bars probe`。
+
+遇過斷線後逾時的讀者，可先做五次獨立試載。看到 `SOR 試載 OK 5/5` 再進入 [09S 帳務實測](verification.md)。這個指令只檢查建立、釋放和程序退出，無須輸入登入資料。
+
+```bash
+python -I -m sormdc.verify --service sor --repeat 5
+```
 
 | 看到的結果 | 可以確認的事 |
 | --- | --- |

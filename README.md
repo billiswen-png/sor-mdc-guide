@@ -8,7 +8,7 @@
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.2](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.2)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.4.3](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.4.3)
 
 先向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)下載獲授權的 SDK，將 ZIP 原檔留在「下載項目」。兩種安裝方式都使用 Python 3.11 以上。請依電腦選擇其中一種。
 
@@ -19,19 +19,21 @@ M 系列 Mac、macOS 15 以上、arm64 Python 和系統 Rosetta。另備 MDC、S
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.2/sor_mdc_guide-2.4.2-py3-none-macosx_15_0_arm64.whl#sha256=3d1d7c5ec301016f1927f12059af3d9b5755166ff54f1ef05181736bef48356c"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.3/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl#sha256=e97d33f2fff844ba4dc76d9c66d759b7c0a894ab3ae7194d9f678d1fe1c32510"
 sormdc setup
 sormdc doctor
 ```
 
-完成試載後，執行 `python -I -m sormdc.verify` 可先離線檢查。依[Mac 行情與帳務實測](docs/verification.md)選擇連線範圍後，再核對登入、成交更新、一分 K 和同戶國內外權益。v2.4.2 實測取得 60 根收盤一分 K 並逐列核對 CSV。SOR 斷線後曾出現 `RELEASE_UNCONFIRMED`，請先閱讀該章的關閉狀態說明。
+**升級到 v2.4.3**　安裝後請再執行 `sormdc setup`，取得更新的 SOR 執行檔案。已配置雙服務的 Mac 會沿用核對過的 SDK 和 MDC 快取。只裝 SOR 時請用 `sormdc setup --sor-only`。
+
+先用 `python -I -m sormdc.verify --service sor --repeat 5` 離線檢查建立與釋放，全程不登入。[Mac 行情與帳務實測](docs/verification.md)列出正式 SOR 登入、同戶國內與國外美元權益、正常登出的結果，也示範如何驗證 MDC 訂閱與歷史一分 K。
 
 ### Windows 或 Mac 容器環境｜通用版
 
 Windows x64 請準備 PySor。Intel Mac 或已使用容器的 Mac 請準備 MDC 與 SorAPI，並先啟動本機 Docker。在[已啟用的虛擬環境](docs/install.md)中執行。
 
 ```bash
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.2/sor_mdc_guide-2.4.2-py3-none-any.whl#sha256=a850665e7b69e1b07654da1ea34625699cd16fca1a058f98268d176f46a30512"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.3/sor_mdc_guide-2.4.3-py3-none-any.whl#sha256=c2f2298ac911153df1797987c961b6cd57df9cd5d624cd77f0f2e08aad7d505f"
 sormdc setup
 sormdc doctor
 ```

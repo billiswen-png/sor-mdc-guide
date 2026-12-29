@@ -50,6 +50,29 @@
 
 [安裝指南](rosetta.md)說明如何讓兩個服務分別執行官方 Linux x86-64 SDK。[Apple 技術說明](https://developer.apple.com/documentation/virtualization/running-intel-binaries-in-linux-vms)列出 Linux 程式的轉譯條件。[elfuse](https://github.com/sysprog21/elfuse/tree/c57282f786f3310226c6d462be54d2b6b62a205a)提供每個程序使用的執行環境。[啟動程式](../maclab/rosetta.py)核對工具簽章、版本摘要及 [Python 官方映像](https://hub.docker.com/_/python)的檔案層，逐次建立工作目錄。離線驗證涵蓋兩個 SDK 的建立、釋放及歷史介面載入。正式測試分別以 MDC 狀態 20、SOR 的 ApReady、訂閱事件、收盤列及權益回覆確認各項結果。依官方 SorApi.h，`SorClientState_Disconnected` 為 -1，物件釋放另由 `CSorClient_Delete` 處理。
 
+### SOR 的斷線與釋放順序
+
+可用[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)提供的同版範例，依下表找出誰建立物件、誰負責釋放。這裡比對 Windows 和 Linux 的程式碼，正式連線結果見 [09S](verification.md)。
+
+| 來源 | 可核對的動作 | 使用時要注意 |
+| --- | --- | --- |
+| Windows `PySorClient.py` 與 `PySorApiC.py` | 解構時檢查 client 是否有效，再把參照傳給 `CSorClient_Delete`。另有獨立的 `Disconnect` 介面 | Python 程式用 `with` 明確結束工作階段，避免依賴解構時間 |
+| Linux `SorApi_QBalSample/main.cpp` | 範例另建流量控制物件，先 `CSorFlowCtrlSender_Delete`，再 `CSorClient_Delete` | 教材的唯讀程式沒有建立 sender，無須補建或刪除它 |
+| `SorApi.h` 的狀態列舉和事件宣告 | `Disconnected (-1)` 表示連線已切斷。`OnSorClientDelete` 在刪除前通知。`CSorClient_Delete` 沒有回傳值 | 只收到其中一個事件，無法確認整個流程已結束 |
+
+[連線管理](../live/sor.py)保留 [ctypes 回呼](https://docs.python.org/3.13/library/ctypes.html#callback-functions)直到刪除函式返回。關閉時不再接收帳務結果，刪除通知只記錄狀態，不在回呼中再次斷線或刪除物件。帳務已回覆時，請勿為排查關閉問題而重送查詢。
+
+### 為什麼已斷線還會逾時
+
+舊環境中，SOR 曾在完全不登入的試載中停住。一次等候 60 秒仍未取得釋放回覆。分段計時也觀察到進入 `CSorClient_Delete`、收到刪除通知，卻遲遲沒有返回。改成直接刪除或在刪除前等待，都曾重現。正常登入時兩種順序也都有成功返回的紀錄，所以只改呼叫順序無法排除問題。
+
+1. **觀察等待點**　在離線試載中，主執行緒等候工作執行緒結束，末端工作執行緒停在無期限的 `futex` 等待。這是 Linux 執行緒之間的同步機制。等待期間沒有帳務請求。
+2. **移除 SDK 做對照**　用獨立的 Linux x86-64 測試程式建立執行緒，讓它重複短暫休眠，再依序呼叫 `pthread_cancel`、`pthread_join`，逐輪檢查 `PTHREAD_CANCELED`。全程不載入 SOR 或 MDC。舊環境兩次都未在 20 秒內完成第一輪。保持測試程式和轉譯工具相同，只換成 glibc 2.41 系列程式庫及對應載入器，兩次各完成 80 輪。
+3. **核對實作差異**　[glibc 2.36 的取消流程](https://github.com/bminor/glibc/blob/release/2.36/master/nptl/cancellation.c)會在取消尚未完成時等待。[2.41 的實作](https://github.com/bminor/glibc/blob/release/2.41/master/nptl/cancellation.c)已改變這段處理。對照結果將問題定位到舊版 glibc 在本機轉譯環境下的執行緒取消與回收。無法由外部觀察判定券商元件內部的確切呼叫位置。
+4. **套件如何修正**　v2.4.3 的 SOR 使用 [Python 官方映像](https://hub.docker.com/_/python) `3.13-slim-trixie` 內一組相容的載入器、glibc 2.41、C++ 程式庫和 Python。MDC 沿用原本的環境。兩者分開建立工作目錄，逐層核對檔案大小及 SHA-256。缺檔即停止，請勿自行替換單一系統程式庫。固定版本與檔名見[載入清單](../maclab/rosetta.py)。
+
+[關閉檢查](../sormdc/bridge.py)保留登入後 12 秒的釋放回覆期限，回覆後另等候程序正常退出，最長 15 秒。超時、非零退出或缺少必要回覆都不能視為成功。[09S](verification.md)提供不登入的複驗指令。
+
 ## Mac 容器版如何核對
 
 1. [Mac Python 安裝說明](https://docs.python.org/3/using/mac.html)、[Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 與 [Colima](https://colima.run/docs/configuration/) 分別用於主機工具、虛擬化和 amd64 設定。請按自己的晶片、系統版本與軟體授權選用。

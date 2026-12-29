@@ -131,6 +131,7 @@ def options(argv):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--service", choices=("mdc", "sor", "both"), default="both")
     p.add_argument("--live", action="store_true", help="連正式服務，使用不回顯的終端機提示")
+    p.add_argument("--repeat", type=int, help="離線重複試載 SOR 1 至 20 次，不能搭配 --live")
     p.add_argument("--first-dual", action="store_true", help="只查首個國內帳戶，須同戶具備國外資格")
     p.add_argument("--nearest", action="store_true", help="同意按主檔選擇唯一 TXF 近月")
     p.add_argument("--minutes", type=int, help="回看 1 至 1440 分鐘，預設 60")
@@ -139,6 +140,8 @@ def options(argv):
     p.add_argument("--seconds", type=int, default=30, help="訂閱 1 至 300 秒")
     p.add_argument("--csv", type=Path, help="保留私人 CSV，限新檔。省略則核對後刪除")
     args = p.parse_args(argv)
+    if args.repeat is not None and (args.live or args.service != "sor" or not 1 <= args.repeat <= 20):
+        p.error("--repeat 只供 --service sor 離線試載，次數限 1 至 20。")
     args.services = ("mdc", "sor") if args.service == "both" else (args.service,)
     if not 1 <= args.seconds <= 300:
         p.error("請核對回看分鐘數與訂閱秒數。")
@@ -171,9 +174,11 @@ def main(argv=None):
             return 2
         for service in opts.services:
             stage = f"{service.upper()} 試載"
-            with Client() as api:
-                api.probe(service)
-            print(stage, "OK")
+            for i in range(1, (opts.repeat or 1) + 1):
+                with Client() as api:
+                    api.probe(service)
+                suffix = f" {i}/{opts.repeat}" if opts.repeat else ""
+                print(stage, "OK" + suffix, flush=True)
         if not opts.live:
             print("離線檢查結束，未登入。")
             return 0
@@ -196,6 +201,9 @@ def main(argv=None):
         print("VERIFY OK" if passed else "VERIFY INCOMPLETE")
         return 0 if passed else 1
     except (Error, Problem, OSError, ValueError, csv.Error, EOFError, KeyboardInterrupt) as exc:
+        if isinstance(exc, Error) and str(exc).startswith("SOR EXIT_UNCONFIRMED |"):
+            print("SOR EXIT_UNCONFIRMED | 物件已釋放，工作程序未確認正常退出。", file=sys.stderr)
+            return 2
         if isinstance(exc, Error) and str(exc).startswith("SOR RELEASE_UNCONFIRMED |"):
             print("SOR RELEASE_UNCONFIRMED | SDK 已回報斷線，物件釋放未確認。", file=sys.stderr)
             return 2
