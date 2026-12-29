@@ -7,9 +7,11 @@ import sys
 from .client import Client
 from .models import Account, Contract, Quote, QueryResult, KBar, Subscription
 from .channel import Error
+from .recovery import WatchResult, watch_quotes
 
-__all__ = ["Client", "Error", "Account", "Contract", "Quote", "KBar", "QueryResult", "Subscription"]
-__version__ = "2.4.3"
+__all__ = ["Client", "Error", "Account", "Contract", "Quote", "KBar", "QueryResult", "Subscription",
+           "WatchResult", "watch_quotes"]
+__version__ = "2.4.4"
 
 
 def main():

@@ -23,11 +23,13 @@ python3 -c "import platform, sys; print(sys.version.split()[0], platform.machine
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.3/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl#sha256=e97d33f2fff844ba4dc76d9c66d759b7c0a894ab3ae7194d9f678d1fe1c32510"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.4/sor_mdc_guide-2.4.4-py3-none-macosx_15_0_arm64.whl#sha256=39c74f2eee39dac407428fc1c832a217745bf737be8e80ac8acff1d270c03ab0"
 sormdc --version
 ```
 
-看到 `sormdc 2.4.3` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.3/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl#sha256=e97d33f2fff844ba4dc76d9c66d759b7c0a894ab3ae7194d9f678d1fe1c32510)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.4.3-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
+看到 `sormdc 2.4.4` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.4.4/sor_mdc_guide-2.4.4-py3-none-macosx_15_0_arm64.whl#sha256=39c74f2eee39dac407428fc1c832a217745bf737be8e80ac8acff1d270c03ab0)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.4.4-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
+
+**已使用 v2.4.3**　啟用原本的虛擬環境，執行上面的 `pip install` 和版本檢查即可升級。保留原有 SDK 和執行檔案，先跑 `sormdc doctor`，通過後可直接到第 4 節。若檔案不全，再依第 3 節補齊。
 
 ## 3. 配置官方 SDK
 
@@ -93,6 +95,7 @@ with sormdc.Client() as api:
 | 僅確認行情登入 | `sormdc mdc --login-only` | 1 |
 | 僅確認帳務登入 | `sormdc sor --login-only` | 1 |
 | 選取 TXF 合約並觀察即時行情 | `sormdc mdc --root TXF --seconds 30` | 4 |
+| [09T 盤中觀察，最多恢復一次原契約](reconnect.md) | `python -I -m sormdc.watch --live --nearest --seconds 120 --reconnects 1` | 6 |
 | 下載最近 60 分鐘已結束的一分 K | `sormdc bars history --root TXF --minutes 60` | 3 |
 | 查國內權益 | `sormdc sor --task QBal` | 2 |
 | 查國外美元權益 | `sormdc sor --task QBalF --currency USD` | 2 |

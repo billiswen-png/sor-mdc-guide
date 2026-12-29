@@ -22,6 +22,26 @@ else:
 COST = {"sor": 3, "mdc": 5}
 
 
+def mdc_diagnostic(exc):
+    """Only expose known SDK stages. Never print user input or raw SDK text."""
+    if not isinstance(exc, Error):
+        return None
+    message = str(exc)
+    if message.startswith("MDC CLOSE_UNCONFIRMED |"):
+        return "MDC CLOSE_UNCONFIRMED | 未確認資源釋放及程序退出，請先離線試載。"
+    for state, label in ((0, "未確認連線進度"), (1, "連線中"), (3, "交握完成"),
+                         (4, "登入中"), (5, "已登入"), (6, "下載資源中"), (7, "負載平衡中")):
+        if message.startswith(f"MDC READY_TIMEOUT state={state} |"):
+            return f"MDC READY_TIMEOUT | {label}，35 秒內未就緒，未重送登入。"
+    for state, label in ((2, "連線或交握失敗"), (30, "登入失敗"), (31, "資源下載失敗"),
+                         (32, "連線已關閉"), (33, "伺服器要求離線")):
+        if message.startswith(f"MDC 連線中止，state={state}，"):
+            return f"MDC state={state} | {label}，已停止。"
+    if message.startswith("MDC STREAM_LOST |"):
+        return "MDC STREAM_LOST | 訂閱中斷，已停止。請核對前一段及剩餘額度。"
+    return None
+
+
 def check_equity(api):
     """前提為 SOR 已登入。只查同一個帳戶，不輸出帳戶標籤或任何金額。"""
     account = api.sor.first_dual
@@ -201,6 +221,10 @@ def main(argv=None):
         print("VERIFY OK" if passed else "VERIFY INCOMPLETE")
         return 0 if passed else 1
     except (Error, Problem, OSError, ValueError, csv.Error, EOFError, KeyboardInterrupt) as exc:
+        reason = mdc_diagnostic(exc)
+        if reason:
+            print(reason, file=sys.stderr)
+            return 2
         if isinstance(exc, Error) and str(exc).startswith("SOR EXIT_UNCONFIRMED |"):
             print("SOR EXIT_UNCONFIRMED | 物件已釋放，工作程序未確認正常退出。", file=sys.stderr)
             return 2

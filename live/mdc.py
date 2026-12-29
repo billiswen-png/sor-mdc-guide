@@ -79,6 +79,9 @@ class Market(Events):
         self.handle = 0
         self.symbol = None
         self.released = False
+        self.close_ok = self.terminal_ok = False
+        self.lost_stream = False
+        self.last_state = 0
         self.subscribed = False
         self.ready = False
         self.expected = None
@@ -94,6 +97,11 @@ class Market(Events):
     def connection(self, handle, state, description):
         if handle != self.handle:
             return
+        self.last_state = state
+        # Only a connection failure on an active stream can be retried.
+        # Login errors, local close and server kick-out remain terminal.
+        if state == 2 and self.ready and self.subscribed and not self.closing:
+            self.lost_stream = True
         if state >= 30:
             self.released = True
         if state == 2 or state >= 30 or (self.ready and state != 20):
@@ -171,9 +179,11 @@ class Market(Events):
                         rc = api.mdca_quotation_unsubscribe(
                             self.handle, EXCHANGE, self.symbol, DEAL_ONLY)
                         print(f"MDC 已要求解除訂閱，回傳碼 {rc}")
-                    api.mdca_connection_close(self.handle)
+                    self.close_ok = api.mdca_connection_close(self.handle) == 0
+                elif self.released:
+                    self.close_ok = True
             finally:
-                api.mdca_terminal()
+                self.terminal_ok = bool(api.mdca_terminal())
 
     def result(self, rc, action):
         if rc < 0:

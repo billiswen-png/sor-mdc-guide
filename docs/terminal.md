@@ -20,6 +20,8 @@ sormdc reference QHOIF
 
 Mac 可先用 `python -I -m sormdc.verify` 離線試載。要同時驗證訂閱、分 K 與同戶權益，請見 [09S　行情與帳務實測](verification.md)。
 
+只觀察 MDC 時，執行 `python -I -m sormdc.watch` 可離線檢查。盤中若要演練重新登入或在中斷後恢復原契約，依 [09T　MDC 斷線與恢復訂閱](reconnect.md)選擇一種模式。
+
 請在自己的電腦關閉螢幕分享，向永豐期貨核對服務端點、測試程序、登入資料及授權。若只需查詢一項服務，可以略過單獨登入，直接使用第 3 或第 4 節。
 
 | 指令 | 操作 | 預留 |

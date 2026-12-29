@@ -22,7 +22,7 @@
 | 步驟 | 呼叫與輸入 | 成功後還要等什麼 |
 | --- | --- | --- |
 | 1 | `mdca_initial()`，成功後 `mdca_log_flag(0)` | 關掉 SDK 記錄，應用端仍要遮蔽輸出 |
-| 2 | `mdca_connection_create(listener, false, false)` | 教材停用自動重連與保留訂閱，保持 listener 和 Python 回呼物件存活 |
+| 2 | `mdca_connection_create(listener, false, false)` | 停用 SDK 內建重連及保留訂閱，保持 listener 和 Python 回呼物件存活。[09T](reconnect.md) 在應用程式管理登入次數及同約重訂 |
 | 3 | `mdca_connection_start(handle, domain, id, password)` | 收到相同 handle 的 `mdcal_connection_state`，直到 Complete 20 |
 | 4 | `mdca_commodity_request(handle, 1, exchange, root, commodity)` | `mdcal_commodity_response` 的 rid 1、ErrorCode、筆數和指標。教材以 TAIFEX、一個根代碼和空白單品篩選挑有效合約 |
 | 5 | `mdca_quotation_request(handle, 2, exchange, list)` | `mdcal_quotation_response` 的 rid 2、ErrorCode 與商品一致。單次快照不需解除 |

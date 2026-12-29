@@ -13,7 +13,7 @@ from bars.model import decode
 from live.common import Problem
 from live.usage import MAX_SEGMENTS, record
 from maclab import container, rosetta
-from .channel import Channel, Error
+from .channel import Channel, Error, STREAM_LOST
 from .profile import current
 
 ACTIONS = {"mdc": {"login", "contracts", "snapshot", "subscribe", "poll", "unsubscribe", "kbars"},
@@ -75,7 +75,38 @@ def normalized(rows, args):
     return [asdict(bars[key]) for key in sorted(bars)]
 
 
+def market_exit(worker, result, interrupted):
+    if (not isinstance(result, dict) or result.get("closed") is not True
+            or result.get("terminal") is not True or result.get("interrupted") is not interrupted):
+        raise Problem("MDC CLOSE_UNCONFIRMED | 未確認連線物件及共用資源釋放。")
+    try:
+        if worker.process.wait(timeout=8) == 0:
+            return
+    except subprocess.TimeoutExpired:
+        pass
+    raise Problem("MDC CLOSE_UNCONFIRMED | 工作程序未正常退出。")
+
+
+def dispatch(worker, service, cmd, args, ticket):
+    poll = service == "mdc" and cmd == "poll"
+    try:
+        result = worker.ask([cmd, args, ticket], 50)
+    except Error:
+        # Only an unexpected loss of our isolated local worker. Never turn a
+        # login/permission error, timeout, stop request or SOR error into a retry.
+        if poll and rosetta.HELPER_HASH and worker.process.poll() in (-9, -15):
+            raise Problem(STREAM_LOST) from None
+        raise
+    if poll and isinstance(result, dict):
+        market_exit(worker, result, True)
+        raise Problem(STREAM_LOST)
+    return result
+
+
 def finish(worker, service, logged):
+    if service == "mdc" and rosetta.HELPER_HASH:
+        market_exit(worker, worker.ask(["close", {}, "-"], 8), False)
+        return
     if service != "sor" or not rosetta.HELPER_HASH:
         worker.ask(["close", {}, "-"], 8)
         return
@@ -141,7 +172,7 @@ def serve(service):
                     if cmd not in ("poll", "unsubscribe"):
                         day, _ = record(1)
                         ticket = day + "/1"
-                    result = worker.ask([cmd, args, ticket], 50)
+                    result = dispatch(worker, service, cmd, args, ticket)
                     if cmd == "query":
                         last_query = time.monotonic()
                     elif cmd == "kbars":

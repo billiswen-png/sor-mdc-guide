@@ -34,7 +34,13 @@ class Quotes(History):
     def start(self, login):
         self.allowance.take()
         self.result(self.api.mdca_connection_start(self.handle, *login), "登入")
-        self.receive("ready")
+        # One deadline across handshake, login and resource loading. The host
+        # waits 50 s, leaving time for teardown. Never submit a second login.
+        try:
+            self.receive("ready", timeout=35)
+        except Timeout:
+            state = self.last_state if self.last_state in (1, 3, 4, 5, 6, 7) else 0
+            raise Problem(f"MDC READY_TIMEOUT state={state} | 等候就緒逾時。") from None
         return []
 
     def action(self, cmd, args):
@@ -218,6 +224,7 @@ def main():
         pipe.write(json.dumps([error, value], allow_nan=False, separators=(",", ":")) + "\n")
 
     try:
+        interrupted = False
         if read() is not None:
             return 2
         with bindings(service) as module:
@@ -251,12 +258,18 @@ def main():
                         if cmd == "close":
                             break
                         engine.allowance = Allowance(ticket)
-                        reply(engine.action(cmd, args))
+                        try:
+                            reply(engine.action(cmd, args))
+                        except Problem:
+                            if service != "mdc" or cmd != "poll" or not engine.lost_stream:
+                                raise
+                            interrupted = True
+                            break
         # 只有離開 session 且 Delete 已返回，才送出最後一筆狀態。
         if service == "sor":
             reply({"notified": engine.delete_notified, "returned": engine.delete_returned})
         else:
-            reply()
+            reply({"interrupted": interrupted, "closed": engine.close_ok, "terminal": engine.terminal_ok})
         return 0
     except (EOFError, BrokenPipeError, KeyboardInterrupt):
         return 0

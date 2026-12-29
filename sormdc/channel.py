@@ -6,10 +6,15 @@ import subprocess
 from threading import Thread
 
 MAX_BYTES = 16 * 1024 * 1024
+STREAM_LOST = "MDC STREAM_LOST | 訂閱連線中斷，原工作程序已結束。"
 
 
 class Error(Exception):
     """連線、權限、環境或資料無法確認。"""
+
+
+class StreamLost(Error):
+    """Only emitted by the host after confirmation that the old worker exited."""
 
 
 class Channel:
@@ -44,6 +49,8 @@ class Channel:
             if not line:
                 raise Error("服務已中止，請檢查 sormdc doctor 與版本。")
             error, value = json.loads(line)
+            if error == STREAM_LOST:
+                raise StreamLost(error)
             if error:
                 raise Error(error)
             return value

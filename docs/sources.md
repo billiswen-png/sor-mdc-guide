@@ -73,6 +73,19 @@
 
 [關閉檢查](../sormdc/bridge.py)保留登入後 12 秒的釋放回覆期限，回覆後另等候程序正常退出，最長 15 秒。超時、非零退出或缺少必要回覆都不能視為成功。[09S](verification.md)提供不登入的複驗指令。
 
+## MDC 斷線後由誰恢復訂閱
+
+從[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得授權套件後，可在 Windows 範例 `PyMdcClient.py` 和 Linux MDC 0.9.14.10 的 `inc/mdcapi.h` 比對以下項目。執行環境及結果見 [09T](reconnect.md)。
+
+| 檢查位置 | 文件與範例 | 教材採用的方式 |
+| --- | --- | --- |
+| `mdca_connection_create` | 自動重連和保留訂閱是兩個選項，Windows 範例兩者都開啟 | [MDC 連線](../live/mdc.py)兩者都關閉。由一層程式管理次數，避免 SDK 和 Python 同時重訂 |
+| `Mdca_Connection_State` | 5 代表登入成功，6 代表下載資源，20 才能開始使用。2 可能在就緒前或推播期間出現 | 初次登入未就緒即停止。只有已收到成交的訂閱在接收期間遇到狀態 2，才會檢查能否重連 |
+| `mdca_connection_close`、`mdca_terminal` | 前者關閉連線，後者結束元件 | [工作程序](../live/api_worker.py)回報兩項結果。[Rosetta 端](../sormdc/bridge.py)還會等候正常退出。程序意外終止時分開處理 |
+| 工作程序退出 | 作業系統的退出狀態與 SDK 連線狀態分開判讀 | Rosetta 接收行情時，只有確認隔離程序因 SIGKILL 或 SIGTERM 結束才走意外終止的恢復路徑。程序無回應、要求停止及一般例外均不觸發 |
+
+`watch_quotes` 的次數、延遲及判定新成交的條件由[教學程式](../sormdc/recovery.py)設定。等待時間參考 [AWS Builders’ Library 對退避與隨機延遲的說明](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。每次連線只送出一次登入，等待就緒的時間上限為 35 秒，整段共用同一個期限。原有指令 `sormdc mdc` 的登入上限仍為 25 秒。
+
 ## Mac 容器版如何核對
 
 1. [Mac Python 安裝說明](https://docs.python.org/3/using/mac.html)、[Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) 與 [Colima](https://colima.run/docs/configuration/) 分別用於主機工具、虛擬化和 amd64 設定。請按自己的晶片、系統版本與軟體授權選用。
@@ -118,7 +131,7 @@
 | 官方下載 | 可重查的公開入口、取樣版本和檔案結構 | 當前帳戶授權與元件相容性 |
 | 回呼 | 開發端介面測試 使用兩份官方型別宣告，替換 DLL 呼叫並餵入模擬事件 | 真實服務的時序與個別欄位 |
 | 原生程式庫 | [Windows 測試紀錄](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/sdk-smoke.yml) 的 `probe` 只建立和釋放未登入的元件。核對對應提交的執行結果 | 學員電腦上的載入結果與實際登入 |
-| Mac Rosetta | [09S 正式連線紀錄](verification.md)涵蓋兩項登入、同契約盤中更新及歷史分 K、同戶國內外權益與斷線狀態 | SOR 物件釋放逾時的原因、其他環境的權限與數值 |
+| Mac Rosetta | [09S 正式連線紀錄](verification.md)涵蓋雙服務登入、盤中更新、歷史分 K、同戶權益和資源釋放。[09T](reconnect.md)另測連線中斷後恢復原契約 | 整日穩定性、其他環境的權限及中斷期間的成交明細 |
 | Mac 容器 | [第 9 課](mac.md) 的 Apple Silicon 與 Colima 雙元件禁網試載、[Linux MDC 工作流程](https://github.com/billiswen-png/sor-mdc-guide/actions/workflows/linux-smoke.yml)及開發端介面檢查 | 不同 Intel Mac、Docker Desktop 與個別帳戶的連線授權。公開流程不取得 SOR 解壓密碼 |
 | 介面 | 文件、函式宣告和範例程式的對照 | 實際連線時的動態欄位、限流與回應 |
 | 教學行為 | 帳務查詢、行情下載與本機計算 | 即時行情完整度、真實帳務數值及正式交易 |

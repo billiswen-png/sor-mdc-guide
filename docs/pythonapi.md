@@ -18,7 +18,7 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.4.3`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.4.4`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 下載並解壓教材 ZIP，在有 `examples` 資料夾的根目錄開啟終端機。以下指令在 Windows PowerShell 和 Mac 終端機相同。`-I` 讓 Python 使用已安裝的套件，避免同名檔案遮住安裝版本。若只使用完整原始碼，可在該目錄將 `python -I examples/market.py` 改為 `python -m examples.market`，帳務範例同理。
 
@@ -80,6 +80,8 @@ with sormdc.Client() as api:
 ```
 
 `subscribe` 同步等候 1 至 300 秒，一次處理一個契約。回呼傳回 `False` 或呼叫 `api.mdc.unsubscribe()` 會提前停止。回呼中只做輕量運算，等訂閱結束再查詢。逾時、回呼拋出例外或離開 `with` 時會嘗試清理，連線故障不會自動重送。
+
+要在中斷後重新訂閱 TXF 近月，請先離開原本的 `with` 區塊，使用 [09T 的完整 Python 範例](reconnect.md)。`sormdc.watch_quotes` 自行管理每段連線。`reconnects` 預設為 0，可設為 1 或 2。只有新主檔仍有同一契約、收到新的基準與近期成交更新後，才會通知 `RESTORED`。不會補送歷史查詢或 SOR 電文。
 
 | 回傳物件 | 在本機程式可用的欄位 | 解讀方式 |
 | --- | --- | --- |
