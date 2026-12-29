@@ -48,6 +48,7 @@
 | --- | --- |
 | `RequestId`、`ExchangeAbbr`、`CommodityCode` | 101、TAIFEX、已選定的實際代碼。跨程序的 101 不代表同一請求 |
 | `DataType`、`DockMode`、`DockValue` | 4、0、1，選用此版本的分鐘、國際歸線及 1 分鐘 |
+| [09W](postclose.md) 異常分鐘的歷史逐筆 | `DataType=1`、`DockMode=0`、`DockValue=0`、`Realtime=0`。回覆 `RespDataType=1`，依 `Mdcs_Tick` 的日期、毫秒時間、價、量和旗標處理 |
 | `TimeZone`、`Condition` | 此版皆填 0。TAIFEX 範例以台北時間輸入，起訖日期和時間分欄，時間為 HHMMSSmmm |
 | `StartDate/Time`、`EndDate/Time` | 有限查詢把結束標籤多留 1 毫秒，回來轉成棒首時間再裁到左含右不含的區間。這是教材的邊界策略 |
 | `Realtime` | 0 取已結束區間，1 保留即時歷史訂閱。後者正常結束時以 `mdca_history_unsubscribe(handle, 101)` 解除 |

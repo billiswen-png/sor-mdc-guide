@@ -1,0 +1,245 @@
+--- a/src/core/guest.c
++++ b/src/core/guest.c
+@@ -1131,9 +1131,6 @@
+ static uint64_t make_block_desc(uint64_t gpa, int perms);
+
+-int guest_map_va_range(guest_t *g,
+-                       uint64_t va_base,
+-                       uint64_t va_limit,
+-                       uint64_t gpa_start,
+-                       int perms)
++static int map_va_range(guest_t *g, uint64_t va_base, uint64_t va_limit,
++                        uint64_t gpa_start, int perms, bool empty_tables)
+ {
+     if (!g || va_limit <= va_base)
+@@ -1208,5 +1205,15 @@
+             continue;
+         }
+-        pte_store_release(&l2[l2_idx], make_block_desc(cur_gpa, perms));
++        if (empty_tables) {
++            /* pt_alloc_page clears every descriptor before publication.
++             * No padding pages become accessible, even temporarily. */
++            uint64_t l3_gpa = pt_alloc_page(g);
++            if (!l3_gpa)
++                return -1;
++            pte_store_release(&l2[l2_idx],
++                              (base + l3_gpa) | PT_VALID | PT_TABLE);
++        } else {
++            pte_store_release(&l2[l2_idx], make_block_desc(cur_gpa, perms));
++        }
+         if (!bcast) {
+             if (va < changed_lo)
+@@ -1229,4 +1236,22 @@
+ }
+
++int guest_map_va_range(guest_t *g,
++                       uint64_t va_base,
++                       uint64_t va_limit,
++                       uint64_t gpa_start,
++                       int perms)
++{
++    return map_va_range(g, va_base, va_limit, gpa_start, perms, false);
++}
++
++int guest_prepare_va_table(guest_t *g, uint64_t va)
++{
++    if (va > UINT64_MAX - BLOCK_2MIB ||
++        map_va_range(g, va, va + BLOCK_2MIB, 0, 0, true) < 0)
++        return -1;
++    /* Retain neighbours if a block was installed previously. */
++    return guest_split_block(g, va);
++}
++
+ int guest_install_kbuf_user_alias(guest_t *g)
+ {
+--- a/src/core/guest.h
++++ b/src/core/guest.h
+@@ -1018,4 +1018,7 @@
+                        int perms);
+
++/* Prepare L3 slots without creating a temporary block mapping. */
++int guest_prepare_va_table(guest_t *g, uint64_t va);
++
+ /* Install (or overwrite) 4 KiB L3 page descriptors mapping [va, va+length) to
+  * [gpa, gpa+length) with the requested perms. Unlike guest_update_perms, which
+--- a/src/syscall/mem.c
++++ b/src/syscall/mem.c
+@@ -1113,73 +1113,5 @@
+     return 0;
+ }
+-
+-/* Install the page tables for a fresh high-VA mapping, one 2 MiB block at a
+- * time over [va_base, va_limit) backed from @backing_gpa_start. Any L1/L2
+- * tables newly allocated here are left in place on rollback: they are zero
+- * descriptors after invalidation and harmless until reused by a later mmap.
+- * *installed_end and *inflight_fresh are updated as it goes, so the caller's
+- * rollback knows how much to undo even when this fails part way: the end of the
+- * VA installed so far, and the one fresh block that is live at full 2 MiB
+- * permissions but not yet scrubbed (UINT64_MAX when none).
+- *
+- * Returns false on any failure.
+- */
+-static bool high_va_map_blocks(guest_t *g,
+-                               uint64_t va_base,
+-                               uint64_t va_limit,
+-                               uint64_t backing_gpa_start,
+-                               int map_perms,
+-                               uint64_t *installed_end,
+-                               uint64_t *inflight_fresh)
+-{
+-    *installed_end = va_base;
+
+-    for (uint64_t va = va_base; va < va_limit; va += BLOCK_2MIB) {
+-        uint64_t gpa = backing_gpa_start + (va - va_base);
+-
+-        void *host = host_ptr_for_gpa(g, gpa);
+-        if (!host)
+-            return false;
+-        memset(host, 0, BLOCK_2MIB);
+-
+-        /* Detect freshness BEFORE guest_map_va_range so the decision is not
+-         * confused by a prior high-VA mmap into the same 2 MiB block. A fresh
+-         * block needs its split-inherited L3 entries zeroed so gap pages do not
+-         * silently inherit block-level perms; a pre-existing block must be left
+-         * alone so earlier mappings into the same block survive.
+-         */
+-        bool fresh_block = !guest_va_block_mapped(g, va);
+-
+-        if (guest_map_va_range(g, va, va + BLOCK_2MIB, gpa, map_perms) < 0)
+-            return false;
+-        *installed_end = va + BLOCK_2MIB;
+-
+-        /* Fresh blocks are live with full-2 MiB block-level perms from here
+-         * until guest_invalidate_ptes zeros the split-inherited L3 entries. If
+-         * split or invalidate fails in between, the rollback must scrub the
+-         * entire block; record it for the fail path.
+-         */
+-        if (fresh_block)
+-            *inflight_fresh = va;
+-
+-        /* Always split so guest_install_va_pages can write 4 KiB L3 PTEs for
+-         * the actual mapped range; pre-existing tables make split a no-op.
+-         */
+-        if (guest_split_block(g, va) < 0)
+-            return false;
+-
+-        if (fresh_block) {
+-            if (guest_invalidate_ptes(g, va, va + BLOCK_2MIB) < 0)
+-                return false;
+-
+-            /* L3 entries are zeroed; the block is no longer live at 2 MiB scope
+-             * and the narrow rollback is sufficient.
+-             */
+-            *inflight_fresh = UINT64_MAX;
+-        }
+-    }
+-    return true;
+-}
+-
+ /* Fill the new mapping's memory: zero it for an anonymous or PROT_NONE mapping,
+  * or read the file into it. When this replaces an existing mapping the range is
+@@ -1219,5 +1151,5 @@
+     }
+
+-    if (is_anon) {
++    if (is_anon || (!rep->active && prot == LINUX_PROT_NONE)) {
+         memset(map_host, 0, length);
+         rep->bytes_dirty = rep->active;
+@@ -1233,6 +1165,5 @@
+  * replacing an existing mapping when @replace_existing allows it. Everything
+  * that changes state leaves through the fail label, which undoes exactly what
+- * this call installed: the mapping loop reports its progress through
+- * va_installed_end and inflight_fresh_block_va for that purpose.
++ * this call installed in the requested range.
+  *
+  * A file mapping reads from @pinned_fd, the host fd of the reference the caller
+@@ -1263,17 +1194,5 @@
+     high_va_backing_t bk = {-1, -1, false};
+
+-    /* High-water mark of VA installed by the mapping loop; reachable from the
+-     * fail label so the rollback knows what to invalidate. Must be initialized
+-     * before any goto fail that runs before the loop.
+-     */
+-    uint64_t va_installed_end = 0;
+-
+-    /* If a fresh block has been block-mapped (live RW/RX over the full 2 MiB)
+-     * but has not yet had its L3 split-inherited entries zeroed, the rollback
+-     * must clear the full block, not just [addr, addr+length). Tracks at most
+-     * one in-flight fresh block at a time; UINT64_MAX means no in-flight fresh
+-     * block needs full-scope rollback.
+-     */
+-    uint64_t inflight_fresh_block_va = UINT64_MAX;
++    bool prepared = false;
+     high_va_replace_t rep = {.remove_fd = -1};
+     uint8_t *map_host = NULL;
+@@ -1336,6 +1255,4 @@
+         }
+     }
+-    int map_perms =
+-        (prot == LINUX_PROT_NONE) ? MEM_PERM_RW : prot_to_perms(prot);
+
+     if (rep.active) {
+@@ -1346,7 +1263,13 @@
+     }
+
+-    if (!high_va_map_blocks(g, va_base, va_limit, backing_gpa_start, map_perms,
+-                            &va_installed_end, &inflight_fresh_block_va))
+-        goto fail;
++    /* Prepare invalid L3 slots directly. Never map the block padding.
++     * high_va_populate initializes every requested byte before the
++     * corresponding page is made visible by guest_install_va_pages. */
++    for (uint64_t va = va_base; va < va_limit; va += BLOCK_2MIB) {
++        if (!host_ptr_for_gpa(g, backing_gpa_start + (va - va_base)) ||
++            guest_prepare_va_table(g, va) < 0)
++            goto fail;
++    }
++    prepared = true;
+
+     map_host = host_ptr_for_gpa(g, backing_gpa_start + (addr - va_base));
+@@ -1362,7 +1285,6 @@
+     }
+
+-    /* Install L3 PTEs for the actual mapped range. Fresh blocks were fully
+-     * invalidated in the loop above so their gap pages do not inherit
+-     * block-level perms; pre-existing blocks are left untouched so prior
++    /* Install L3 PTEs for the actual mapped range. Fresh tables start
++     * with invalid descriptors; existing slots are preserved so prior
+      * high-VA mmaps into the same 2 MiB block survive.
+      *
+@@ -1436,33 +1358,7 @@
+         memcpy(map_host, rep.bytes_snap, length);
+
+-    /* Roll back PT state installed by this call. The success path preserves
+-     * pre-existing 2 MiB blocks (so prior high-VA mmaps in the same block
+-     * survive); the rollback must respect that same invariant. Two cases:
+-     *
+-     *   1. An in-flight fresh block: block-mapped at full-2 MiB perms but not
+-     *      yet invalidated. Zero the entire 2 MiB so no stray RW/RX mapping
+-     *      survives across the failure.
+-     *   2. The requested subrange [addr, addr+length): pre-existing
+-     *      blocks and completed fresh blocks were only ever written
+-     *      inside this range by guest_install_va_pages, so a narrow
+-     *      invalidate is the right scope. Completed fresh blocks had all
+-     *      L3 entries cleared in the loop, so any leftover split-
+-     *      inherited descriptors outside [addr, addr+length) are dormant
+-     *      and harmless until overwritten by a future mmap into the same
+-     *      VA range. Region tracking itself was never updated on this
+-     *      path (guest_region_add_ex_owned_gpa is the final commit), so
+-     *      region metadata is consistent without further cleanup.
+-     */
+-    if (inflight_fresh_block_va != UINT64_MAX) {
+-        if (guest_invalidate_ptes(g, inflight_fresh_block_va,
+-                                  inflight_fresh_block_va + BLOCK_2MIB) < 0) {
+-            log_error(
+-                "sys_mmap_high_va: rollback invalidate failed for "
+-                "fresh block [0x%llx, 0x%llx)",
+-                (unsigned long long) inflight_fresh_block_va,
+-                (unsigned long long) (inflight_fresh_block_va + BLOCK_2MIB));
+-        }
+-    }
+-    if (va_installed_end > va_base) {
++    /* No 2 MiB descriptor was published. Only the requested slots
++     * can have become visible, including a partial install failure. */
++    if (prepared) {
+         if (guest_invalidate_ptes(g, addr, addr + length) < 0) {
+             log_error(

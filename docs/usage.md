@@ -35,6 +35,7 @@ python3 -m live.usage
 | `live mdc` 或 `maclab mdc` | 登入、商品主檔、快照、訂閱 | 4 |
 | [`sormdc.watch` 或 `watch_quotes`](reconnect.md) 正式觀察 | 每段各含登入、主檔、訂閱。重連上限為 0、1、2，主動演練限重連一次 | 最多 3、6、9 |
 | [`sormdc.day` 或 `watch_day`](day.md) 正式觀察 | 每段含登入、主檔與兩種訂閱，結束時再查歷史一次。重連上限為 0 至 4 | 最多 5、9、13、17、21 |
+| [`sormdc.postclose` 或 `recheck_day`](postclose.md) | 離線預檢 0。正式登入、主檔、兩次歷史一分 K、最多兩次逐筆，無自動重試 | 4 至 6 |
 | `live sor` 或 `maclab sor` | 登入、權益、未平倉 | 3 |
 | `sor --task QBal` 或 `sor --task QINV` | 登入、單一帳務查詢 | 2 |
 | [國外空表排查](diagnose.md) | `--diagnose` 僅分析同一回覆 | 含登入 2 |

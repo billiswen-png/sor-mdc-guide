@@ -52,6 +52,8 @@ SDK 文件核對日為 **2026-12-28**，日盤觀察及 Mac 效能紀錄為 **20
 
 v2.5.0 在建置時套用 [elfuse 等待時鐘修正](../tools/elfuse-wait-clock.patch)。[計時測試](../tools/check_macos_wait.py)和[管線測試](../tools/check_pipe.py)分別量測等待、喚醒與本機傳輸。測量方法和正式行情驗收範圍見 [09V](timing.md)。
 
+v2.6.0 另套用 [elfuse 高位址映射修正](../tools/elfuse-sparse-pages.patch)。參考 [elfuse 的記憶體設計](https://github.com/sysprog21/elfuse/blob/c57282f786f3310226c6d462be54d2b6b62a205a/docs/internals.md)及 [Apple 活動監視器說明](https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac)。[離線測試](../tools/check_macos_pages.py)不帶 SDK 與帳密。[09X](memory.md)記錄量測方法、限制和數據。
+
 ### SOR 的斷線與釋放順序
 
 可用[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)提供的同版範例，依下表找出誰建立物件、誰負責釋放。這裡比對 Windows 和 Linux 的程式碼，正式連線結果見 [09S](verification.md)。
@@ -80,6 +82,8 @@ v2.5.0 在建置時套用 [elfuse 等待時鐘修正](../tools/elfuse-wait-clock
 從[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得授權套件後，可在 Windows 範例 `PyMdcClient.py` 和 Linux MDC 0.9.14.10 的 `inc/mdcapi.h` 比對以下項目。執行環境及結果見 [09T](reconnect.md)。
 
 [09U](day.md)同時使用 `mdca_quotation_subscribe` 與 `mdca_history_request`（`Realtime=1`），結束時以 `Realtime=0` 查核已收盤分鐘。實作與平台效能資料見 [09V](timing.md)。
+
+[09W](postclose.md) 對照發行包 `mdcs.h` 與 Windows 的 `MdcsTick` 欄位，分別查歷史逐筆和一分 K。範圍依[期交所臺股期貨契約規格](https://www.taifex.com.tw/cht/2/tX)，日盤驗證使用 MDC 資料。下載[期交所逐筆檔](https://www.taifex.com.tw/cht/3/dlFutPrevious30DaysSalesData)做外部核對前要再確認檔案已涵蓋所需時段。
 
 | 檢查位置 | 文件與範例 | 教材採用的方式 |
 | --- | --- | --- |

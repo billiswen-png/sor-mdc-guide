@@ -11,6 +11,29 @@ from live.mdc import Market, EXCHANGE, TAIPEI
 RID = 101
 MINUTE = 4
 CANDLE = 3
+TICK = 1
+MAX_TICKS = 30000
+
+
+class Trade(c.Structure):
+    """Mdcs_Tick 共用欄位。保留未讀欄位的空間，不解析委買賣。"""
+    _pack_ = 4
+    _fields_ = [("Date", c.c_int32), ("Time", c.c_int32), ("Price", c.c_double),
+                ("Volume", c.c_uint64), ("_unused", c.c_ubyte * 36), ("Status", c.c_int32)]
+
+
+def trades(result):
+    if (c.sizeof(Trade) != 64 or Trade.Status.offset != 60 or result.RespDataType != TICK
+            or not result.pData or not 0 < result.Count <= MAX_TICKS):
+        raise Problem("逐筆回覆類型、指標或筆數無法確認。")
+    array = c.cast(result.pData, c.POINTER(Trade))
+    rows = []
+    for i in range(result.Count):
+        item = array[i]
+        if not math.isfinite(item.Price) or not 0 < item.Price < 1e12 or not item.Volume:
+            raise Problem("逐筆成交資料無效。")
+        rows.append([item.Date, item.Time, item.Price, item.Volume, item.Status])
+    return rows
 
 
 def stamp(second):
@@ -55,10 +78,20 @@ class History(Market):
         if req.RequestId != self.active.RequestId:
             return
         if (req.ExchangeAbbr != EXCHANGE or req.CommodityCode != self.symbol
-                or req.DataType != MINUTE or req.Realtime != self.active.Realtime):
+                or req.DataType != self.active.DataType or req.DataType not in (MINUTE, TICK)
+                or req.Realtime != self.active.Realtime):
             raise Problem("歷史行情回覆的商品或請求類型不符。")
         if result.ErrorCode:
             raise Problem(f"MDC history ErrorCode={result.ErrorCode}，請核對權限、日期和商品。")
+        review = getattr(self, "_review_id", None) == req.RequestId
+        if review and (req.Realtime or req.TimeZone or req.DockMode or req.Condition
+                       or req.DockValue != self.active.DockValue or not result.Count):
+            raise Problem("收盤查核回覆空白或歸線設定不符。")
+        if req.DataType == TICK:
+            if not review:
+                raise Problem("非預期的逐筆資料。")
+            self.events.put_nowait(("review", req.RequestId, trades(result)))
+            return
         if result.Count == 0:
             self.events.put_nowait(("bars", []))
             return
@@ -72,7 +105,50 @@ class History(Market):
             if not all(math.isfinite(p) and 0 < p < 1e12 for p in prices):
                 raise Problem("分 K 價格無效，本批未採用。")
             rows.append([item.Date, item.Time, *prices, item.TotalVolume, item.Status])
-        self.events.put_nowait(("bars", rows))
+        self.events.put_nowait(("review", req.RequestId, rows) if review else ("bars", rows))
+
+    def postclose(self, start, kind, rid):
+        """One bounded request. Preserve the last label and all SDK status bits."""
+        if (type(start) is not int or start % 60 or not 0 < start < time.time()
+                or self.active is not None or self.root != b"TXF" or self.subscribed):
+            raise Problem("請先停止訂閱，核對日期和 TXF 契約。")
+        when = datetime.fromtimestamp(start, TAIPEI)
+        opening = int(when.replace(hour=8, minute=45).timestamp())
+        closing = opening + 300 * 60
+        if when.weekday() > 4 or time.time() <= closing + 60:
+            raise Problem("收盤查核限日盤結束一分鐘後。")
+        if kind in ("session", "extended") and start == opening:
+            req = request(self.argument, self.symbol, start, closing + 60 * (kind == "extended"))
+        elif kind == "ticks" and opening <= start < closing:
+            req = request(self.argument, self.symbol, start - 10, start + 70)
+            req.DataType, req.DockValue = TICK, 0
+        else:
+            raise Problem("超出日盤查核範圍。")
+        req.RequestId = self._review_id = rid
+        self.active = req
+        try:
+            self.allowance.take()
+            self.result(self.api.mdca_history_request(self.handle, c.byref(req)), "收盤查核")
+            limit = time.monotonic() + 30
+            deadline = limit
+            rows = []
+            while True:
+                try:
+                    event = self.wait(deadline, "收盤查核")
+                except Timeout:
+                    if not rows or deadline == limit:
+                        raise Problem("收盤查核未完整收到回覆。") from None
+                    break
+                if event[:2] != ("review", rid):
+                    continue
+                rows.extend(event[2])
+                if len(rows) > (MAX_TICKS if kind == "ticks" else 301):
+                    raise Problem("收盤查核資料過多。")
+                deadline = min(time.monotonic() + 2.5, limit)
+            self.check()
+            return rows
+        finally:
+            self.active = self._review_id = None
 
     def catalog_for(self, login):
         self.allowance.take()

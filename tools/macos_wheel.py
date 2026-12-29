@@ -17,6 +17,7 @@ SOURCE = "1b30d00bc2af415bd8b16406c0f2d53e412979346122643c69c83c9709a6a947"
 TAG = "py3-none-macosx_15_0_arm64"
 PREFIX = "sormdc/_runtime/maclab/"
 WAIT_PATCH = Path(__file__).with_name("elfuse-wait-clock.patch").resolve()
+PAGE_PATCH = Path(__file__).with_name("elfuse-sparse-pages.patch").resolve()
 
 
 def compile_helper(work, archive):
@@ -29,8 +30,9 @@ def compile_helper(work, archive):
     subprocess.run(["/usr/bin/tar", "-xf", archive.resolve(), "-C", work], check=True)
     source = work / ("elfuse-" + COMMIT)
     # Apply only to the verified source tree. No SDK or system files change.
-    subprocess.run(["/usr/bin/patch", "-p1", "-F", "0", "-i", str(WAIT_PATCH)],
-                   cwd=source, stdin=subprocess.DEVNULL, check=True)
+    for patch in (WAIT_PATCH, PAGE_PATCH):
+        subprocess.run(["/usr/bin/patch", "-p1", "-F", "0", "-i", str(patch)],
+                       cwd=source, stdin=subprocess.DEVNULL, check=True)
     subprocess.run(["/usr/bin/make", "-j", "6", "elfuse", "VERSION=" + COMMIT[:12]], cwd=source,
                    env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": "15.0"}, check=True)
     tool = source / "build/elfuse"
@@ -62,8 +64,12 @@ def build(wheel, tool, license_text):
     files[info + "licenses/elfuse/SOURCE"] = (
         "https://github.com/sysprog21/elfuse/tree/" + COMMIT +
         "\nModified by sor-mdc-guide: use the requested clock for timed FUTEX_WAIT_BITSET.\n"
-        "See elfuse-wait-clock.patch for the change in src/runtime/futex.c.\n").encode()
+        "See elfuse-wait-clock.patch for the change in src/runtime/futex.c.\n"
+        "Modified by sor-mdc-guide: prepare empty L3 tables for high-VA mappings.\n"
+        "See elfuse-sparse-pages.patch for the changes in src/core/guest.c, "
+        "src/core/guest.h and src/syscall/mem.c.\n").encode()
     files[info + "licenses/elfuse/" + WAIT_PATCH.name] = WAIT_PATCH.read_bytes()
+    files[info + "licenses/elfuse/" + PAGE_PATCH.name] = PAGE_PATCH.read_bytes()
     meta = info + "WHEEL"
     files[meta] = files[meta].replace(b"Root-Is-Purelib: true", b"Root-Is-Purelib: false").replace(
         b"Tag: py3-none-any", b"Tag: " + TAG.encode())

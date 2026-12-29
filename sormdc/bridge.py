@@ -16,7 +16,8 @@ from maclab import container, rosetta
 from .channel import Channel, Error, CONNECT_FAILED, STREAM_LOST
 from .profile import current
 
-ACTIONS = {"mdc": {"login", "contracts", "snapshot", "subscribe", "poll", "unsubscribe", "kbars", "follow"},
+ACTIONS = {"mdc": {"login", "contracts", "snapshot", "subscribe", "poll", "unsubscribe",
+                   "kbars", "follow", "postclose"},
            "sor": {"login", "query"}}
 
 

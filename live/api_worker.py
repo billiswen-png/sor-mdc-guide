@@ -119,6 +119,8 @@ class Quotes(History):
         self.symbol = args["symbol"].encode("ascii")
         if self.symbol not in self.known:
             raise Problem("請先從當次主檔選擇契約。")
+        if cmd == "postclose":
+            return self.postclose(args["start"], args["kind"], self.rid)
         if cmd == "snapshot":
             self.expected = ("snapshot", self.rid)
             self.allowance.take()

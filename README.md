@@ -8,7 +8,7 @@
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.5.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.5.0)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.6.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.6.0)
 
 先向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)下載獲授權的 SDK，將 ZIP 原檔留在「下載項目」。兩種安裝方式都使用 Python 3.11 以上。請依電腦選擇其中一種。
 
@@ -19,16 +19,18 @@ M 系列 Mac、macOS 15 以上、arm64 Python 和系統 Rosetta。另備 MDC、S
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.5.0/sor_mdc_guide-2.5.0-py3-none-macosx_15_0_arm64.whl#sha256=b640e9763d0d42e65b61d3a96619b66c78800359afd72e566c1aa0df44031f48"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.6.0/sor_mdc_guide-2.6.0-py3-none-macosx_15_0_arm64.whl#sha256=50e331c51cdba0bf3a7c174f20b962a8341bcbbe8bc631418ad56fa550df8475"
 sormdc setup
 sormdc doctor
 ```
 
-**升級到 v2.5.0**　已配置 v2.4.3 或 v2.4.4 的 Mac 可沿用 SDK 與執行檔案，安裝後先跑 `sormdc doctor`。若從 v2.4.2 升級或缺少檔案，請依 [Mac 安裝步驟](docs/rosetta.md)完成 `setup`。
+**升級到 v2.6.0**　已配置 v2.4.3、v2.4.4 或 v2.5.0 的 Mac 可沿用 SDK 與執行檔案，安裝後先跑 `sormdc doctor`。若從 v2.4.2 升級或缺少檔案，請依 [Mac 安裝步驟](docs/rosetta.md)完成 `setup`。
 
 先用 `python -I -m sormdc.verify --service sor --repeat 5` 離線檢查建立與釋放，全程不登入。[Mac 行情與帳務實測](docs/verification.md)列出正式 SOR 登入、同戶國內與國外美元權益、正常登出的結果，也示範如何驗證 MDC 訂閱與歷史一分 K。
 
 **[日盤監測與分 K 回補](docs/day.md)**　Windows 與 Apple Silicon Rosetta 版可使用 `sormdc.watch_day` 持續接收 TXF 近月、同約重連，在本機核對並匯出 1、5、15 分 K。先用 `python -I -m sormdc.day` 離線試載。另見 [Mac 效能與驗證](docs/timing.md)。
+
+**[收盤後核對 300 根一分 K](docs/postclose.md)**　以 `sormdc.recheck_day` 比對同約歷史和逐筆。實測 299 根具原廠收盤旗標，另 1 根以逐筆重建。保留原始資料庫，另存 1、5、15 分 K。另見 [Mac 記憶體用量與測試](docs/memory.md)。
 
 [MDC 斷線與恢復訂閱](docs/reconnect.md)提供可執行的 `sormdc.watch_quotes` 範例與兩次 TCP 中斷的盤中紀錄。執行 `python -I -m sormdc.watch` 可離線試載。正式觀察預設不重連，可選擇最多兩次，只恢復原契約的訂閱。
 
@@ -37,7 +39,7 @@ sormdc doctor
 Windows x64 請準備 PySor。Intel Mac 或已使用容器的 Mac 請準備 MDC 與 SorAPI，並先啟動本機 Docker。在[已啟用的虛擬環境](docs/install.md)中執行。
 
 ```bash
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.5.0/sor_mdc_guide-2.5.0-py3-none-any.whl#sha256=f2bab01fe1823820b4dd66ce2b8c9299a5f07f55132c50837326e607364f9252"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.6.0/sor_mdc_guide-2.6.0-py3-none-any.whl#sha256=df9fd0cabe988ed7a2da9a0364d419dc38b3e901dde6b920f6e31910b3bf1192"
 sormdc setup
 sormdc doctor
 ```
@@ -79,7 +81,7 @@ python -I examples/accounts.py QBalF --currency USD
 | 國外帳務 | [七項唯讀查詢](docs/foreign.md) → [排查空表](docs/diagnose.md) → [QHOIF 分段下載](docs/reconcile.md) | 逐段保存、比對成交與平倉日，分商品與幣別核對費稅及淨損益 |
 | 逐筆對帳 | [匯入永豐期貨對帳單](docs/statement.md) → [追查差異](docs/exceptions.md) | 核對跨月成交與平倉，定位費稅、已實現損益及疑似漏列、重複紀錄 |
 | 建立行情庫 | [歷史](docs/history.md) → [K 線](docs/candles.md) → [即時更新](docs/follow.md) → [品質報告](docs/review.md) | 使用 MDC 下載的行情，先檢查缺漏 |
-| 研究策略 | [策略](docs/strategy.md) → [成本](docs/backtest.md) → [即時模擬](docs/paper.md) → [績效](docs/timing.md) | 行情取自 MDC，成交與成本由模型估算 |
+| 研究策略 | [策略](docs/strategy.md) → [成本](docs/backtest.md) → [即時模擬](docs/paper.md) → [績效](docs/performance.md) | 行情取自 MDC，成交與成本由模型估算 |
 | 風控與驗證 | [停損停利](docs/stops.md) → [部位](docs/sizing.md) → [日損](docs/daily.md) → [比較](docs/compare.md) → [最佳化](docs/optimize.md) → [樣本外](docs/split.md) → [滾動驗證](docs/walk.md) → [稽核](docs/audit.md) | 凍結參數，留出最後一段 |
 
 ## 國外沖銷對帳

@@ -50,7 +50,7 @@ def chart(book, active=False, frames=None):
         f.write(html(book.symbol, frames, active))
 
 
-def export(book, frames=None):
+def export(book, frames=None, *, quiet=False):
     rows = book.rows()
     if not rows:
         print("沒有可匯出的分 K，請查詢 requests 表或核對權限。")
@@ -64,5 +64,6 @@ def export(book, frames=None):
             for bar in aggregate(rows, period):
                 writer.writerow([book.source, "TAIFEX", book.symbol, period, iso(bar.start),
                                  iso(bar.start + period * 60), *bar.ohlcv(), bar.state, bar.count])
-    print(f"已匯出 {len(rows)} 根 1 分 K、5 分與 15 分檢視。請開啟 chart.html。")
-    print("本機資料夾", book.folder)
+    if not quiet:
+        print(f"已匯出 {len(rows)} 根 1 分 K、5 分與 15 分檢視。請開啟 chart.html。")
+        print("本機資料夾", book.folder)

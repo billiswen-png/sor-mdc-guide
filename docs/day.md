@@ -6,7 +6,7 @@
 
 ## 1. 先離線試載
 
-使用 Windows 版或 [Apple Silicon Rosetta 版](rosetta.md) v2.5.0，完成 MDC 配置，啟用對應的 Python 環境。這一課只用 MDC。容器版有單次執行時間限制，請改用[短時間觀察](follow.md)。
+使用 Windows 版或 [Apple Silicon Rosetta 版](rosetta.md) v2.6.0，完成 MDC 配置，啟用對應的 Python 環境。這一課只用 MDC。容器版有單次執行時間限制，請改用[短時間觀察](follow.md)。
 
 ```bash
 sormdc --version
@@ -104,6 +104,8 @@ python -I tools/check_day.py --out "$HOME/MDC-Classroom/txf-session" --date 2026
 ```
 
 以[實測紀錄](timing.md)為例，`CLOSED 298/300` 下方列出 `13:01 CONFLICT VOLUME` 和 `13:44 ABSENT`。第一個分鐘有兩種不同的成交量，第二個分鐘沒有已收盤資料。兩項合計就是 `MISSING 2`，不能把衝突算第三次。遇到這種情況請依下列順序處理。
+
+使用 v2.6.0 時，先讀 [09W 收盤覆核](postclose.md)。這一天另存的 300 根當中，299 根有原廠收盤旗標，另 1 根由逐筆重建。原資料夾仍會顯示上述兩項差異。
 
 1. 保留原資料夾。先檢查 `sormdc bars inspect` 和差異時間。收盤後若獲准重新查詢，使用[歷史查詢](history.md)將相同契約、台北日期與區間另存至新的資料夾，每次另計用量。
 2. 逐一核對原始標籤、收盤狀態和 OHLCV。13:44 的一分 K 以 13:45 為結束標籤。末列若標為形成中，即使已過收盤時間也不能自行改成 `CLOSED`。
