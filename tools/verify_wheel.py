@@ -44,7 +44,8 @@ def installed():
         def call(*args):
             return subprocess.check_output(args, cwd=work, encoding="utf-8", timeout=35)
 
-        for name in "setup doctor mdc sor lab review monitor usage bars study paper reconcile reference".split():
+        for name in ("setup doctor mdc sor lab review monitor usage bars study paper reconcile "
+                     "reference postclose taifex").split():
             assert "--help" in call(cli, name, "--help"), name
         assert call(cli, "--version") == call(sys.executable, "-I", "-m", "sormdc", "--version")
         call(sys.executable, "-I", "-c", "import sormdc, sys\n"

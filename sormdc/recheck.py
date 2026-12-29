@@ -81,7 +81,15 @@ def _minutes(rows, begin, end):
     return result
 
 
-def _from_ticks(rows, start):
+def _seconds_digest(grouped):
+    """Canonical TX volumes at each second and price. No raw tick IDs."""
+    digest = hashlib.sha256()
+    for (second, price), size in sorted(grouped.items()):
+        digest.update(f"{second},{price},{size}\n".encode("ascii"))
+    return len(grouped), digest.hexdigest()
+
+
+def _from_ticks(rows, start, *, grouped=None):
     """Retain original order, including multiple executions in a millisecond."""
     dt = datetime.fromtimestamp(start, TZ)
     ymd = int(dt.strftime("%Y%m%d"))
@@ -108,6 +116,11 @@ def _from_ticks(rows, start):
         if lo <= stamp < lo + 60000:
             prices.append(price)
             volume += size
+            if grouped is not None:
+                if price != int(price):
+                    raise Error("TXF 成交價不符合整數跳動單位。")
+                key = (stamp - lo) // 1000, int(price)
+                grouped[key] = grouped.get(key, 0) + size
     if not prices or volume >= 2**63:
         raise Error("找不到可驗證的分鐘成交。")
     return (prices[0], max(prices), min(prices), prices[-1], volume), len(prices)
@@ -124,10 +137,11 @@ def _compare(saved, begin, end, fetch):
         raise Error("需要逐筆核對的分鐘過多，停止查詢。")
     proofs = {}
     for s in checks:
-        values, count = _from_ticks(fetch("ticks", s), s)
+        grouped = {}
+        values, count = _from_ticks(fetch("ticks", s), s, grouped=grouped)
         if values != first[s][0].ohlcv():
             raise Error("逐筆合成與歷史分鐘價量不符。")
-        proofs[s] = count
+        proofs[s] = count, *_seconds_digest(grouped)
     return first, proofs
 
 
@@ -146,12 +160,18 @@ def _export(dest, symbol, saved, begin, end, digest, first, proofs):
                 book.db.execute("""CREATE TABLE postclose (
                     start INTEGER PRIMARY KEY, source_sha256 TEXT, original_state TEXT,
                     sdk_flags INTEGER, method TEXT, tick_count INTEGER)""")
+                book.db.execute("""CREATE TABLE postclose_seconds (
+                    start INTEGER PRIMARY KEY, buckets INTEGER, sha256 TEXT)""")
                 for s, (bar, flags) in first.items():
                     state = saved[s][1] if s in saved else "ABSENT"
                     if state == "CLOSED" and saved[s][0] != bar.ohlcv():
                         state = "DIFFERENT"
                     method = "SDK_CLOSED"
+                    ticks = 0
                     if s in proofs:
+                        ticks, buckets, signature = proofs[s]
+                        book.db.execute("INSERT INTO postclose_seconds VALUES(?,?,?)",
+                                        (s, buckets, signature))
                         method = "TICK_VERIFIED" if bar.state == "CLOSED" else "TICK_REBUILT"
                         # Only a complete equality of the five fields permits
                         # a local final bar. Never manufacture a broker flag.
@@ -160,7 +180,7 @@ def _export(dest, symbol, saved, begin, end, digest, first, proofs):
                         raise Error("未通過逐筆覆核。")
                     book.confirm(bar)
                     book.db.execute("INSERT INTO postclose VALUES(?,?,?,?,?,?)",
-                                    (s, digest, state, flags, method, proofs.get(s, 0)))
+                                    (s, digest, state, flags, method, ticks))
             if book.missing() or len(book.rows()) != 300:
                 raise Error("寫入分鐘數不符。")
             book.finish("COMPLETE")

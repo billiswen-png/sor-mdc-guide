@@ -16,6 +16,7 @@ COMMANDS = {
     "lab": "lab.__main__", "review": "lab.review", "monitor": "lab.monitor",
     "reference": "reference.__main__", "usage": "live.usage", "bars": "bars.__main__",
     "paper": "paper.__main__", "study": "study.__main__", "reconcile": "reconcile.__main__",
+    "taifex": "sormdc.taifex", "postclose": "sormdc.postclose",
 }
 SERVICE = {("bars", "probe"): "mdc", ("bars", "history"): "mdc", ("bars", "follow"): "mdc",
            ("paper", "live"): "mdc", ("reconcile", "download"): "sor"}
@@ -24,6 +25,7 @@ INTRO = """安裝與檢查（電文 0 次）
   setup           設定官方 SDK，試載成功才啟用
   doctor          驗證 SDK、執行環境與連線物件
   usage           台北日期與本機用量
+  taifex          下載期交所逐筆或讀取官方 ZIP，核對 300 根分 K
 
 Python 程式可使用 import sormdc 和 sormdc.Client()
 https://billiswen-png.github.io/sor-mdc-guide/pythonapi.html
@@ -32,6 +34,7 @@ https://billiswen-png.github.io/sor-mdc-guide/pythonapi.html
   mdc             即時行情，僅驗證登入可加 --login-only
   sor             帳務查詢，請指定 --task 或使用 --login-only
   bars            歷史下載、即時更新、檢查或匯出分 K
+  postclose       日盤收盤覆核，可接續期交所交叉驗證
   reconcile       國外歷史沖銷下載與本機對帳
   paper           回測、回放、接收行情模擬成交
   study           參數研究與樣本外驗證

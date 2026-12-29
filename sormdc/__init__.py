@@ -10,10 +10,12 @@ from .channel import Error
 from .recovery import WatchResult, watch_quotes
 from .daybook import DayResult, watch_day
 from .recheck import RecheckResult, recheck_day
+from .exchange import CrosscheckResult, crosscheck_day
 
 __all__ = ["Client", "Error", "Account", "Contract", "Quote", "KBar", "QueryResult", "Subscription",
-           "WatchResult", "watch_quotes", "DayResult", "watch_day", "RecheckResult", "recheck_day"]
-__version__ = "2.6.0"
+           "WatchResult", "watch_quotes", "DayResult", "watch_day", "RecheckResult", "recheck_day",
+           "CrosscheckResult", "crosscheck_day"]
+__version__ = "2.7.0"
 
 
 def main():

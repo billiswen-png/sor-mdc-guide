@@ -20,9 +20,11 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.6.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.7.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 已有日盤資料時，可用 [`sormdc.recheck_day(source, out, day=...)`](postclose.md) 另存核對結果。`matched` 記錄已核對根數，`sdk_closed` 記錄原廠收盤根數，`verified` 和 `reconstructed` 分別列出逐筆核對與重建的時間。
+
+[`sormdc.crosscheck_day(source, out, day=...)`](taifex.md) 只讀取完成列並下載期交所公開檔。若指定 `archive=` 本機 ZIP，則完全離線。進入回測前先檢查 `report.status == "MATCH"`，逐根不一致的時間與欄位可從 `report.differences` 讀取。
 
 下載並解壓教材 ZIP，在有 `examples` 資料夾的根目錄開啟終端機。以下指令在 Windows PowerShell 和 Mac 終端機相同。`-I` 讓 Python 使用已安裝的套件，避免同名檔案遮住安裝版本。若只使用完整原始碼，可在該目錄將 `python -I examples/market.py` 改為 `python -m examples.market`，帳務範例同理。
 

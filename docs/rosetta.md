@@ -23,15 +23,17 @@ python3 -c "import platform, sys; print(sys.version.split()[0], platform.machine
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.6.0/sor_mdc_guide-2.6.0-py3-none-macosx_15_0_arm64.whl#sha256=50e331c51cdba0bf3a7c174f20b962a8341bcbbe8bc631418ad56fa550df8475"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.7.0/sor_mdc_guide-2.7.0-py3-none-macosx_15_0_arm64.whl#sha256=8d1b9492390921546123502183b5d13e50d12ea314dbbbe705e0a51380dc6a17"
 sormdc --version
 ```
 
-看到 `sormdc 2.6.0` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.6.0/sor_mdc_guide-2.6.0-py3-none-macosx_15_0_arm64.whl#sha256=50e331c51cdba0bf3a7c174f20b962a8341bcbbe8bc631418ad56fa550df8475)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.6.0-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
+看到 `sormdc 2.7.0` 後進入下一步。之後重開終端機，只要重做 `source` 那行。離線安裝 wheel 時可先下載[Apple Silicon 安裝檔](https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.7.0/sor_mdc_guide-2.7.0-py3-none-macosx_15_0_arm64.whl#sha256=8d1b9492390921546123502183b5d13e50d12ea314dbbbe705e0a51380dc6a17)，再執行 `python -m pip install --no-index "$HOME/Downloads/sor_mdc_guide-2.7.0-py3-none-macosx_15_0_arm64.whl"`。首次建置仍須取得第 3 步的執行檔案。
 
-**已使用 v2.4.3、v2.4.4 或 v2.5.0**　啟用原本的虛擬環境，執行上面的 `pip install` 和版本檢查即可升級。保留原有 SDK 和執行檔案，先跑 `sormdc doctor`，通過後可直接到第 4 節。若檔案不全，再依第 3 節補齊。
+**已使用 v2.4.3、v2.4.4、v2.5.0 或 v2.6.0**　啟用原本的虛擬環境，執行上面的 `pip install` 和版本檢查即可升級。保留原有 SDK 和執行檔案，先跑 `sormdc doctor`，通過後可直接到第 4 節。若檔案不全，再依第 3 節補齊。
 
 若要核對收盤缺口，請依 [09W](postclose.md)另存結果，正式操作每輪預留 6 次。[09X](memory.md)提供不登入的記憶體檢查。
+
+[12A 期交所驗證](taifex.md)可直接使用現有日盤資料夾，執行 `sormdc taifex --help` 檢視自動下載流程。
 
 ## 3. 配置官方 SDK
 

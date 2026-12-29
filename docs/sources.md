@@ -85,6 +85,8 @@ v2.6.0 另套用 [elfuse 高位址映射修正](../tools/elfuse-sparse-pages.pat
 
 [09W](postclose.md) 對照發行包 `mdcs.h` 與 Windows 的 `MdcsTick` 欄位，分別查歷史逐筆和一分 K。範圍依[期交所臺股期貨契約規格](https://www.taifex.com.tw/cht/2/tX)，日盤驗證使用 MDC 資料。下載[期交所逐筆檔](https://www.taifex.com.tw/cht/3/dlFutPrevious30DaysSalesData)做外部核對前要再確認檔案已涵蓋所需時段。
 
+[12A](taifex.md)以[期交所期貨每筆成交下載頁](https://www.taifex.com.tw/cht/3/dlFutPrevious30DaysSalesData)提供的每日 CSV 壓縮檔作為逐筆來源。另參照[期貨每日交易行情](https://www.taifex.com.tw/cht/3/futDailyMarketReport)中價差成交欄位與[各商品鉅額成交資訊](https://www.taifex.com.tw/cht/3/productOrder)辨認口徑。可檢視[下載與分組](../sormdc/taifex_feed.py)、[本機比對](../sormdc/exchange.py)與[指令程式](../sormdc/taifex.py)。
+
 | 檢查位置 | 文件與範例 | 教材採用的方式 |
 | --- | --- | --- |
 | `mdca_connection_create` | 自動重連和保留訂閱是兩個選項，Windows 範例兩者都開啟 | [MDC 連線](../live/mdc.py)兩者都關閉。由一層程式管理次數，避免 SDK 和 Python 同時重訂 |

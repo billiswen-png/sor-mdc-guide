@@ -4,6 +4,8 @@
 
 [查 26 個函式及 7 個回呼](reference.md)　·　[兩平台指令](commands.md)　·　[版本依據](coverage.md)
 
+[12A 期交所核對](taifex.md)使用本機已完成的 MDC 一分 K。外部交易所 ZIP 由 `sormdc taifex` 下載，不呼叫 MDC API。
+
 ## 1. 先看回傳型別
 
 `mdca_` 開頭的是此版公開函式。`mdcal_` 開頭的是回呼型別。`mdca_listener` 需按相符版本設定，再交給 `mdca_connection_create`。表中的 `handle` 是這一次連線的識別，`rid` 是這一次請求的識別。不同種類的事件要用不同方式配對。

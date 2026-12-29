@@ -8,7 +8,7 @@
 
 ## 用 pip 安裝 sormdc
 
-[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.6.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.6.0)
+[Windows 與 Mac 安裝步驟](docs/install.md)　·　[唯讀指令與用量](docs/terminal.md)　·　[下載 v2.7.0](https://github.com/billiswen-png/sor-mdc-guide/releases/tag/v2.7.0)
 
 先向[永豐期貨](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)下載獲授權的 SDK，將 ZIP 原檔留在「下載項目」。兩種安裝方式都使用 Python 3.11 以上。請依電腦選擇其中一種。
 
@@ -19,18 +19,20 @@ M 系列 Mac、macOS 15 以上、arm64 Python 和系統 Rosetta。另備 MDC、S
 ```bash
 python3 -m venv "$HOME/.venvs/sormdc-rosetta"
 source "$HOME/.venvs/sormdc-rosetta/bin/activate"
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.6.0/sor_mdc_guide-2.6.0-py3-none-macosx_15_0_arm64.whl#sha256=50e331c51cdba0bf3a7c174f20b962a8341bcbbe8bc631418ad56fa550df8475"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.7.0/sor_mdc_guide-2.7.0-py3-none-macosx_15_0_arm64.whl#sha256=8d1b9492390921546123502183b5d13e50d12ea314dbbbe705e0a51380dc6a17"
 sormdc setup
 sormdc doctor
 ```
 
-**升級到 v2.6.0**　已配置 v2.4.3、v2.4.4 或 v2.5.0 的 Mac 可沿用 SDK 與執行檔案，安裝後先跑 `sormdc doctor`。若從 v2.4.2 升級或缺少檔案，請依 [Mac 安裝步驟](docs/rosetta.md)完成 `setup`。
+**升級到 v2.7.0**　已配置 v2.4.3、v2.4.4、v2.5.0 或 v2.6.0 的 Mac 可沿用 SDK 與執行檔案，安裝後先跑 `sormdc doctor`。若從 v2.4.2 升級或缺少檔案，請依 [Mac 安裝步驟](docs/rosetta.md)完成 `setup`。
 
 先用 `python -I -m sormdc.verify --service sor --repeat 5` 離線檢查建立與釋放，全程不登入。[Mac 行情與帳務實測](docs/verification.md)列出正式 SOR 登入、同戶國內與國外美元權益、正常登出的結果，也示範如何驗證 MDC 訂閱與歷史一分 K。
 
 **[日盤監測與分 K 回補](docs/day.md)**　Windows 與 Apple Silicon Rosetta 版可使用 `sormdc.watch_day` 持續接收 TXF 近月、同約重連，在本機核對並匯出 1、5、15 分 K。先用 `python -I -m sormdc.day` 離線試載。另見 [Mac 效能與驗證](docs/timing.md)。
 
 **[收盤後核對 300 根一分 K](docs/postclose.md)**　以 `sormdc.recheck_day` 比對同約歷史和逐筆。實測 299 根具原廠收盤旗標，另 1 根以逐筆重建。保留原始資料庫，另存 1、5、15 分 K。另見 [Mac 記憶體用量與測試](docs/memory.md)。
+
+**[期交所逐筆交叉驗證](docs/taifex.md)**　用 `sormdc taifex` 或 `sormdc.crosscheck_day` 自動下載指定日的公開成交檔，逐根比對同月份 MDC 價量。可等待一般日盤檔、離線重算、列出分鐘差異。已有完成列時，券商電文 0 次。
 
 [MDC 斷線與恢復訂閱](docs/reconnect.md)提供可執行的 `sormdc.watch_quotes` 範例與兩次 TCP 中斷的盤中紀錄。執行 `python -I -m sormdc.watch` 可離線試載。正式觀察預設不重連，可選擇最多兩次，只恢復原契約的訂閱。
 
@@ -39,7 +41,7 @@ sormdc doctor
 Windows x64 請準備 PySor。Intel Mac 或已使用容器的 Mac 請準備 MDC 與 SorAPI，並先啟動本機 Docker。在[已啟用的虛擬環境](docs/install.md)中執行。
 
 ```bash
-python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.6.0/sor_mdc_guide-2.6.0-py3-none-any.whl#sha256=df9fd0cabe988ed7a2da9a0364d419dc38b3e901dde6b920f6e31910b3bf1192"
+python -m pip install --no-index "https://github.com/billiswen-png/sor-mdc-guide/releases/download/v2.7.0/sor_mdc_guide-2.7.0-py3-none-any.whl#sha256=27b23ebd2fc8aabb56e587ea0cb5b5d0b0af6986b6b8fe73f3bfb5efdb80612e"
 sormdc setup
 sormdc doctor
 ```

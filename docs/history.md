@@ -8,6 +8,8 @@
 
 這一課讓你從臺灣期貨交易所（TAIFEX）的有效月份合約，下載一段**已結束的一分 K**。下一課用 SQLite 核對資料並製作 5、15 分 K，最後再接即時更新。整個練習只用 MDC，不需要 SOR 帳戶設定，也沒有委託功能。
 
+若要將已完成的日盤分鐘與外部來源比對，請見 [12A 期交所逐筆交叉驗證](taifex.md)。原始日盤缺少尾列時，先做 [09W 收盤覆核](postclose.md)。
+
 ## 1. 準備教材與權限
 
 1. [下載完整教材](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip)，完整解壓。在同時看得到 `bars`、`live`、`maclab` 資料夾的位置開啟終端機。範例是[可執行的 Python 模組](../bars/__main__.py)，請在這一層執行 `-m bars`。
