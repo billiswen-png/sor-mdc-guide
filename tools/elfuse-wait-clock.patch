@@ -1,0 +1,58 @@
+--- a/src/runtime/futex.c
++++ b/src/runtime/futex.c
+@@ -74,0 +75,7 @@
++/* Modified for sor-mdc-guide: preserve the Linux wait clock at dispatch. */
++#define SORMDC_CLOCK_REALTIME_FLAG 0x100
++enum wait_clock {
++    RELATIVE_WAIT,
++    REALTIME_DEADLINE,
++    MONOTONIC_DEADLINE,
++};
+@@ -663 +670 @@
+- * FUTEX_WAIT_BITSET (absolute timeout), uses the value directly.
++ * FUTEX_WAIT_BITSET (absolute timeout), use the clock selected by the caller.
+@@ -669 +676 @@
+-                               int is_absolute,
++                               enum wait_clock mode,
+@@ -678 +685,13 @@
+-    if (is_absolute) {
++    if (mode == MONOTONIC_DEADLINE) {
++        /* Darwin condition variables use wall time. Convert the remaining
++         * Linux monotonic interval exactly once, before entering the loop.
++         * The time validation above bounds the arithmetic. Never edit guest
++         * memory, including on timeout or when a signal interrupts the call.
++         */
++        struct timespec wall, mono;
++        clock_gettime(CLOCK_REALTIME, &wall);
++        clock_gettime(CLOCK_MONOTONIC, &mono);
++        out->tv_sec = wall.tv_sec + ((time_t) lts.tv_sec - mono.tv_sec);
++        out->tv_nsec = wall.tv_nsec + ((long) lts.tv_nsec - mono.tv_nsec);
++        timespec_normalize(out);
++    } else if (mode == REALTIME_DEADLINE) {
+@@ -814 +833 @@
+-                                int is_absolute)
++                                enum wait_clock mode)
+@@ -828 +847 @@
+-        int rc = futex_make_deadline(g, timeout_gva, is_absolute, &deadline);
++        int rc = futex_make_deadline(g, timeout_gva, mode, &deadline);
+@@ -1010 +1029 @@
+-    if (ret == -LINUX_EINTR && has_timeout && !is_absolute)
++    if (ret == -LINUX_EINTR && has_timeout && mode == RELATIVE_WAIT)
+@@ -1036 +1055 @@
+-                          int is_absolute)
++                          enum wait_clock mode)
+@@ -1043 +1062 @@
+-                                  is_absolute);
++                                  mode);
+@@ -1536 +1555 @@
+-            futex_make_deadline(g, timeout_gva, /*is_absolute=*/1, &deadline);
++            futex_make_deadline(g, timeout_gva, REALTIME_DEADLINE, &deadline);
+@@ -1862 +1881 @@
+-                          /*is_absolute=*/0);
++                          RELATIVE_WAIT);
+@@ -1883 +1902,4 @@
+-        return futex_wait(g, uaddr, val, timeout_gva, val3, /*is_absolute=*/1);
++        return futex_wait(g, uaddr, val, timeout_gva, val3,
++                          (op & SORMDC_CLOCK_REALTIME_FLAG)
++                              ? REALTIME_DEADLINE
++                              : MONOTONIC_DEADLINE);

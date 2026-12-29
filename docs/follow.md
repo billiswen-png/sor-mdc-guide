@@ -2,6 +2,8 @@
 
 > **Apple Silicon**　完成 [Rosetta 版安裝](rosetta.md)後，使用 `sormdc bars follow --help`。本章的 Docker 設定只適用於容器版。其他操作請參照[指令對照表](terminal.md)。
 
+在 Windows 或 Rosetta 版觀察完整日盤，可使用 [09U 自動回補](day.md)，同時檢查新成交、缺口和收盤後歷史核對結果。
+
 查原生參數、回傳碼和事件順序，可對照 [MDC 函式與回呼](mdcapi.md)及[指令速查](reference.md)。
 
 > **[每日用量](usage.md)**　課程暫定每天合計最多 1,000 次。每次 follow 含登入、主檔、訂閱，預留 3 次。被動更新與本機重繪不另計。

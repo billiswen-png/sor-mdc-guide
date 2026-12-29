@@ -6,6 +6,8 @@
 
 2026 年 12 月 29 日，在 Apple Silicon Mac、macOS 27.3.1、Python 3.13 和 Rosetta 上，使用永豐期貨 Linux SDK。**v2.4.3 和 v2.4.4 各完成一次雙服務正式登入、行情、歷史一分 K、同戶權益及正常登出。** 斷線後重新登入和恢復原契約的驗證另見 [09T](reconnect.md)。
 
+v2.5.0 的 [MDC 日盤觀察](day.md)與[效能及回補結果](timing.md)分開記錄，以下保留各版本實際測試範圍。
+
 ### 雙服務合併驗收 · v2.4.4
 
 安裝 Mac 版 wheel 後，先離線試載兩套 SDK，再依本頁第 4 節做合併檢查。本輪共計 8 次，最後顯示 `VERIFY OK`，程式退出碼為 0。兩項服務依序使用，各只登入一次。
@@ -104,11 +106,11 @@ python -I -m sormdc.verify
 sormdc usage
 ```
 
-版本應為 `2.4.4`，`doctor` 會列出 `Rosetta + elfuse`。看到 `MDC 試載 OK` 和 `SOR 試載 OK` 表示已能在 Python 建立及釋放接收器。這幾行不登入，電文計數為 0。單裝一項服務時加上 `--service mdc` 或 `--service sor`，只裝 SOR 可略過 `bars probe`。
+目前安裝版本應為 `2.5.0`，`doctor` 會列出 `Rosetta + elfuse`。看到 `MDC 試載 OK` 和 `SOR 試載 OK` 表示已能在 Python 建立及釋放接收器。這幾行不登入，電文計數為 0。單裝一項服務時加上 `--service mdc` 或 `--service sor`，只裝 SOR 可略過 `bars probe`。
 
 ### 升級後如何確認 SOR 能正常釋放
 
-1. 依 [09R](rosetta.md) 安裝 v2.4.4。從 v2.4.2 升級時請連網執行 `sormdc setup`。只裝 SOR 的讀者請沿用 `--sor-only`。已用 v2.4.3 完成配置者可沿用執行檔案。
+1. 依 [09R](rosetta.md) 安裝 v2.5.0。從 v2.4.2 升級時請連網執行 `sormdc setup`。只裝 SOR 的讀者請沿用 `--sor-only`。已用 v2.4.3 或 v2.4.4 完成配置者可沿用執行檔案。
 2. 執行下方指令。每輪建立新的工作程序與連線物件，確認刪除通知、函式返回及程序正常退出。過程不連券商，也不讀取帳密。
 
 ```bash

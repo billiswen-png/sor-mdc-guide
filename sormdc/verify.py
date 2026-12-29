@@ -27,6 +27,8 @@ def mdc_diagnostic(exc):
     if not isinstance(exc, Error):
         return None
     message = str(exc)
+    if message.startswith("MDC CONNECT_FAILED |"):
+        return "MDC state=2 | 交握完成前連線失敗，請核對網路與端點。"
     if message.startswith("MDC CLOSE_UNCONFIRMED |"):
         return "MDC CLOSE_UNCONFIRMED | 未確認資源釋放及程序退出，請先離線試載。"
     for state, label in ((0, "未確認連線進度"), (1, "連線中"), (3, "交握完成"),

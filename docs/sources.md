@@ -1,6 +1,6 @@
 # 資料來源與版本邊界
 
-教材核對日為 **2026-12-28**。以下記錄可重查的依據。外部網站可能換版，應先比對手上的發行包，再使用對應的技術文件。
+SDK 文件核對日為 **2026-12-28**，日盤觀察及 Mac 效能紀錄為 **2026-12-29**。以下記錄可重查的依據。外部網站可能換版，應先比對手上的發行包，再使用對應的技術文件。
 
 ## Python 套件安裝
 
@@ -50,6 +50,8 @@
 
 [安裝指南](rosetta.md)說明如何讓兩個服務分別執行官方 Linux x86-64 SDK。[Apple 技術說明](https://developer.apple.com/documentation/virtualization/running-intel-binaries-in-linux-vms)列出 Linux 程式的轉譯條件。[elfuse](https://github.com/sysprog21/elfuse/tree/c57282f786f3310226c6d462be54d2b6b62a205a)提供每個程序使用的執行環境。[啟動程式](../maclab/rosetta.py)核對工具簽章、版本摘要及 [Python 官方映像](https://hub.docker.com/_/python)的檔案層，逐次建立工作目錄。離線驗證涵蓋兩個 SDK 的建立、釋放及歷史介面載入。正式測試分別以 MDC 狀態 20、SOR 的 ApReady、訂閱事件、收盤列及權益回覆確認各項結果。依官方 SorApi.h，`SorClientState_Disconnected` 為 -1，物件釋放另由 `CSorClient_Delete` 處理。
 
+v2.5.0 在建置時套用 [elfuse 等待時鐘修正](../tools/elfuse-wait-clock.patch)。[計時測試](../tools/check_macos_wait.py)和[管線測試](../tools/check_pipe.py)分別量測等待、喚醒與本機傳輸。測量方法和正式行情驗收範圍見 [09V](timing.md)。
+
 ### SOR 的斷線與釋放順序
 
 可用[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)提供的同版範例，依下表找出誰建立物件、誰負責釋放。這裡比對 Windows 和 Linux 的程式碼，正式連線結果見 [09S](verification.md)。
@@ -77,10 +79,12 @@
 
 從[永豐期貨下載專區](https://www.spf.com.tw/spfDownload/15dbfc63984000007a95082ddee59559.html)取得授權套件後，可在 Windows 範例 `PyMdcClient.py` 和 Linux MDC 0.9.14.10 的 `inc/mdcapi.h` 比對以下項目。執行環境及結果見 [09T](reconnect.md)。
 
+[09U](day.md)同時使用 `mdca_quotation_subscribe` 與 `mdca_history_request`（`Realtime=1`），結束時以 `Realtime=0` 查核已收盤分鐘。實作與平台效能資料見 [09V](timing.md)。
+
 | 檢查位置 | 文件與範例 | 教材採用的方式 |
 | --- | --- | --- |
 | `mdca_connection_create` | 自動重連和保留訂閱是兩個選項，Windows 範例兩者都開啟 | [MDC 連線](../live/mdc.py)兩者都關閉。由一層程式管理次數，避免 SDK 和 Python 同時重訂 |
-| `Mdca_Connection_State` | 5 代表登入成功，6 代表下載資源，20 才能開始使用。2 可能在就緒前或推播期間出現 | 初次登入未就緒即停止。只有已收到成交的訂閱在接收期間遇到狀態 2，才會檢查能否重連 |
+| `Mdca_Connection_State` | 1 連線中、2 連線或交握失敗、3 已交握、4 登入中、5 登入成功、6 下載資源、20 才能開始使用。30 為登入失敗 | 初次登入未就緒即停止。收到成交後斷線，才檢查能否重連。[09U](day.md) 在重連時另辨認交握前的 1 → 2，仍受原上限約束 |
 | `mdca_connection_close`、`mdca_terminal` | 前者關閉連線，後者結束元件 | [工作程序](../live/api_worker.py)回報兩項結果。[Rosetta 端](../sormdc/bridge.py)還會等候正常退出。程序意外終止時分開處理 |
 | 工作程序退出 | 作業系統的退出狀態與 SDK 連線狀態分開判讀 | Rosetta 接收行情時，只有確認隔離程序因 SIGKILL 或 SIGTERM 結束才走意外終止的恢復路徑。程序無回應、要求停止及一般例外均不觸發 |
 

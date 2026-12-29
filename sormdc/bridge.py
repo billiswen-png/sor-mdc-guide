@@ -13,10 +13,10 @@ from bars.model import decode
 from live.common import Problem
 from live.usage import MAX_SEGMENTS, record
 from maclab import container, rosetta
-from .channel import Channel, Error, STREAM_LOST
+from .channel import Channel, Error, CONNECT_FAILED, STREAM_LOST
 from .profile import current
 
-ACTIONS = {"mdc": {"login", "contracts", "snapshot", "subscribe", "poll", "unsubscribe", "kbars"},
+ACTIONS = {"mdc": {"login", "contracts", "snapshot", "subscribe", "poll", "unsubscribe", "kbars", "follow"},
            "sor": {"login", "query"}}
 
 
@@ -100,6 +100,11 @@ def dispatch(worker, service, cmd, args, ticket):
     if poll and isinstance(result, dict):
         market_exit(worker, result, True)
         raise Problem(STREAM_LOST)
+    if service == "mdc" and cmd == "login" and result != []:
+        if isinstance(result, dict) and result.get("connect_failed") is True:
+            market_exit(worker, result, False)
+            raise Problem(CONNECT_FAILED)
+        raise Problem("MDC 未確認登入成功。")
     return result
 
 

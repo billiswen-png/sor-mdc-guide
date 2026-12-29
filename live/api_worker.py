@@ -1,6 +1,7 @@
 """唯讀 SDK 程序。所有原生指標和未遮蔽帳號都留在此處。"""
 
 from contextlib import contextmanager
+from ctypes import byref
 import json
 import os
 from pathlib import Path
@@ -13,7 +14,8 @@ import time
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from bars.native import History
+from bars.native import History, request
+from bars.model import CLOSE
 from lab.model import Feed, SNAPSHOT
 from live.common import Problem, Timeout
 from live.diagnose import Outcome
@@ -26,10 +28,43 @@ from live.usage import Allowance, MAX_SEGMENTS
 
 class Quotes(History):
     def __init__(self, module):
+        self.opening_states = ()
         super().__init__(module, b"")
         self.rid = 0
         self.known = set()
         self.feed = None
+        self.following = False
+
+    def connection(self, handle, state, description):
+        # Three states suffice to disqualify every sequence except exactly
+        # Connecting -> ConnectFail. A user close during cleanup is expected.
+        if (handle == self.handle and len(self.opening_states) < 3
+                and not (self.closing and state == 32)):
+            self.opening_states += (state,)
+        super().connection(handle, state, description)
+
+    def failed_before_handshake(self, exc):
+        return (self.opening_states == (1, 2) and not self.ready
+                and self.close_ok and self.terminal_ok
+                and str(exc).startswith("MDC 連線中止，state=2，"))
+
+    @contextmanager
+    def session(self):
+        with super().session() as engine:
+            try:
+                yield engine
+            finally:
+                self.end_follow()
+
+    def end_follow(self):
+        if self.following:
+            self.following = False
+            active = self.active
+            self.active = None
+            if not self.released:
+                rc = self.api.mdca_history_unsubscribe(self.handle, active.RequestId)
+                if rc < 0 and not self.failure:
+                    raise Problem("MDC 分 K 解除訂閱未受理，請核對連線。")
 
     def start(self, login):
         self.allowance.take()
@@ -47,7 +82,21 @@ class Quotes(History):
         self.check()
         if cmd == "poll" and self.subscribed:
             return self.poll()
+        if cmd == "follow" and self.subscribed and self.active is None:
+            left = args["left"]
+            if (type(left) is not int or left % 60 or not 0 <= time.time() - left <= 86400
+                    or self.symbol != args["symbol"].encode("ascii")):
+                raise Problem("分 K 時間或訂閱契約不符。")
+            self.rid += 1
+            self.active = request(self.argument, self.symbol, left, None)
+            self.active.RequestId = self.rid
+            self.allowance.take()
+            rc = self.api.mdca_history_request(self.handle, byref(self.active))
+            self.following = rc >= 0
+            self.result(rc, "分 K 訂閱")
+            return None
         if cmd == "unsubscribe" and self.subscribed:
+            self.end_follow()
             self.subscribed = False
             self.result(self.api.mdca_quotation_unsubscribe(
                 self.handle, EXCHANGE, self.symbol, DEAL_ONLY), "解除訂閱")
@@ -112,9 +161,11 @@ class Quotes(History):
         raise Problem("未知行情操作。")
 
     def poll(self):
-        until = time.monotonic() + .2
+        # The first callback wakes the queue immediately. Long observations
+        # need fewer empty pipe round trips during quiet periods.
+        until = time.monotonic() + (.8 if self.following else .2)
         batch = []
-        while len(batch) < 64:
+        for _ in range(64):
             try:
                 event = self.wait(until, "訂閱") if not batch else self.events.get_nowait()
             except (Timeout, queue.Empty):
@@ -123,6 +174,12 @@ class Quotes(History):
                 _, flags, values, changed = event
                 state = self.feed.change(self.feed.exchange, self.feed.symbol, flags, values, changed)
                 batch.append(["BASELINE" if flags & SNAPSHOT and state == "BASELINE" else state, values])
+            elif event[0] == "bars" and self.following:
+                # Open candles can change on every trade. Only closed candles
+                # are eligible for storage. The host validates every OHLCV row.
+                closed = [row for row in event[1] if row[-1] & CLOSE]
+                if closed:
+                    batch.append(["CLOSED_BARS", closed])
         self.check()
         return batch
 
@@ -223,6 +280,7 @@ def main():
     def reply(value=None, error=None):
         pipe.write(json.dumps([error, value], allow_nan=False, separators=(",", ":")) + "\n")
 
+    engine = cmd = None
     try:
         interrupted = False
         if read() is not None:
@@ -274,6 +332,11 @@ def main():
     except (EOFError, BrokenPipeError, KeyboardInterrupt):
         return 0
     except Problem as exc:
+        if (cmd == "login" and isinstance(engine, Quotes)
+                and engine.failed_before_handshake(exc)):
+            # The bridge also has to verify the worker's normal exit.
+            reply({"connect_failed": True, "closed": True, "terminal": True, "interrupted": False})
+            return 0
         reply(error=str(exc))
     except Exception as exc:
         reply(error=f"元件中止（{type(exc).__name__}），未傳回原始內容。")

@@ -7,6 +7,7 @@
 | 我的目標 | 起點 | 驗收 |
 | --- | --- | --- |
 | 斷線後繼續觀察同一個 TXF 月份 | [MDC 斷線與恢復訂閱](reconnect.md) | 分辨正常登出、斷線和已恢復，檢查新成交與用量 |
+| 盤中斷線後自動補齊一分 K | [日盤監測與分 K 回補](day.md) | 分辨實際恢復與歷史補齊，檢查缺口和重複量 |
 | 在 M 系列 Mac 檢查整套連線 | [Rosetta 安裝](rosetta.md) → [唯讀實測](verification.md) | 登入兩項服務、確認成交更新、核對分 K 和同戶權益 |
 | 在 Python 使用 SOR 與 MDC | [安裝](install.md) → [Python API](pythonapi.md) | 同一次登入內取回行情或查詢選定帳戶 |
 | Windows x64 首次串接 | [準備 Python](setup.md) → [第 6 課](connect.md) | 正式套件與原生試載通過 |

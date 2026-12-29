@@ -164,9 +164,10 @@ class API(unittest.TestCase):
         messages = [False] + [[name, {}] for name in (
             "login", "contracts", "snapshot", "subscribe", "poll", "poll", "unsubscribe", "close")]
         with patch.object(bridge, "launch", return_value=nullcontext((["worker"], {}))), \
-                patch.object(bridge, "Channel"), patch.object(bridge, "emit"), \
+                patch.object(bridge, "Channel") as channel, patch.object(bridge, "emit"), \
                 patch.object(bridge, "read", side_effect=messages), \
                 patch.object(bridge, "record", return_value=("day", 1)) as record:
+            channel.return_value.ask.return_value = []  # successful MDC login, poll has no updates
             self.assertEqual(bridge.serve("mdc"), 0)
             self.assertEqual(record.call_count, 4)
 

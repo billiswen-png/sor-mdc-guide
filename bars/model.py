@@ -6,7 +6,10 @@ from itertools import groupby
 import math
 import re
 
-from live.common import Problem
+if __package__ == "bars":
+    from live.common import Problem
+else:
+    from ..live.common import Problem
 
 TZ = timezone(timedelta(hours=8))
 OPEN, UPDATE, CLOSE, REALTIME, HISTORY = 1, 2, 4, 16, 32

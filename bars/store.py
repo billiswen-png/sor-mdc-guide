@@ -5,7 +5,10 @@ from contextlib import closing
 from pathlib import Path
 import sqlite3
 
-from live.common import Problem
+if __package__ == "bars":
+    from live.common import Problem
+else:
+    from ..live.common import Problem
 from .model import Bar, decode, iso, SYMBOL, REALTIME
 
 DDL = """
@@ -90,15 +93,19 @@ class Book:
 
     def start(self, mode, left, end):
         self.left, self.end = left, end
+        self.seen.clear()
         with self.db:
             self.db.execute("UPDATE minutes SET state='STALE' WHERE state='OPEN'")
             self.current = self.db.execute(
                 "INSERT INTO requests(mode,from_s,until_s,result) VALUES(?,?,?,'RUNNING')",
                 (mode, left, end)).lastrowid
 
-    def put(self, batch, now):
+    def put(self, batch, now, *, session=None):
         # 先整批檢查，遇到錯誤不會只寫半批。
         parsed = [(r, decode(r, self.left, self.end, now)) for r in batch]
+        if session and any(bar and (bar.state != "CLOSED" or not session[0] <= bar.start < session[1])
+                           for _, bar in parsed):
+            raise Problem("收到交易時段外的分鐘或未收盤資料。")
         changes = []
         with self.db:
             for row, bar in parsed:
@@ -114,6 +121,19 @@ class Book:
             self.db.execute("UPDATE minutes SET state='STALE' WHERE state='OPEN' AND start<?",
                             (now // 60 * 60,))
         return changes  # 整批提交後，主機才能用於本機模擬。
+
+    def confirm(self, bar):
+        """Record one validated API bar in the caller's readback transaction."""
+        if bar.state != "CLOSED" or not self.left <= bar.start < self.end or bar.start in self.seen:
+            raise Problem("歷史覆核分鐘重複、未收盤或超出範圍。")
+        self.seen.add(bar.start)
+        previous = self.db.execute("SELECT * FROM minutes WHERE start=?", (bar.start,)).fetchone()
+        action = self.merge(bar, Bar(*previous) if previous else None)
+        # The typed API does not expose raw SDK label fields or flags.
+        self.db.execute("""INSERT INTO events(request_id,start,o,h,l,c,v,result)
+                           VALUES (?,?,?,?,?,?,?,?)""",
+                        (self.current, bar.start, *bar.ohlcv(), action))
+        return action
 
     def merge(self, bar, old):
         if old:

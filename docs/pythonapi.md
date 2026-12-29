@@ -4,6 +4,8 @@
 
 [下載教材 ZIP](https://billiswen-png.github.io/sor-mdc-guide/sor-mdc-guide.zip) · [行情範例](../examples/market.py) · [帳務範例](../examples/accounts.py)
 
+想在中斷後接續同一契約、補回歷史一分 K，請看 [`sormdc.watch_day` 完整程式](day.md)。
+
 ## 1. 確認 Python 和 SDK
 
 若要一次核對兩套服務，可先閱讀 [Mac 唯讀實測](verification.md)，再看[完整檢查程式](../sormdc/verify.py)。下列兩支範例適合自行指定契約與帳戶。
@@ -18,7 +20,7 @@ sormdc doctor
 sormdc usage
 ```
 
-預期版本為 `2.4.4`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
+預期版本為 `2.5.0`，環境檢查顯示 `DOCTOR OK`。只有一項服務時，可以只做對應練習。要單獨測試一項元件，執行 `python -I -c "import sormdc; print(sormdc.Client().probe('mdc'))"`，或把 `mdc` 改成 `sor`。`True` 只表示接收器可建立與釋放。
 
 下載並解壓教材 ZIP，在有 `examples` 資料夾的根目錄開啟終端機。以下指令在 Windows PowerShell 和 Mac 終端機相同。`-I` 讓 Python 使用已安裝的套件，避免同名檔案遮住安裝版本。若只使用完整原始碼，可在該目錄將 `python -I examples/market.py` 改為 `python -m examples.market`，帳務範例同理。
 

@@ -21,7 +21,7 @@ SOURCES = (
     "live/api_worker.py", "live/sor.py", "live/worker.py", "live/usage.py", "live/foreign.py", "live/diagnose.py",
     "maclab/__init__.py", "maclab/abi.py",
     "maclab/sdk.py", "maclab/worker.py",
-    "bars/__init__.py", "bars/native.py", "bars/worker.py",
+    "bars/__init__.py", "bars/model.py", "bars/native.py", "bars/worker.py",
     "reconcile/__init__.py", "reconcile/worker.py",
 )
 
